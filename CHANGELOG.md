@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.16.0 — 2026-12-02
+
+Ten harness notes (ai-workshop#136 to #145): one raised in Ellovia Account, four in Personal Portfolio, five in Lim Family Password Vault. The design is `doc/specs/2026-12-02-harness-1.16.0-design.md`. No phase-state field changes. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.17.0.
+
+**Release order.** The new flow override `uat-at-end` is refused by older harness manifests, and Pal Center reads `project.yaml` with harness 1.9.0. Move Pal Center's dependency to 1.16.0 and ship it **before** any project sets `uat-at-end`.
+
+- **One test at the end of a Company-mode run** (#145). New flow override `uat-at-end` and `skills/phase/references/uat-at-end.md`. While Company mode is on:
+  - each phase's sign-off merges on its own (no `[HUMAN GATE]`) and the phase parks on `staging` untested (`held for the final test`, no `waiting_on_owner`); its session ends and the next approved card starts;
+  - when `Approved to run` is empty and every other live phase is held or done, one session opens one final test of every held phase's steps (one environment, one message, results per phase), then one promotion to `main`, each phase's close-out, and the held store and OTA releases' handover.
+
+  `manifest` refuses it beside `no-owner-test` or `uat-queue`; `pal-harness check` skips its staging-test wait finding under it (phase `SKILL.md`, `signoff.md`, `staging-test.md`, `ship.md`, `qa.md`, `company-mode.md`, pm `SKILL.md`, `ssot_standard.md`).
+- **New `pal-harness screens`** (#137, #141). Web: full-page screenshots in the installed Chrome or Edge over the DevTools protocol, at any width and in light and dark, with no Playwright. Android: `--serial <id>` takes each screen in `doc/screens.yaml` (deep links) in light and dark through adb and sets the theme back. Both refuse a one-colour capture with exit 1 (`testing.md` **Screenshots**, `react_native.md`, `review.md` section 1 item 6).
+- **The Node report command** (#137). New `templates/reports.mjs` (preflight, report steps one after another, `n/a: <reason>` for a step with no tooling); a Node-only repo without `npm run reports` adds it as its first phase's task 1 (`testing.md`).
+- **Shared local state** (#136). `devops_cicd.md` **One stack per folder**: no fixed Compose project name, host ports from env vars with a default, no fixed paths outside the repo. `pal-review-code` check 13 and the task reviewer rate a breach major.
+- **`retest` only after a result** (#138). A fix before any result leaves a feature `not-tested`, and `pal-harness check` reports `retest needs a result (results is empty)` (`staging-test.md` section 5).
+- **Test-step addresses** (#139). Each web step names its address; the spec stage checks existing pages, `pal-review-plan` check 24 matches the building task's address, and before the sign-off PR `pal-harness measure --text "<words>"` checks each step on the branch's build: `step check: N of N addresses and words match` (`spec.md`, `templates/spec.md`, `signoff.md` section 1). New **`measure --text`** exits 1 when a page does not show the words.
+- **Every press kept** (#142). With Pal Center's runs, `doc/features.yaml` results are copied from them, one entry per press; a re-run never replaces the first (`staging-test.md` section 4).
+- **New `pal-harness adb allow --package <id>... [--write]`** (#143) writes the phone commands (`pm clear`, `force-stop`, `reverse`, `adb connect`, `adb devices`) into `.claude/settings.json`, keeping the rest of the file (`react_native.md`).
+- **The build under test** (#144). New **`pal-harness adb --package <id>`** prints each phone's installed build; the pre-flight proves each phone loads the code under test (`loads Metro` or `loads update <id>`) or installs, publishes or tells the owner first (`react_native.md`, `staging-test.md` section 3).
+- #140 (Codex 403 outage) was already in 1.15.0: access failures are not retried and Codex is skipped once for the phase; `pal-review health` is pal-center#282.
+
 ## 1.15.0 — 2026-12-02
 
 Ten harness notes (ai-workshop#126 to #135): five raised in Lim Family Password Vault, five in Ellovia Account. The design is `doc/specs/2026-12-02-harness-1.15.0-design.md`. No phase-state field changes, so the installed Pal Center reads 1.15.0 phase state as it reads 1.14.0. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.16.0.
