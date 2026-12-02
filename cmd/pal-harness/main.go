@@ -53,6 +53,8 @@ const usage = `usage:
   pal-harness utf8 [dir]
   pal-harness serve [--port 0] [--for 30m] <dir>
   pal-harness measure [--widths 320,360,768,1280] [--height 800] [--select <css>]... [--browser <path>] [--timeout 30s] <url>...
+  pal-harness job start --log <file> [--dir .] -- <command> [args...]
+  pal-harness job wait [--for 9m] [--tail 20] <file>
   pal-harness version
 `
 
@@ -140,6 +142,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runServe(rest, stdout, stderr)
 	case "measure":
 		return runMeasure(rest, stdout, stderr)
+	case "job":
+		return runJob(rest, stdout, stderr)
 	case "utf8":
 		if len(rest) > 1 {
 			return usageErr(stderr, "utf8 takes at most one directory")

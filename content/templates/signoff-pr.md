@@ -34,7 +34,7 @@ it; never fixed here and not counted as fix rounds: each with where it went, a b
 
 1. Unit tests: (passed / total). [report](link)
 2. Coverage: (percent), minimum 80. [report](link)
-3. Speed: (slowest call; paired medians against the base commit, +/- percent). [report](link)
+3. Speed: (slowest call; paired medians against the base commit: the median pair ratio, +/- percent; outliers named; calls re-run alone). [report](link)
 4. Regression: (result). [report](link)
 
 (With the `ci-test-summary` override, replace the list with the final commit's CI run: tests passed

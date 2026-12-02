@@ -213,7 +213,8 @@ The owner does not watch the build. Notifications go out only for **needs you** 
 
 The session-start line `Pal Center version: X.Y.Z` is the installed Pal Center. The `doc` Codex kind, reviews from a
 worktree set and the Features tab need 0.4.0 or later. The lines `Work CLI: "<path>"`, `Capture CLI: "<path>"` and
-`Codex review CLI: "<path>"` give the paths of `pal-work`, `pal-capture` and `pal-review`. A CLI that exits 5 means Pal
+`Codex review CLI: "<path>"` give the paths of `pal-work`, `pal-capture` and `pal-review`; `pal-work` gets the project key in
+lower case, as `project.yaml` writes it (until pal-center#281 ships, `extend` refuses `EA`). A CLI that exits 5 means Pal
 Center is not running. With no version line, an older version or exit 5, use the interim rows. With Pal Center 0.4.0 or
 later the staging test collects results with `wait-results --phase NNN` armed through Monitor, and `results --phase NNN`
 after a resume (`references/staging-test.md` section 4).

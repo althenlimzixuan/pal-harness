@@ -175,6 +175,23 @@ const apiFetch = async (path: string, options?: RequestInit) => {
 
 - Never assume notifications are enabled — always check permissions before registering
 
+## First-run permissions
+
+Android 13 and later (and `getPermissionsAsync` on it) can report a permission the app never asked for
+as `denied`, the same as one the user refused. So:
+
+- **Keep an asked flag.** When the app first shows a permission prompt it stores
+  `permission.<name>.asked` (SecureStore or AsyncStorage). `denied` with no asked flag means "not asked
+  yet": the app asks. `denied` with the flag and `canAskAgain` false means blocked: the app shows an
+  **Open Settings** button (`Linking.openSettings()`), never a prompt that cannot appear.
+- **Read it again on return.** The permission is read on every `AppState` change to `active`, so a
+  change made in Settings shows as soon as the user comes back.
+- **Test every path before sign-off.** A feature that asks for a permission has test-script steps for
+  the first run on a fresh install (the prompt shows), allowed from Settings (blocked first, then
+  allowed in Settings, back to the app) and blocked from Settings (allowed first, then blocked in
+  Settings, back to the app), each run on a phone or emulator before the sign-off PR
+  (`templates/spec.md`, **Test script:**).
+
 ## Build & Deploy (EAS)
 
 ```bash
