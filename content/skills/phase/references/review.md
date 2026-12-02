@@ -46,7 +46,7 @@ Run them in parallel.
    `Decision N: <question> → <answer>`, led by "Decided by the owner (`doc/decisions.md`): not findings unless the
    code breaks one"; then `### Changed in this phase`: each repo's changed files (`git diff --name-only
    origin/dev...<branch>`), led by "Judge these; list problems elsewhere under Outside this phase". Commit and push
-   it first. Exit codes:
+   it first. Never beside a mutation check in that repo: a clean snapshot instead (`codex on snapshot <sha>`, `workflow.md` **A clean tree.**). Exit codes:
    - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`; add 1 to
      `codex.code` or `codex.uiux`. 3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.
    - 4: failed. An access failure is **Codex down** (`workflow.md`): no retry, one skip for the phase. Otherwise

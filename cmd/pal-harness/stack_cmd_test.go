@@ -1,0 +1,258 @@
+package main
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// fakeDocker answers the docker commands stack up runs and records each call.
+type fakeDocker struct {
+	config  string // docker compose config --format json
+	ps      string // docker compose ps --format json
+	others  string // docker ps --format "{{.Names}}\t{{.Ports}}"
+	upErr   error
+	calls   [][]string
+	calledD []string
+}
+
+func (f *fakeDocker) run(dir string, args ...string) (string, error) {
+	f.calls = append(f.calls, args)
+	f.calledD = append(f.calledD, dir)
+	last := args[len(args)-1]
+	switch {
+	case args[0] == "ps":
+		return f.others, nil
+	case strings.Contains(strings.Join(args, " "), "config --format json"):
+		return f.config, nil
+	case strings.Contains(strings.Join(args, " "), "ps --format json"):
+		return f.ps, nil
+	case last == "-d":
+		if f.upErr != nil {
+			return "Error response from daemon: port is already allocated", f.upErr
+		}
+		return "", nil
+	}
+	return "", errors.New("unexpected docker call: " + strings.Join(args, " "))
+}
+
+// upCall is the `up -d` call, or nil when stack up started nothing.
+func (f *fakeDocker) upCall() []string {
+	for _, c := range f.calls {
+		if c[len(c)-1] == "-d" {
+			return c
+		}
+	}
+	return nil
+}
+
+const twoServices = `{"name":"lfpv-api","services":{
+ "redis":{"image":"redis","ports":[{"mode":"ingress","target":6379,"published":"6379","protocol":"tcp"}]},
+ "api":{"image":"api","ports":[{"mode":"ingress","target":8080,"published":"8080","protocol":"tcp"}]}}}`
+
+// stackFixture installs the fake docker, a port probe holding the given
+// ports and a temp folder for the override; it returns the stack's folder.
+func stackFixture(t *testing.T, f *fakeDocker, held ...int) string {
+	t.Helper()
+	oldRunner, oldHeld, oldTemp := dockerRunner, portHeld, stackTempDir
+	t.Cleanup(func() { dockerRunner, portHeld, stackTempDir = oldRunner, oldHeld, oldTemp })
+	dockerRunner = func() (dockerRun, error) { return f.run, nil }
+	portHeld = func(_ string, port int) bool {
+		for _, h := range held {
+			if h == port {
+				return true
+			}
+		}
+		return false
+	}
+	tmp := t.TempDir()
+	stackTempDir = func() string { return tmp }
+	t.Setenv("COMPOSE_FILE", "")
+	dir := filepath.Join(t.TempDir(), "api")
+	write(t, dir, "compose.yaml", "services: {}\n")
+	return dir
+}
+
+func TestStackUpDropsHeldPort(t *testing.T) {
+	f := &fakeDocker{config: twoServices, others: "my-redis\t0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp\nweb\t\n"}
+	dir := stackFixture(t, f, 6379)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if !strings.Contains(out, "stack: dropped host port 6379 of redis (held by my-redis)\n") {
+		t.Fatalf("no drop line: %q", out)
+	}
+	if !strings.Contains(out, "stack: up (2 services)\n") {
+		t.Fatalf("no up line: %q", out)
+	}
+	up := f.upCall()
+	if up == nil {
+		t.Fatal("docker compose up was not run")
+	}
+	joined := strings.Join(up, " ")
+	override := filepath.Join(stackTempDir(), "pal-stack-lfpv-api.override.yaml")
+	if !strings.Contains(joined, "-f compose.yaml -f "+override+" up -d") {
+		t.Fatalf("up call %q", joined)
+	}
+	b, err := os.ReadFile(override)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "redis:\n    ports: !reset []\n") || strings.Contains(string(b), "api:") {
+		t.Fatalf("override:\n%s", b)
+	}
+}
+
+func TestStackUpKeepsTheOtherPortsOfAService(t *testing.T) {
+	cfg := `{"name":"s","services":{"redis":{"ports":[
+ {"mode":"ingress","target":6379,"published":"6379","protocol":"tcp"},
+ {"mode":"ingress","host_ip":"127.0.0.1","target":6380,"published":"6398","protocol":"tcp"}]}}}`
+	f := &fakeDocker{config: cfg}
+	dir := stackFixture(t, f, 6379)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if !strings.Contains(out, "(held by another process)") {
+		t.Fatalf("holder not named: %q", out)
+	}
+	b, err := os.ReadFile(filepath.Join(stackTempDir(), "pal-stack-s.override.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "    ports: !override\n      - target: 6380\n        published: \"6398\"\n        host_ip: \"127.0.0.1\"\n        protocol: tcp\n        mode: ingress\n"
+	if !strings.Contains(string(b), want) || strings.Contains(string(b), "target: 6379") {
+		t.Fatalf("override:\n%s", b)
+	}
+}
+
+func TestStackUpRefusesAPortThePhoneNeeds(t *testing.T) {
+	f := &fakeDocker{config: twoServices, others: "my-api\t0.0.0.0:8080->8080/tcp\n"}
+	dir := stackFixture(t, f, 8080)
+	write(t, filepath.Dir(dir), "doc/devices.yaml", "ports: [8081, 8080]\ndevices:\n  - name: Pixel\n    serial: R5\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 1 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if !strings.Contains(out, "stack: port 8080 of api is held by my-api, and the phone needs it: free it or set its port variable") {
+		t.Fatalf("out %q", out)
+	}
+	if f.upCall() != nil {
+		t.Fatal("started the stack after a refusal")
+	}
+}
+
+func TestStackUpKeepFlagRefuses(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f, 6379)
+	code, out, _ := do(t, "stack", "up", "--keep", "6379", dir)
+	if code != 1 || !strings.Contains(out, "port 6379 of redis is held by another process") {
+		t.Fatalf("code %d out %q", code, out)
+	}
+	if f.upCall() != nil {
+		t.Fatal("started the stack after a refusal")
+	}
+}
+
+func TestStackUpOwnPortIsNotHeld(t *testing.T) {
+	f := &fakeDocker{config: twoServices,
+		ps: `{"Service":"redis","Publishers":[{"URL":"0.0.0.0","TargetPort":6379,"PublishedPort":6379,"Protocol":"tcp"}]}` + "\n"}
+	dir := stackFixture(t, f, 6379)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 || strings.Contains(out, "dropped") {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if strings.Contains(strings.Join(f.upCall(), " "), "override") {
+		t.Fatalf("override passed: %v", f.upCall())
+	}
+}
+
+func TestStackUpOwnPortsAsAnArray(t *testing.T) {
+	f := &fakeDocker{config: twoServices,
+		ps: `[{"Service":"redis","Publishers":[{"URL":"0.0.0.0","TargetPort":6379,"PublishedPort":6379,"Protocol":"tcp"}]}]`}
+	dir := stackFixture(t, f, 6379)
+	if code, out, errs := do(t, "stack", "up", dir); code != 0 || strings.Contains(out, "dropped") {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+}
+
+func TestStackUpFindsTheOverrideFile(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f)
+	os.Remove(filepath.Join(dir, "compose.yaml"))
+	write(t, dir, "docker-compose.yml", "services: {}\n")
+	write(t, dir, "docker-compose.override.yml", "services: {}\n")
+	if code, out, errs := do(t, "stack", "up", dir); code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if got := strings.Join(f.upCall(), " "); !strings.HasPrefix(got, "compose -f docker-compose.yml -f docker-compose.override.yml up -d") {
+		t.Fatalf("up call %q", got)
+	}
+	for _, d := range f.calledD {
+		if d != dir {
+			t.Fatalf("docker ran in %q, want %q", d, dir)
+		}
+	}
+}
+
+func TestStackUpComposeFileEnv(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f)
+	t.Setenv("COMPOSE_FILE", "base.yaml"+string(os.PathListSeparator)+"dev.yaml")
+	if code, out, errs := do(t, "stack", "up", dir); code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if got := strings.Join(f.upCall(), " "); !strings.HasPrefix(got, "compose -f base.yaml -f dev.yaml up -d") {
+		t.Fatalf("up call %q", got)
+	}
+}
+
+func TestStackUpFileFlag(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f)
+	if code, out, errs := do(t, "stack", "up", "--file", "stack/local.yaml", dir); code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if got := strings.Join(f.upCall(), " "); !strings.HasPrefix(got, "compose -f stack/local.yaml up -d") {
+		t.Fatalf("up call %q", got)
+	}
+}
+
+func TestStackUpNoComposeFile(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f)
+	os.Remove(filepath.Join(dir, "compose.yaml"))
+	code, _, errs := do(t, "stack", "up", dir)
+	if code != 2 || !strings.Contains(errs, "no compose file") {
+		t.Fatalf("code %d err %q", code, errs)
+	}
+}
+
+func TestStackUpNoDocker(t *testing.T) {
+	dir := stackFixture(t, &fakeDocker{})
+	dockerRunner = func() (dockerRun, error) { return nil, errors.New("docker is not on PATH") }
+	code, _, errs := do(t, "stack", "up", dir)
+	if code != 2 || !strings.Contains(errs, "docker is not on PATH") {
+		t.Fatalf("code %d err %q", code, errs)
+	}
+}
+
+func TestStackUpFails(t *testing.T) {
+	f := &fakeDocker{config: twoServices, upErr: errors.New("exit status 1")}
+	dir := stackFixture(t, f)
+	code, _, errs := do(t, "stack", "up", dir)
+	if code != 1 || !strings.Contains(errs, "port is already allocated") {
+		t.Fatalf("code %d err %q", code, errs)
+	}
+}
+
+func TestStackUsage(t *testing.T) {
+	for _, args := range [][]string{{"stack"}, {"stack", "down"}, {"stack", "up", "--keep", "x"}, {"stack", "up", "a", "b"}} {
+		if code, _, _ := do(t, args...); code != 2 {
+			t.Errorf("%v: code %d, want 2", args, code)
+		}
+	}
+}

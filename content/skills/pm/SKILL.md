@@ -217,8 +217,8 @@ authority. The report gives the rung and the reason for each card or item it pas
    "nothing approved".
 1. **Chores.** A due chore in the Roadmap board's `Chores (Active)` column runs first, by
    `.pal-harness/skills/pm/references/chores.md`; a chore may run beside a phase. A card with
-   `Action: harness notes` is Pal Center's and is left alone. A card with `After run: off` goes back
-   to `Chores` after its run (`chores.md`, section 2 step 4).
+   `Action: harness notes` is Pal Center's and is left alone. `After run: off` sends a card back to
+   `Chores` after its run; a missing standard chore is created first (`chores.md`, section 2 step 4, section 4).
 2. **Approved card.** A card in `Approved to run` is the owner's approval. First check it can stand alone: everything
    it needs (content, an endpoint, a design, another feature) exists. When an open card or issue that passes the same
    rung supplies the missing part, the claim writes it into the Bundle line (`Bundle: #37 + #36 · vehicle: phase — #37

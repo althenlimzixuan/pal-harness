@@ -111,6 +111,12 @@ Delete this section when the phase does not change the API.
 
 [diagram](diagrams/(name).mmd)
 
+Calls agree: each pair of calls that refer to each other, checked before the Codex review (names,
+fields, status codes, order). (call 3 ↔ call 5: agree …)
+
+(These diagrams are the phase's proposals. At close-out the phase draws or updates each operation's
+`doc/diagrams/` file to match what was built.)
+
 A breaking change goes in Questions for the owner, with its impact.
 
 ## Infrastructure

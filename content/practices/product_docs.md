@@ -74,6 +74,23 @@ CI fails if the committed spec differs from a fresh generation (spec must never 
 `doc/API.md` and `openapi.yaml` must describe the same endpoints — the human doc is the contract
 consumers read, the spec is what tools consume.
 
+## Living diagrams
+
+`doc/diagrams/` shows how the product works today, not how a phase once planned it.
+
+- **Operation:** anything a person or a job starts that crosses parts: a screen action that calls the
+  daemon or the API, a background job, a CLI command. Each has one sequence diagram,
+  `doc/diagrams/<operation>.mmd`, named in the owner's words (`release.mmd`), its labels the owner's
+  words (`workflow.md`, **Plain English**).
+- A spec draws its proposals in `specs/NNN-slug/diagrams/`: the phase's record, frozen with it.
+- **At close-out**, before the close-out PR, on `docs/NNN-slug`, the phase draws or updates the
+  `doc/diagrams/` file of every operation it added or changed, matching what was built (the code wins
+  where it differs from the spec's proposal), and logs `diagrams: N drawn, M updated` or
+  `diagrams: no operation changed` (`.pal-harness/skills/phase/references/ship.md` section 6).
+- A quick fix that changes an operation's flow updates its diagram in its own PR.
+- A monthly **Knowledge check** chore draws what slipped through
+  (`.pal-harness/skills/pm/references/chores.md` section 4).
+
 ## Lifecycle (how the docs connect to delivery)
 
 ```

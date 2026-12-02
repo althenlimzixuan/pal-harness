@@ -1,15 +1,13 @@
 # Stage: ship (`shipping`, then `done`)
 
-After the owner's staging test is passed or deferred (under `no-owner-test`, straight after
-sign-off): promote to `main`, deploy, tear staging down, write the retro, close out. SKILL.md's
-**Flow overrides** change sections 1, 2 and 4 as marked.
+After the owner's staging test is passed or deferred (under `no-owner-test`, straight after sign-off): promote to `main`,
+deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrides** change sections 1, 2 and 4 as marked.
 
 ## 0. Before ship
 
-1. **The runbook dry-read.** Read every command and file name in the phase's runbooks
-   (`doc/runbooks/`, and the plan's **Owner-run commands**) against the owner's real files: the
-   `.tfvars` names, the workflow names, the package, the profile names. Fix any mismatch in the
-   runbook first, on `docs/NNN-slug`.
+1. **The runbook dry-read.** Read every command and file name in the phase's runbooks (`doc/runbooks/`, and the plan's
+   **Owner-run commands**) against the owner's real files: the `.tfvars` names, the workflow names, the package, the
+   profile names. Fix any mismatch in the runbook first, on `docs/NNN-slug`.
 2. **Hand over the Owner-run commands** as one numbered list in one message, with the exact text and
    where to run each, and the exact format of every value it asks for (`plan.md`, item 15), before
    the promotion; never find them mid-run. Wait for the owner's "done" on
@@ -96,10 +94,12 @@ sign-off): promote to `main`, deploy, tear staging down, write the retro, close 
 
 ## 6. Close out
 
-1. `stage: done`; clear `waiting_on_owner`; update `last_progress_at`.
+1. `stage: done`; clear `waiting_on_owner`; update `last_progress_at`. **Diagrams:** on `docs/NNN-slug`, draw or update
+   `doc/diagrams/<operation>.mmd` for each operation the phase added or changed, matching what was built; log
+   `diagrams: N drawn, M updated` or `diagrams: no operation changed` (`product_docs.md`, **Living diagrams**).
 2. Open the close-out PR (`gh pr create -R <owner/repo> --base dev --head docs/NNN-slug`) from `docs/NNN-slug` into
    `dev` (the branch's second PR): the retro, the results and statuses in `doc/features.yaml`, the final
-   `phase-state.yaml`, any `_feedbacks/` note. It merges on its own once CI is green (`devops_cicd.md`, **Waiting on
+   `phase-state.yaml`, the `doc/diagrams/` files, any `_feedbacks/` note. It merges on its own once CI is green (`devops_cicd.md`, **Waiting on
    CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). Pal Center reads the phase from `dev` from now on.
 3. Once deployed (or, with no production yet, once staging → main merges; under `installer-ready`, once the installer
    is downloaded) and the close-out PR merged, write **recommended next**: run the pm skill's **Recommended next**

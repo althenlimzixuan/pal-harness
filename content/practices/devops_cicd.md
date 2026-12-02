@@ -94,7 +94,10 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   app install on a phone, or a QA run (`harness.qa_command`, the `QA checks:` command such as `npm run qa`)
   (`pal-harness` is run as `.pal-harness/practices/ssot_standard.md` says).
   Every QA run (the QA pass and a task's `QA checks:` run) starts with `pal-harness mem --wait 9m` in
-  the foreground, which returns at once when memory is fine.
+  the foreground, which returns at once when memory is fine. The session never starts one while an
+  agent it dispatched is running tests (an implementer, a reviewer's mutation check, the reports): it
+  waits for that agent's report first. A QA run the 580 s `timeout` ends (exit 124) while
+  `pal-harness mem` reports under 2 GiB is a run cut short by low memory (step 4), never a failure.
   Every heavy command (mock, lint, test, build) runs in the foreground with a Bash timeout of
   600000 ms, never `run_in_background` (a long native build or `npm ci` runs as a job: **Long builds.**
   below; it needs `pal-harness mem --min 4GiB`):
@@ -219,6 +222,12 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      taken uses another through that variable; it never stops the owner's stack.
   3. A file the code or a script writes goes inside the repo, a fresh folder in the OS temp folder, or a
      path keyed by the checkout; never a fixed path in the home folder or on a drive.
+  4. **Start it with `pal-harness stack up`** in the folder that holds the compose file. A published host
+     port that something outside the stack already holds (another project's `my-redis` on 6379) is
+     dropped from the host for this run (the service is still reached inside the stack's network) and
+     named: `stack: dropped host port 6379 of redis (held by my-redis)`. A held port the phone needs
+     (`doc/devices.yaml` `ports:`, or `--keep`) stops it with exit 1 before anything starts: free it or
+     set its port variable (item 2). Never improvise the drop by hand.
 
   `pal-review-code` check 13 and the task reviewer flag a breach as major.
 
@@ -250,7 +259,13 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   2. **the shell named** above each command block: `Git Bash` by default (`base64`, `$HOME`, forward
      slashes), `admin PowerShell` only for a step that needs it (the runner set-up). A block never
      mixes them: no `%USERPROFILE%` or `$env:` in a Git Bash block;
-  3. **Console prerequisites** before the first `apply`, each with its console link and how to tell it
+  3. **Production secrets** are the owner's: every change to a production secret (add a version,
+     disable, destroy or rotate one, set a new secret, in Secret Manager, GitHub, EAS or a store) is an
+     owner-run step in the plan's **Owner-run commands**, never a session task, since auto mode refuses
+     it. The step names the shell and the exact command with a placeholder for the value (never the
+     value itself), and the check the session runs after the owner's "done" (`gcloud secrets versions
+     list <name> --project <id>`, `gh secret list -R <owner/repo>`);
+  4. **Console prerequisites** before the first `apply`, each with its console link and how to tell it
      is done: terms to accept (Firebase, Play Console), billing linked, each API to enable, an
      organisation policy. The session checks each one it can read (`gcloud services list --enabled
      --project <id>`) before the handover.
