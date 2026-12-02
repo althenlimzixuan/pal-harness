@@ -55,7 +55,7 @@ make test          # unit tests
 make test-int      # integration tests (tag: integration)
 make test-e2e      # e2e tests (tag: e2e)
 make coverage      # HTML coverage report, gate: 80%
-make lint          # golangci-lint run ./...
+make lint          # golangci-lint run --timeout $(LINT_TIMEOUT) ./...
 make mock          # go run github.com/vektra/mockery/v2@v2.53.7 --all --output mocks
 make migrate-up    # golang-migrate up
 make migrate-down  # golang-migrate down 1
@@ -159,6 +159,12 @@ Required linters in `.golangci.yml`:
 
 Pin one version in CI and in `make lint` (`go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@vX.Y.Z run ./...`),
 so a clean local run means a clean CI run. Never `@latest`: a new release adds checks overnight.
+
+**The timeout scales in CI.** `.golangci.yml` sets no `run.timeout`. `make lint` runs
+`golangci-lint run --timeout $(LINT_TIMEOUT) ./...` with `LINT_TIMEOUT ?= $(if $(CI),15m,5m)`:
+GitHub sets `CI` on every runner, the self-hosted one included, and a busy runner can take over
+5 minutes for a clean lint. A repo using `golangci-lint-action` passes `args: --timeout=15m`. A red
+`Timeout exceeded` is re-run once (`devops_cicd.md`, **Lint timeout.**).
 
 ## Observability (Phased)
 

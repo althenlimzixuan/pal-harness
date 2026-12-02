@@ -9,9 +9,8 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
    template yourself and say so in the summary.
 2. Every task names:
    1. its repo and the files it creates or changes;
-   2. **the test to write first:** the test file and its JSON fixture
-      `tests/{test_type}/{use_case}.json` (`testing.md`); its RED evidence is the failing test
-      names from the run's own output, never a count;
+   2. **the test to write first:** the test file and its JSON fixture `tests/{test_type}/{use_case}.json`
+      (`testing.md`); its RED evidence is the failing test names from the run's own output, never a count;
    3. the code that makes the test pass, in a line or two;
    4. the commands that prove it, and the result to expect;
    5. the commit message.
@@ -22,20 +21,22 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
 4. Cover every spec feature, every test-script step, every endpoint in the spec's `## Contract` and
    every behaviour in its Appendix with at least one task.
 5. Each task's prove-it commands include the repo's lint, through its own script (`workflow.md`).
-6. A task that hands over a key, a secret, a token or an invitation says who may receive it and how
-   the sender verifies the recipient.
+6. A task that hands over a key, a secret, a token or an invitation says who may receive it and how the sender verifies the recipient.
 7. Under `installer-ready` (SKILL.md, **Flow overrides**), the last task bumps the version in the
    project's version files, in the phase's PR; ship tags that version.
 8. A phase **touches Windows security** when it adds or changes code or tests that use ACLs, accounts, tokens or
    privileges, window stations or desktops, services or named pipes. The summary says so, and the last task before the
    PR is the session-0 run (`references/build.md`, section 6 step 2).
-9. Every task builds and tests what the spec's **Trust boundaries** table says stops misuse.
-10. **Gate dry-runs.** A gate is a grep, lint rule or script in a task's prove-it commands whose result decides that
-    the task is done, beyond the repo's normal lint and tests. Before the plan review, run each gate on the current
-    tree and fill the plan's **Gate dry-runs** table: the gate, what it matches today (each match marked a real hit or
-    a false hit), and its result on a planted bad sample (a scratch file with one violation, deleted after). A gate
-    passes on code that follows its rule and fails on the sample. A gate with a false hit, or one that misses the
-    sample, is fixed before the review. With no gate, write "none" under the heading.
+9. Every task builds and tests what the spec's **Trust boundaries** table says stops misuse. A feature that changes
+   which rows count (removed, inactive) lists every save that writes the whole list back, each with a task and a test
+   that a save made while the row is out keeps its stored settings (`pal-review-plan` check 25).
+10. **Gate dry-runs.** A gate is a grep, lint rule or script in a task's prove-it commands whose result decides that the
+    task is done, beyond the repo's normal lint and tests. Before the plan review, run each gate on the current tree and
+    fill the plan's **Gate dry-runs** table: the gate, what it matches today (each a real hit or a false hit), and its
+    result on a planted bad sample (one violation, deleted after). Each row and each **Guard tests:** entry names its
+    RED-by-mutation step: the break, made in the file and the state the task runs it in (a new file is untracked, so
+    `git grep --untracked`), the command and the failing output. A gate passes on code that follows its rule and fails
+    on the sample; one with a false hit or a miss is fixed before the review. With no gate, write "none".
 11. **A restyle keeps what the screen did.** A task that restyles or re-lays-out an existing screen carries an
     **Existing behaviour** list: every badge, figure, link, control and state (empty, loading, error) the screen shows
     today, each with the test that covers it. An item with no test gets one in that task, written first and passing on

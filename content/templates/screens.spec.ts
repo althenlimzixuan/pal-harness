@@ -9,15 +9,22 @@
 // Each page is saved in light and dark, at the default width and the narrowest supported one, as
 // <page>-<theme>-<width>.png. The PNGs are committed on docs/NNN-slug, read by the UI reviewers and
 // shown in the sign-off PR's Screens section.
-import { test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 // Every page (route) the app has. Add one line per page; a page reached by a click only can use
-// `open` instead of `path`.
-const pages: { name: string; path?: string; open?: (page: Page) => Promise<void> }[] = [
+// `open` instead of `path`. `ready` is the page's landmark, a CSS selector for an element that is
+// visible only once the page has rendered (its main heading, a named panel); the default is `main`.
+const pages: { name: string; path?: string; open?: (page: Page) => Promise<void>; ready?: string }[] = [
   { name: 'home', path: '/' },
 ]
+
+// Wait for the page's landmark to be visible: never a fixed delay or network idle, which a dev
+// server's open connections (hot reload) can keep from ever settling.
+async function waitReady(page: Page, ready = 'main', timeout?: number) {
+  await expect(page.locator(ready).first()).toBeVisible({ timeout })
+}
 
 // The default width, and the narrowest the project supports (its minimum window or phone width).
 const widths = [
@@ -54,14 +61,14 @@ const out = process.env.SCREENS_DIR ?? path.join('test-results', 'screens')
 
 // The warm-up: a dev server (Vite, Next.js) compiles on its first load, and that cold start can
 // outlast a test's timeout. One load of the first page, with a longer timeout and no screenshot,
-// runs before the first capture.
+// waits for its landmark before the first capture.
 test.beforeAll(async ({ browser }, testInfo) => {
   mkdirSync(out, { recursive: true })
   test.setTimeout(120_000)
   const page = await browser.newPage({ baseURL: testInfo.project.use.baseURL })
   const first = pages.find((p) => p.path !== undefined)
   await page.goto(first?.path ?? '/', { timeout: 110_000 })
-  await page.waitForLoadState('networkidle', { timeout: 110_000 })
+  await waitReady(page, first?.ready, 110_000)
   await page.close()
 })
 
@@ -76,7 +83,7 @@ for (const p of pages) {
         } else {
           await page.goto(p.path ?? '/')
         }
-        await page.waitForLoadState('networkidle')
+        await waitReady(page, p.ready)
         await growInnerScroll(page)
         await page.screenshot({ path: path.join(out, `${p.name}-${theme}-${w.name}.png`), fullPage: true })
       })

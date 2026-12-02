@@ -1704,6 +1704,7 @@ func TestHarness1160Rules(t *testing.T) {
 	}
 }
 
+// pal-harness 1.17.0: ai-workshop#146 to #155 (2026-12-02-harness-1.17.0-design.md).
 func TestHarness1170Rules(t *testing.T) {
 	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
 	body := func(p string) string {

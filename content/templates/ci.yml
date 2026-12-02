@@ -34,6 +34,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # make lint reads LINT_TIMEOUT, 15m when CI is set (go_api.md, golangci-lint).
       - run: make lint
       - run: go build ./...
       - run: make test

@@ -32,8 +32,7 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
    tests reviewer checks that summary instead of the report files. Coverage under 80% and a failing test still block.
 6. **Screenshots.** When the phase changed something on screen, take them on the branch head before the reviewers
    (section 2), and again on the final commit when a fix changed a screen (`testing.md`, **Screenshots**), into
-   `<set>/specs/NNN-slug/screens`: its `screens.spec.ts`
-   (`SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e folder>/screens.spec.ts`), else `pal-harness screens --out … <url>...`. Commit the PNGs on `docs/NNN-slug`; a failed run is fixed like a failing
+   `<set>/specs/NNN-slug/screens`: its `screens.spec.ts` (`SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e folder>/screens.spec.ts`), else `pal-harness screens --out … <url>...`. Commit the PNGs on `docs/NNN-slug`; a failed run is fixed like a failing
    test. A React Native phase uses the emulator: `pal-harness screens --serial <id>` (it runs
    `adb -s <serial> exec-out screencap -p` per screen of `doc/screens.yaml`, `react_native.md`, **Device testing**);
    a missing emulator is set up, not skipped; a skip needs the owner's OK and is a line in the sign-off PR.
@@ -109,17 +108,18 @@ fact keeps its level and cites it.
      section 3, **After a fix wave**). Stale language-server diagnostics are ignored when those commands pass (`references/subagents.md`, section 4).
    - A fix for a bug finding starts with a test that reproduces the bug, run red; a fixer's report
      without that red run goes back to the fixer, and that counts as a fix round (build.md, section 3).
-   - A contrast fix is measured again with `pal-harness contrast '<foreground>' '<background>'` (or the
-     rendered colours), and the new ratio goes in the fix's log entry. An estimate is not evidence.
+   - A contrast fix is measured again with `pal-harness contrast '<foreground>' '<background>'` (or the rendered colours),
+     the new ratio in the fix's log entry. An estimate is not evidence. A **link fix** (a major or critical, any reviewer, where a path can leave its
+     root or a link or junction is followed out) adds `testing.md` **Link tests.**' five real-link cases, and is done only
+     after a scoped re-review of its diff by the raising reviewer and `pal-review-security`: `scoped re-review: <reviewers>: <verdict>`.
    - A fix changes behaviour the owner sees or reaches only as far as its finding says (`subagents.md` section 1 item
      6). A fixer's **New question** joins a coming findings stop, or else becomes a backlog issue with a recommended
      answer and `Why: a fix needs an owner-facing change`, listed in the sign-off PR's review table; the finding is
      partly fixed, with that link. The re-check treats owner-facing change beyond the finding as a new finding. A fix
      that changes what the owner sees re-reads the affected features' test scripts (spec, `doc/features.yaml`) and
      updates a step that no longer holds in both; the sign-off PR lists it in Calls I made.
-   - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed:
-     the fix fails part-way, then the owner tries again (a failed Stop then Start, a failed restore
-     then a second restore).
+   - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed: the fix fails
+     part-way, then the owner tries again (a failed Stop then Start, a failed restore then a second restore).
 2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds. A round whose
    only new findings are outside this phase does not count and ends the review.
 3. Still unfixed after the limit → "needs you" with what was tried (`kind: findings`).
