@@ -105,8 +105,8 @@ has a value and a unit. **names:** every screen, button, field, message and noti
    run `pal-review` from the owner's checkout for a phase: it would review the owner's code, not the phase's.
 2. Otherwise, from the set's root: `pal-review run --kind doc --spec specs/NNN-slug`. Exit 0: save the report as
    `specs/NNN-slug/reviews/codex-doc-YYYY-MM-DD-HHmm.md`; add 1 to `codex.spec`. 3: still running, `pal-review wait
-   <id>` (same timeout) until it ends. 4: failed; log it, retry once; failed again → `doc: failed (<reason>)` in
-   `codex.skipped`, a note in Calls I made, go on. 5: skipped → `doc: skipped (<reason>)` in `codex.skipped`, go on.
+   <id>` (same timeout) until it ends. 4: failed; Codex down (`workflow.md`) → no retry, one skip for the phase; else
+   retry once, then `doc: failed (<reason>)` in `codex.skipped`, a note in Calls I made, go on. 5: skipped → `doc: skipped (<reason>)` in `codex.skipped`, go on.
 3. Minor findings: fix them in the spec first. A wording-only finding (its fix changes no behaviour, contract, data or
    test script) is minor at most: fix it; Calls I made lists `Codex doc <id>: wording only, rated minor (<one line>)`.
    Other majors and criticals join the owner's questions with reason, impact and a recommended answer (critical first).

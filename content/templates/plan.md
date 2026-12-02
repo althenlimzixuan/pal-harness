@@ -63,6 +63,16 @@ per PC, or when it has expired); `terraform init -backend-config=backend.hcl` (o
 backend file) when the folder has no `.terraform/` yet; the `plan` and the `apply` with the exact
 `-var-file`; and the GCP project ID they act on. Every `gcloud` command passes `--project <id>`.
 
+A cloud set-up handover (Terraform, Firebase, gcloud, a console) starts with a branch check
+(`git -C <folder> switch <branch>`, `git -C <folder> pull`, `git -C <folder> branch --show-current`
+printing it), names the shell above each block (`Git Bash` by default, `admin PowerShell` only where
+needed, never mixed), and lists before the first `apply`:
+
+**Console prerequisites** (each with its console link and how to tell it is done: terms to accept,
+billing linked, APIs to enable; "none" when there are none)
+
+1. (the console step) (link) (done when: …)
+
 ## Before the review
 
 Filled in by the plan's writer before `pal-review-plan` runs; the reviewer gets it with the spec's test
@@ -116,6 +126,10 @@ One block per task.
   left; a difference it cannot settle becomes an owner question, never a silent pass)
 - **Existing behaviour:** (restyle tasks only: each badge, figure, link, control and state the
   screen shows today, and what covers it: a test, a named screenshot or a measured value)
+- **Spec version:** (a task that adds or pins a UI or doc library, such as Swagger UI, Redoc or a
+  Markdown or chart renderer: the spec or format version it must support, such as `OpenAPI 3.1`, and a
+  prove-it step that renders the project's real file in it, the served page in the browser tools or
+  `pal-harness measure`, not a sample)
 - **Native versions:** (a task that adds or upgrades a native dependency: the resolved versions of
   the shared libraries it pulls in, against the existing native modules)
 

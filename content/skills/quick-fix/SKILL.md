@@ -72,8 +72,8 @@ close-out PR at ship comes from it.
      `### Settled by the owner` before the code run, and treat a finding that only re-raises it as
      the phase's `references/review.md` sections 2 and 3 say (`Codex <id>: settled by decision N`).
    - `pal-review` exit codes (Bash timeout 600000 ms): 0 the report is printed; 3 still running →
-     `pal-review wait <id>` (same timeout) until it ends; 4 failed → record it, retry once, then
-     add `<kind>: failed (<reason>)` to `codex.skipped` and go on with a note; 5 skipped → add
+     `pal-review wait <id>` (same timeout) until it ends; 4 failed → Codex down (`workflow.md`): no
+     retry, one skip; else record it, retry once, then `<kind>: failed (<reason>)` in `codex.skipped`; 5 skipped → add
      `<kind>: skipped (<reason>)` to `codex.skipped`. When the reason says auto review is off, add
      "turn it on in Pal Center at Projects → <project> → Reviews"; the sign-off PR and the next owner
      message carry the same line.

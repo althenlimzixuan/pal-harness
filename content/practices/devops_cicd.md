@@ -93,7 +93,8 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   the PR, a fix round's check), `make lint`, `make mock`, a release or native build (Tauri, local Gradle or EAS, Docker) or an
   app install on a phone (`pal-harness` is run as `.pal-harness/practices/ssot_standard.md` says).
   Every heavy command (mock, lint, test, build) runs in the foreground with a Bash timeout of
-  600000 ms, never `run_in_background`:
+  600000 ms, never `run_in_background` (a long native build or `npm ci` runs as a job: **Long builds.**
+  below; it needs `pal-harness mem --min 4GiB`):
   1. run `pal-harness mem` (exit 0: at least 2 GiB available);
   2. under the minimum (exit 1): stop what the session started and no longer needs (an emulator, an
      old dev server, Metro from another checkout), then run `pal-harness mem --wait 9m` in the
@@ -110,6 +111,19 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      re-run only the failed suites (`npx jest <their paths> --maxWorkers=2`). Log
      `process-start failure: re-ran N suites`; it is not a fix round. The same suites failing the
      same way again are re-run with `--maxWorkers=1`; a third time is a real failure.
+- **Long builds.** A command expected to pass 9 minutes, such as a local native build (Gradle,
+  `expo run:android`, `eas build --local`, a Tauri release build) or `npm ci` with no cache, runs as a
+  detached job, so the 600 s foreground limit cannot cut it mid-compile. Every other heavy command
+  stays `timeout 580` in the foreground.
+  1. `pal-harness mem --min 4GiB` first (the steps above when short);
+  2. `pal-harness job start --log "$TEMP/<name>.log" --dir <folder> -- <command>` (the log outside every
+     repo, so the tree stays clean) prints `job: started <pid>` at once; the job outlives the Bash call;
+  3. `pal-harness job wait --for 9m <log>` in the foreground (Bash timeout 600000 ms) prints the log's
+     last lines: exit 0 done; 1 the command failed (read the tail); 3 still running, so run
+     `job wait` again; 4 ended with no exit code. Never `run_in_background`, Monitor or a sleep loop;
+  4. exit 4, or an exit 1 whose tail says the machine is out of memory, is a run cut short by low
+     memory: free memory, `mem --wait 9m`, start the job again. A second time, Gradle runs with
+     `--max-workers=2`. The log says `job: <command> exit N`.
 - **Read a red run before fixing it** (`gh run view <id> -R <owner/repo>`). A job that never started
   because of the spending limit or a billing problem is not a code failure and not a fix round:
   1. run the repo's CI commands locally on the PR's head (the checks of `workflow.md`, **Check before
@@ -204,6 +218,16 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   `gcloud auth application-default login` (once per PC, or when it has expired),
   `terraform init -backend-config=backend.hcl` when the folder has no `.terraform/` yet, then the
   `plan` and `apply` with the exact `-var-file`, and names the GCP project ID
+- **Owner handovers for cloud set-ups** (Terraform, Firebase, gcloud, a console):
+  1. **a branch check first:** `git -C <folder> switch <branch>`, `git -C <folder> pull`, then
+     `git -C <folder> branch --show-current` printing `<branch>`;
+  2. **the shell named** above each command block: `Git Bash` by default (`base64`, `$HOME`, forward
+     slashes), `admin PowerShell` only for a step that needs it (the runner set-up). A block never
+     mixes them: no `%USERPROFILE%` or `$env:` in a Git Bash block;
+  3. **Console prerequisites** before the first `apply`, each with its console link and how to tell it
+     is done: terms to accept (Firebase, Play Console), billing linked, each API to enable, an
+     organisation policy. The session checks each one it can read (`gcloud services list --enabled
+     --project <id>`) before the handover.
 
 **Next.js Web + Admin**:
 - Vercel (default, regardless of backend cloud)

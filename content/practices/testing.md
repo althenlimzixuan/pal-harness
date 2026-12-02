@@ -63,6 +63,8 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
     `go split: <package> alone (<N>s last time)`;
   - Exit 124 splits the run the same way, then re-runs the groups. It is not a failure and not a fix
     round. A group that exits 124 again is split in two.
+  - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache)
+    runs as `pal-harness job start` and is waited on with `job wait` (`devops_cicd.md`, **Long builds.**).
 
 ## Windows security tests
 
@@ -146,16 +148,24 @@ the owner's interactive session and as the self-hosted runner's standard user in
   or a web page's Lighthouse performance score 5 points or more lower, than the previous code (the
   first phase sets the baseline). Claude gets 3 fix rounds, then the session asks the owner (a "needs you" notification).
 - **The paired speed check:** the previous code (the phase's base on `origin/dev`) and the new code
-  run in paired, alternating runs on the same machine in one sitting (old, new, old, new; 10 pairs
-  by default and at least 5
-  pairs), and the medians are compared. A slowdown counts only when the p95 is
-  both more than 20% and over 2 ms slower: Windows timers step in about 1 ms, so a 3 ms call can
-  read 33% slower with nothing changed. `summary.md` records the base commit, the number of pairs
-  and both medians. The earlier report's numbers are context only, never the comparison.
-  **A quiet machine first:** run `pal-harness cpu --wait 9m` (Bash timeout 600000 ms) before the
-  pairs. Still busy (exit 1, the owner gaming or another build): run anyway and write
-  `CPU busy: N%` on `summary.md`'s speed line. A slowdown measured that way is re-run once on a
-  quiet CPU before it counts. Exit 2 (a platform it cannot read) is noted, and the run goes on.
+  run in paired, alternating runs on the same machine in one sitting (old, new, old, new; 10 pairs by default and at least 5
+  pairs).
+  - **The median of the pair ratios.** For each call, each pair gives a ratio, the new p95 over the
+    old p95. A slowdown counts only when the median of the pair ratios is above 1.20 and the median
+    difference is over 2 ms: Windows timers step in about 1 ms, so a 3 ms call can read 33% slower
+    with nothing changed.
+  - **Outliers are named, not re-run.** A pair whose ratio is above 1.5 times the median, or below the
+    median divided by 1.5, is an outlier: `summary.md` names it (`outlier: pair 7, /api/v1/x old
+    4.1 ms new 9.8 ms`), and it stays in the median.
+  - **A flagged call is re-run alone:** `pal-harness cpu --wait 9m`, then 5 pairs of that call only.
+    The re-run's result replaces the call's, and `summary.md` says `re-run alone: 5 pairs`. It is
+    never a whole second sitting.
+  - `summary.md` records the base commit, the number of pairs, and per call the median ratio and the
+    median difference. The earlier report's numbers are context only, never the comparison.
+  - **A quiet machine first:** run `pal-harness cpu --wait 9m` (Bash timeout 600000 ms) before the
+    pairs. Still busy (exit 1, the owner gaming or another build): run anyway and write
+    `CPU busy: N%` on `summary.md`'s speed line. A slowdown measured that way counts only after its
+    re-run alone on a quiet CPU. Exit 2 (a platform it cannot read) is noted, and the run goes on.
 - **Every claim cites its source.** Each numbered line of `summary.md`, and each claim in its notes,
   ends with its source in brackets: a report file (`[unit_test.html]`), a command and its exit code
   (`[make reports, exit 0]`), or a file and line (`[infra/x_test.go:40]`). Before the reviewers are

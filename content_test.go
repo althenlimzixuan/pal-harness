@@ -1561,6 +1561,65 @@ func TestHarness1140Rules(t *testing.T) {
 	has("skills/pm/SKILL.md", "stand alone", "Bundle line")
 }
 
+// pal-harness 1.15.0: ai-workshop#126 to #135 (2026-12-02-harness-1.15.0-design.md).
+func TestHarness1150Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	has := func(p string, subs ...string) {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := flat(string(b))
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. The paired speed check: the median of the pair ratios, outliers named, a flagged call re-run alone.
+	has("practices/testing.md", "median of the pair ratios", "outlier", "re-run alone", "never a whole second sitting")
+	has("skills/phase/references/review.md", "median of the pair ratios")
+	has("agents/review-tests.md", "median of the pair ratios")
+	has("templates/signoff-pr.md", "median pair ratio")
+
+	// B. First-run permissions.
+	has("practices/react_native.md", "## First-run permissions", "asked flag", "`canAskAgain`",
+		"allowed from Settings", "blocked from Settings")
+	has("templates/spec.md", "allowed from Settings", "blocked from Settings")
+
+	// C. Owner handovers for cloud set-ups.
+	has("templates/plan.md", "**Console prerequisites**", "branch --show-current", "Git Bash")
+	has("skills/phase/references/plan.md", "Console prerequisites", "Git Bash")
+	has("practices/devops_cicd.md", "Console prerequisites", "Git Bash", "branch --show-current")
+
+	// D. Long builds as detached jobs.
+	has("practices/devops_cicd.md", "**Long builds.**", "pal-harness job start", "job wait --for 9m",
+		"--min 4GiB")
+	has("practices/testing.md", "pal-harness job start")
+
+	// E. Codex down: one skip for the phase.
+	has("practices/workflow.md", "**Codex down.**", "`all: failed (<reason>)`", "models cache", "pal-review health")
+	has("skills/phase/references/review.md", "Codex down")
+	has("skills/phase/references/spec.md", "Codex down")
+	has("skills/quick-fix/SKILL.md", "Codex down")
+
+	// F. A pinned library's spec version.
+	has("templates/plan.md", "**Spec version:**", "OpenAPI 3.1")
+
+	// G. The teardown names what it leaves.
+	has("skills/phase/references/ship.md", "left in place")
+
+	// H. pal-work extend.
+	has("skills/phase/SKILL.md", "pal-center#281", "lower case")
+
+	// I. The test script after a fix wave.
+	has("skills/phase/references/build.md", "`test script: N commands run, M not run (phone/owner)`", "word for word")
+	has("skills/phase/references/review.md", "test-script commands")
+	has("skills/phase/references/staging-test.md", "test-script commands")
+}
+
 // The retro template's expected list passes the check a filled retro must pass (design D4).
 func TestRetroTemplateExpected(t *testing.T) {
 	b, err := harness.Content.ReadFile("content/templates/retro.md")

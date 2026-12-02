@@ -116,7 +116,8 @@ Before opening a PR that changes UI or code, run `pal-review`. Kinds: `uiux` for
 
 - `pal-review.exe` is not on PATH: call it by the absolute path in the session-start line `Codex review CLI: "<path>\pal-review.exe"` (written `pal-review` here). Run each command with a Bash timeout of 600000 ms (the 120 s default would cut it off). `run` prints `Review <id> queued` first.
 - Run from the SSOT root (a phase runs it from its worktree set; see the phase skill): `pal-review run --kind uiux`, `pal-review run --kind code` (`--repo <path>` takes a project-root-relative repo path such as `api`).
-- Exit codes: 0 report printed; 3 still running (run `pal-review wait <id>` with the id from `Review <id> queued`, same Bash timeout, until it ends); 4 failed; 5 skipped (put the printed reason in the PR body as the recorded skip: "Codex review: skipped (<reason>)").
+- **Codex down.** An exit 4 whose reason names 401, 403, `forbidden`, `unauthorized`, the models cache, a login or a quota is not retried: add `all: failed (<reason>)` to `codex.skipped` once, log `Codex down: skipped for this phase`, and skip every later Codex run of the phase (spec, code, uiux, fix now) without calling `pal-review`; the sign-off PR's review table carries the one line. Any other exit 4 is retried once. The next phase tries Codex again. Once Pal Center ships `pal-review health` (a cheap check of the Codex login and its MCP servers: exit 0 ready, 4 down with the reason), the session runs it at phase Start and Resume, and a 4 records the same skip before any review.
+- Exit codes: 0 report printed; 3 still running (run `pal-review wait <id>` with the id from `Review <id> queued`, same Bash timeout, until it ends); 4 failed (**Codex down** above, or retry once); 5 skipped (put the printed reason in the PR body as the recorded skip: "Codex review: skipped (<reason>)").
 - Severity:
 
   | Level | Meaning | What the session does |
