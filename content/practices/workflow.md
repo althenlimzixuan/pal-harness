@@ -47,7 +47,9 @@ Everything sent to the owner opens with numbered points, reads in about 10 minut
    otherwise defer as `feedback`. A feature is done when it passes on staging.
 8. **Ship and retro.** After the owner passes or defers, promote to `main`, deploy, smoke-check and tear
    staging down. Write `retro.md` (went well, went badly); file each improvement idea as a harness
-   capture, or in `_feedbacks/` until the capture command exists.
+   capture, or in `_feedbacks/` until the capture command exists. Before the close-out PR, draw or
+   update `doc/diagrams/<operation>.mmd` for each operation the phase added or changed, matching what
+   was built (`product_docs.md`, **Living diagrams**).
 
 Saved state lives in `specs/NNN-slug/phase-state.yaml`; `ssot_standard.md` says where each file goes.
 Every 5 phases Pal walks the north star, the feature list and the later list with the owner.
@@ -121,6 +123,7 @@ Before opening a PR that changes UI or code, run `pal-review`. Kinds: `uiux` for
 - `pal-review.exe` is not on PATH: call it by the absolute path in the session-start line `Codex review CLI: "<path>\pal-review.exe"` (written `pal-review` here). Run each command with a Bash timeout of 600000 ms (the 120 s default would cut it off). `run` prints `Review <id> queued` first.
 - Run from the SSOT root (a phase runs it from its worktree set; see the phase skill): `pal-review run --kind uiux`, `pal-review run --kind code` (`--repo <path>` takes a project-root-relative repo path such as `api`).
 - **Codex down.** An exit 4 whose reason names 401, 403, `forbidden`, `unauthorized`, the models cache, a login or a quota is not retried: add `all: failed (<reason>)` to `codex.skipped` once, log `Codex down: skipped for this phase`, and skip every later Codex run of the phase (spec, code, uiux, fix now) without calling `pal-review`; the sign-off PR's review table carries the one line. Any other exit 4 is retried once. The next phase tries Codex again. Once Pal Center ships `pal-review health` (a cheap check of the Codex login and its MCP servers: exit 0 ready, 4 down with the reason), the session runs it at phase Start and Resume, and a 4 records the same skip before any review.
+- **A clean tree.** No Codex run (spec, code, uiux, a fix round's re-check) starts while a mutation check (the task reviewer's mutation check, a guard test's mutation run) may be editing that repo's worktree: Codex would read a file broken for a moment. When they must overlap, Codex reviews a clean snapshot of the pushed commit: `git -C <repo> worktree add --detach "$TEMP/codex-<repo>-<short sha>" <sha>`, that path as `--repo`, removed after the report (`git -C <repo> worktree remove --force <path>`, then `git -C <repo> worktree prune`); log `codex on snapshot <sha>`. When `pal-review` refuses that path, wait for the mutation checks to end and log `codex waited for mutation checks`. Once Pal Center ships `pal-review --rev <sha>` (a commit, not the tree), use it instead.
 - Exit codes: 0 report printed; 3 still running (run `pal-review wait <id>` with the id from `Review <id> queued`, same Bash timeout, until it ends); 4 failed (**Codex down** above, or retry once); 5 skipped (put the printed reason in the PR body as the recorded skip: "Codex review: skipped (<reason>)").
 - Severity:
 

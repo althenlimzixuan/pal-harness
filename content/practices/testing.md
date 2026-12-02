@@ -70,6 +70,13 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
     lines, or CI's test step), the slowest package runs alone and the rest together
     (`go test $(go list ./... | grep -v <slow package>)`), and the log says
     `go split: <package> alone (<N>s last time)`;
+  - **a task's test command is written into the plan the same way**, since an agent copies it word for
+    word and the Bash tool can move a command with no timeout of its own to the background after about
+    180 s: the plan reads each package's last time (CI's `ok <package> <N>s` lines, or the last log); a
+    package over 2 minutes is run as `timeout 580 <command>` (Bash timeout 600000 ms); a package over
+    6 minutes (Pal Center's `internal/usecase`, about 7) is split in the plan up front: the task runs its
+    own tests (`go test -run '<their names>' <package>`), and the whole package is left to the
+    controller's group run, where it runs alone;
   - Exit 124 splits the run the same way, then re-runs the groups. It is not a failure and not a fix
     round. A group that exits 124 again is split in two.
   - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache)

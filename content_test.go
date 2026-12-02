@@ -1850,6 +1850,76 @@ func TestHarness1180Rules(t *testing.T) {
 
 	// J. The checklist before the plan review.
 	has("templates/plan.md", "8. Each spec feature: its tasks.", "owner-facing name", "The QA copy's changes")
-	has("skills/phase/references/plan.md", "ten lines")
-	has("agents/review-plan.md", "all ten lines")
+	has("skills/phase/references/plan.md", "thirteen lines") // ten in 1.18.0, thirteen since 1.19.0
+	has("agents/review-plan.md", "all thirteen lines")
+}
+
+// pal-harness 1.19.0: ai-workshop#166 to #175 (2026-12-03-harness-1.19.0-design.md).
+func TestHarness1190Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	has := func(p string, subs ...string) {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := flat(string(b))
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. Living diagrams, drawn or updated at close-out.
+	has("skills/phase/references/ship.md", "`doc/diagrams/<operation>.mmd`", "`diagrams: N drawn, M updated`")
+	has("practices/workflow.md", "`doc/diagrams/<operation>.mmd`")
+	has("practices/product_docs.md", "## Living diagrams", "**Operation:**", "Knowledge check")
+	has("skills/quick-fix/SKILL.md", "`doc/diagrams/`")
+	has("templates/spec.md", "`doc/diagrams/`")
+
+	// B. The Knowledge check chore.
+	has("skills/pm/references/chores.md", "## 4. Standard chores", "**Knowledge check**", "never creates it twice",
+		"except a standard chore")
+
+	// C. Codex reviews a clean tree.
+	has("practices/workflow.md", "mutation check", "`codex on snapshot <sha>`", "`codex waited for mutation checks`")
+	has("skills/phase/references/review.md", "`codex on snapshot <sha>`")
+
+	// D. QA beside other test runs.
+	has("skills/phase/references/qa.md", "while an agent it dispatched is running tests", "exit 124")
+	has("practices/devops_cicd.md", "while an agent it dispatched is running tests", "exit 124")
+	has("skills/phase/references/subagents.md", "after its other test runs have ended")
+
+	// E. Spec calls that refer to each other agree.
+	has("skills/phase/references/spec.md", "**Calls agree.**", "`calls cross-checked: N pairs, M fixed`")
+	has("templates/spec.md", "Calls agree")
+
+	// F. Long Go packages in the plan.
+	has("skills/phase/references/plan.md", "`timeout 580 <command>`", "over 6 minutes")
+	has("practices/testing.md", "written into the plan")
+	has("templates/plan.md", "`timeout 580`")
+	has("agents/review-plan.md", "18. a task's test command for a package over 2 minutes")
+
+	// G. The plan's self-check.
+	has("templates/plan.md", "11. Each generator", "12. Each **Values from data:** source",
+		"13. Each **Gate dry-runs** row")
+
+	// H. Fakes for outside tools in the QA copy.
+	has("skills/phase/references/qa.md", "`QA: owner test only (no fake <tool>)`")
+
+	// I. pal-harness stack up, and Metro with CI unset.
+	has("practices/devops_cicd.md", "`pal-harness stack up`")
+	has("skills/phase/references/staging-test.md", "`pal-harness stack up`", "`env -u CI npx expo start`")
+	has("practices/react_native.md", "`env -u CI npx expo start`")
+
+	// J. The app id and the phones come from the repo.
+	has("skills/phase/references/staging-test.md", "`npx expo config --type public --json`", "never from session notes")
+	has("practices/react_native.md", "`npx expo config --type public --json`", "never from session notes")
+
+	// K. Production secret changes are owner-run.
+	has("skills/phase/references/plan.md", "production secret")
+	has("practices/devops_cicd.md", "**Production secrets**")
+	has("templates/plan.md", "production secret")
+	has("agents/review-plan.md", "19. a session task that changes a production secret")
 }

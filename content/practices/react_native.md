@@ -259,9 +259,15 @@ appId: com.company.etp
 
 ## Device testing
 
-- Start Metro for device tests with file watching: `npx expo start`, never `CI=1` or
-  `--non-interactive`, so a file added in a fix round bundles without a restart. This holds in
-  every fix round and every restart, not only the first start.
+- Start Metro for device tests with file watching: `env -u CI npx expo start` (Git Bash), never
+  `CI=1` or `--non-interactive`, so a file added in a fix round bundles without a restart; `env -u CI`
+  drops a `CI` the session inherits, which turns watching off (plain `npx expo start` keeps it). This holds in every fix round and
+  every restart, not only the first start.
+- **The app id and the phones come from the repo**, read fresh for each test, never from session notes,
+  memory or an earlier message (a stale note once gave an old id): the app id from the app config,
+  `npx expo config --type public --json` in the mobile component with the variant's env
+  (`APP_VARIANT=development`), field `android.package`; the phones from `doc/devices.yaml` and
+  `pal-harness adb` below (the saved address, else mDNS). The pre-flight names each value with its source.
 - Never run `adb disconnect` or `adb kill-server`, and never toggle the phone's wireless debugging.
 - **A fresh app for each test.** The staging-test pre-flight clears the app's data on each phone with
   `adb -s <serial> shell pm clear <package>` (never the bare `adb shell pm clear <package>`, which

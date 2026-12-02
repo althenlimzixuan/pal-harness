@@ -42,7 +42,7 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 10. **QA checks.** A task that changes the QA sample data (the spec's **QA seeds**, the project's sample-data files)
     or a screen runs the project's QA checks before it reports done: the command on the project `CLAUDE.md` line
     `QA checks: <command>` (Pal Center: `cd desktop && npm run qa`), from the SSOT root, after `pal-harness mem --wait 9m`,
-    in the foreground with a Bash timeout of 600000 ms; a run cut short by low memory re-runs on its own
+    in the foreground with a Bash timeout of 600000 ms, after its other test runs have ended; a run cut short by low memory re-runs on its own
     (`devops_cicd.md` step 4). A red check is fixed in the task like a failing test. With no such
     line, it runs `screens.spec.ts` when there is a copy (`references/review.md` section 1 item 6), or reports `QA checks: none named`.
 
