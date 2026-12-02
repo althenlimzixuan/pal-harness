@@ -34,6 +34,14 @@ in the task's worktree and name it here. It ends with the line `End of report.`,
 
 - `<hash>` `<message>`: `<files>`
 
+**Findings fixed** (a fixer only: one line per finding it was given; the re-review checks each first)
+
+- `<finding N>: <test name>, RED <the failing line> → GREEN`, or, for a wording or style fix,
+  `<finding N>:` `no test: <why>`.
+- A **layout fix** (overflow, wrapping, clipping, alignment, a box's size or position) adds its
+  screenshots after the fix: the narrowest supported width, 1280 px and the width the finding names
+  (and `pal-harness measure` lines on web).
+
 **New question** (only a fixer whose finding cannot be fixed without more: what it would change and why)
 
 End of report.

@@ -4,6 +4,10 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
 
 ## 1. Write it
 
+**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3,
+`Size: about N tasks`). A count now over 11, with no approved split covering it → one owner question (`kind: questions`)
+proposing the split (section 4), before the plan is written. The summary gives the count.
+
 1. Use `superpowers:writing-plans` with the approved `spec.md`, and save into `specs/NNN-slug/plan.md` (never
    `docs/superpowers/`), in the format of `.pal-harness/templates/plan.md`. Without superpowers, write it by the
    template yourself and say so in the summary.
@@ -29,7 +33,9 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
    PR is the session-0 run (`references/build.md`, section 6 step 2).
 9. Every task builds and tests what the spec's **Trust boundaries** table says stops misuse. A feature that changes
    which rows count (removed, inactive) lists every save that writes the whole list back, each with a task and a test
-   that a save made while the row is out keeps its stored settings (`pal-review-plan` check 25).
+   that a save made while the row is out keeps its stored settings (`pal-review-plan` check 25). A save in several
+   parts names what is written last (a part that can fail outside the app, and a done marker); a per-project feature
+   says what happens for every other project; a shared file (`.env`) lists every writer (check 26).
 10. **Gate dry-runs.** A gate is a grep, lint rule or script in a task's prove-it commands whose result decides that the
     task is done, beyond the repo's normal lint and tests. Before the plan review, run each gate on the current tree and
     fill the plan's **Gate dry-runs** table: the gate, what it matches today (each a real hit or a false hit), and its
@@ -41,17 +47,16 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
     **Existing behaviour** list: every badge, figure, link, control and state (empty, loading, error) the screen shows
     today, each with the test that covers it. An item with no test gets one in that task, written first and passing on
     the old code, before the restyle.
-12. **Deletes and locks.** While writing the tasks, fill the plan's **Deletes and locks** section
-    ("none" when no task has either):
-    - each helper that deletes or cleans up files, folders, rows or keys: the task, what it deletes,
-      and the **read-only check** that runs first and proves the target is one it created (a marker
-      file it wrote, a path under its own root, a row it owns). A path the user chose is never deleted
-      without such a check;
-    - each callback, event or hook fired while a lock is held: the task, the lock, and what the
-      callback may take. It must not take the same lock, or a lock taken before it elsewhere;
-    - a helper that deletes files or folders lists its link and junction test cases: a symlink or
-      junction inside the target that points out of it, and a target that is itself a link. The test
-      proves the delete removes the link, never what it points to.
+12. **Deletes and locks.** While writing the tasks, fill the plan's **Deletes and locks** section ("none" when no task
+    has either):
+    - each helper that deletes or cleans up files, folders, rows or keys: the task, what it deletes, and the
+      **read-only check** that runs first and proves the target is one it created (a marker file it wrote, a path
+      under its own root, a row it owns). A path the user chose is never deleted without such a check;
+    - each callback, event or hook fired while a lock is held: the task, the lock, and what the callback may take.
+      It must not take the same lock, or a lock taken before it elsewhere;
+    - a helper that deletes files or folders lists its link and junction test cases: a symlink or junction inside the
+      target that points out of it, and a target that is itself a link. The test proves the delete removes the link,
+      never what it points to.
 13. **Mobile phases.** A phase that changes the mobile app has a task that bumps the app version (the runbook's
     release step), whatever the flow overrides. A task that adds or upgrades a native dependency records the resolved
     versions of the shared libraries it pulls in, against the existing native modules (`react_native.md`, **Native
@@ -86,16 +91,16 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
     **Prototype:** line gets a compare task after each covered screen's build task (the template's **Compare task:**).
     A screen with several independent save buttons says "saves per item" in its **Code:** line, and its test saves
     two items close together.
-20. **Before the review.** Fill the plan's **Before the review** section (the template's seven lines: test-script
+20. **Before the review.** Fill the plan's **Before the review** section (the template's ten lines: test-script
     steps and Existing behaviour items with their evidence, the repo's gates by name, migrations, generated files,
-    test first, the earlier majors and the harness list), each answered with task numbers or `n/a: <why>`.
+    test first, the earlier majors and the harness list, each spec feature's tasks, where the spec fixes each
+    owner-facing name, the QA copy's own task), each answered with task numbers or `n/a: <why>`.
 
 ## 2. The summary
 
-Numbered, at the top, as the template lists: the tasks in one line each, the repos touched, the
-risks and choices flagged for the owner, what the owner can test at the end, the build approach with
-its reason, and the reports this phase will produce. The whole plan reads in about 10 minutes; detail
-goes in the tasks, not the summary.
+Numbered, at the top, as the template lists: the tasks in one line each, the repos touched, the risks and choices
+flagged for the owner, what the owner can test at the end, the build approach with its reason, and the reports this
+phase will produce. The whole plan reads in about 10 minutes; detail goes in the tasks, not the summary.
 
 1. **Build approach** (sizes in `.pal-harness/skills/phase/references/build.md`): `inline` for a small phase (up to ~4
    tasks, one repo), `subagent` for a larger one (5 or more tasks, several repos or an API change). Set `approach` and
@@ -105,28 +110,24 @@ goes in the tasks, not the summary.
    test only when the owner adds "include load test" to the spec reply. A report that does not apply to the stack is
    listed as "n/a" with the reason. A report that applies but has no tooling yet becomes a task in this plan when no
    earlier plan added it; until that task ships, the report is a recorded skip, not a blocker.
-3. **Size:** about one working day. Bigger → one owner question proposing a split (section 4).
-4. **Parts.** A plan over 8 tasks, or over about 30 KB, is written in parts of up to 8 tasks each, so
-   each review reads a plan it can hold:
-   - `plan.md` holds the summary, the coverage and the tables for the whole phase, plus Part 1's tasks;
-   - `plan-2.md`, `plan-3.md` and so on hold the later parts' tasks, numbered on from the part before,
-     each in the template's task format.
-
-   It stays one phase, one branch per repo and one sign-off; `tasks.total` counts every part. Every
-   part passes its review (section 3) before the build starts, and the parts are built in order.
+3. **Size:** about one working day and about 11 tasks at most, counted before writing (section 1, **Size first**).
+4. **Parts.** A plan over 8 tasks, or over about 30 KB, is written in parts of up to 8 tasks each, so each review reads a
+   plan it can hold: `plan.md` holds the summary, the coverage and the tables for the whole phase, plus Part 1's tasks;
+   `plan-2.md`, `plan-3.md` and so on hold the later parts' tasks, numbered on from the part before, each in the
+   template's task format. It stays one phase, one branch per repo and one sign-off; `tasks.total` counts every part.
+   Every part passes its review (section 3) before the build starts, and the parts are built in order.
 
 ## 3. Claude's plan review
 
-1. Dispatch the `pal-review-plan` agent with the paths of `spec.md` and `plan.md`, the spec's test-script steps,
-   the repo's gate list (its `CLAUDE.md` check line and CI job names) and the plan's filled **Before the review**
-   section, and its report path, `<set>/specs/NNN-slug/reviews/pal-review-plan-YYYY-MM-DD-HHmm.md`; it writes the
-   report there (`references/review.md` section 2 step 3 has the check after it finishes).
-2. It checks that every spec feature, test step, contract endpoint and appendix behaviour has a task; the code
-   patterns (TDD, clean layers, SOLID, DRY); the approved contract, including the provider-repo / SSOT-repo split;
-   trust handoffs; that each test step can run where the owner tests; the size of about one working day; and that
-   every task names its test file and fixture. Its first round starts from the earlier majors: the major and critical
-   findings of the project's earlier plan reviews and owner batches, plus the harness's fixed list
-   (`pal-review-plan`).
+1. Dispatch the `pal-review-plan` agent with the paths of `spec.md` and `plan.md`, the spec's test-script steps, the
+   repo's gate list (its `CLAUDE.md` check line and CI job names), the plan's filled **Before the review** section and
+   its report path, `<set>/specs/NNN-slug/reviews/pal-review-plan-YYYY-MM-DD-HHmm.md`; it writes the report there
+   (`references/review.md` section 2 step 3 has the check after it finishes).
+2. It checks that every spec feature, test step, contract endpoint and appendix behaviour has a task; the code patterns
+   (TDD, clean layers, SOLID, DRY); the approved contract, including the provider-repo / SSOT-repo split; trust
+   handoffs; that each test step can run where the owner tests; the size against the spec's count; and that every task
+   names its test file and fixture. Its first round starts from the earlier majors: the major and critical findings of
+   the project's earlier plan reviews and owner batches, plus the harness's fixed list (`pal-review-plan`).
 3. **Round 1 is the whole review:** the reviewer runs every check and reports every finding it sees, however small,
    holding nothing back. A later round checks only the fixes and the text they changed. A plan in parts gets one
    review per part, its report named `pal-review-plan-partN-YYYY-MM-DD-HHmm.md`; Part 1's review also runs the
@@ -139,12 +140,11 @@ goes in the tasks, not the summary.
 
 The owner does not approve the plan. Write it, review it, fix it, save it, then build.
 
-1. A major or critical finding that changes what gets built (a feature, the test script, the contract or the size)
-   becomes one owner question: an owner stop with `kind: questions` (SKILL.md, **Owner stops**), with the reason, the
-   impact and a recommended answer. Record the answer in `doc/decisions.md`, revise the plan and re-run
-   `pal-review-plan`.
-2. Otherwise set the plan's `Status:` to `Auto-approved (YYYY-MM-DD) — no plan stop`, with the date the plan was
-   saved. The sign-off PR links the plan.
+1. A major or critical finding that changes what gets built (a feature, the test script, the contract or the size) becomes
+   one owner question: an owner stop with `kind: questions` (SKILL.md, **Owner stops**), with the reason, the impact and
+   a recommended answer. Record the answer in `doc/decisions.md`, revise the plan and re-run `pal-review-plan`.
+2. Otherwise set the plan's `Status:` to `Auto-approved (YYYY-MM-DD) — no plan stop`, with the date the plan was saved.
+   The sign-off PR links the plan.
 3. `gates.plan_approved` that date (`load_test` stays as the spec stage set it); `stage: building`; bundle features
    `building`. Commit and push.
 4. Go to `.pal-harness/skills/phase/references/build.md`.

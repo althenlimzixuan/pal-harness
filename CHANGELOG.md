@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.18.0 — 2026-12-02
+
+Ten harness notes (ai-workshop#156 to #165), all raised in Pal Center. The design is `doc/specs/2026-12-02-harness-1.18.0-design.md`. No new command and no phase-state field changes. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.19.0.
+
+- **Plans sized before they are written** (#158). The spec stage counts tasks per feature plus the fixed ones (QA copy, reports, version bump, session-0 run). The spec's summary says `Size: about N tasks`, and over about 11 tasks or a day, question 1 proposes a split. The plan stage re-counts before writing in full and asks once (`kind: questions`) only when the count is now over 11. Parts (over 8 tasks) stay (`spec.md` section 3, `plan.md` **Size first**, `templates/spec.md`, `pal-review-plan` check 4).
+- **Three more plan-review items** (#157), from Pal Center phase 033's round-1 majors. New `pal-review-plan` check 26 **Writes that others share** and harness-list items 15 to 17, each a major when missing (`plan.md` item 9):
+  - **Save order:** a save in several parts names what is written last. A part that can fail outside the app and any done marker come last, with a test that a failing last part keeps the earlier ones.
+  - **Other projects:** a per-project feature says what happens for every other project.
+  - **Shared files:** a file such as `.env` has every writer listed, and writes go through the one checked writer.
+- **A checklist before the plan review** (#165). **Before the review** has ten lines. The new ones: each spec feature's tasks; where the spec fixes each owner-facing name (one it does not fix is an owner question first); the QA copy's changes in their own task. `pal-review-plan` check 23 reads all ten (`templates/plan.md`, `plan.md` item 20).
+- **Fixers prove each fix** (#163). The implementer report's new **Findings fixed** section has one line per finding: `<finding N>: <test name>, RED <failing line> → GREEN`, or `no test: <why>` for a wording or style fix. The re-review checks that list first, and a finding missing from it goes back (`templates/implementer-report.md`, `review.md` section 4, `subagents.md` sections 1 and 2).
+- **Screenshots for layout fixes** (#159). A **layout fix** (overflow, wrapping, clipping, alignment, a box's size or position) attaches screenshots after the fix at the narrowest supported width, at 1280 px and at the width the finding names, plus `pal-harness measure` lines on web. A fix without them goes back to the fixer (`review.md` section 4, `subagents.md` section 1, the report template).
+- **Stage names listed** (#160). The phase skill's **Saved state** lists the allowed `stage:` and `waiting_on_owner.kind` values. It is `signoff`, never `sign-off`, and QA is the `qa:` key, not a stage. A content test keeps the list equal to `pal-harness check`'s.
+- **The QA summary is written by the session** (#156). An agent running the QA steps writes no file and returns the `summary.md` table. The session writes `qa/summary.md` from it and logs `QA summary written from the agent's table` (`qa.md` section 2 step 5).
+- **Steps the QA fakes cannot walk** (#161). The spec marks them `QA: owner test only (<reason>)`, and QA records them `owner test only`, neither a pass nor a failure (`spec.md`, `templates/spec.md`, `qa.md`). A Pal Center issue asks its QA fake Claude to draft by capture kind.
+- **A stale Loading frame** (#162). A QA step is judged only on a screenshot that shows its landmark. A Loading frame alone never passes or fails a step (`qa.md` step 4).
+- **Memory before every QA run** (#164). Most of this shipped in 1.17.0 (#147). New here:
+  - every QA run, a task's `QA checks:` included, starts with `pal-harness mem --wait 9m`;
+  - a run Claude Code itself stops for low memory counts as cut short and re-runs on its own, never an owner stop (`devops_cicd.md`, `qa.md`, `subagents.md` item 10).
+
 ## 1.17.0 — 2026-12-02
 
 Ten harness notes (ai-workshop#146 to #155), all raised in Pal Center, six of them from phase 034's retro. The design is `doc/specs/2026-12-02-harness-1.17.0-design.md`. No new command and no phase-state field changes. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.18.0. Four of these rules existed in 1.12.1, the version Pal Center ran phase 034 on, and still failed once there; they are now checkable.

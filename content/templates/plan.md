@@ -91,6 +91,10 @@ that is not is a major finding.
    task that changes its source, before the tests that use it.
 6. Every task writes its test first: the failing-test commit comes before the code.
 7. The earlier majors and the harness list (`pal-review-plan` check 0): each one, answered.
+8. Each spec feature: its tasks. (F-012: Tasks 1, 3; F-013: Task 4 …)
+9. Each owner-facing name (a label, button, field, setting or key the owner sees or types): where the
+   spec fixes it. A name the spec does not fix is an owner question before the review, never made up here.
+10. The QA copy's changes (fakes, seeds, folder redirects, QA config): their own task, or `n/a: <why>`.
 
 ## Tasks
 
