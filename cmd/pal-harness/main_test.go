@@ -1329,3 +1329,15 @@ func TestCheckStagingTestWait(t *testing.T) {
 		t.Fatalf("with the wait: code %d out=%q err=%q", code, out, errs)
 	}
 }
+
+// pal-harness 1.16.0: a phase held for the final test under uat-at-end is not a lost wait (design I).
+func TestCheckStagingTestWaitUATAtEnd(t *testing.T) {
+	dir := fixture(t)
+	proj := read(t, dir, "project.yaml")
+	write(t, dir, "project.yaml", strings.Replace(proj, "overrides: []", "overrides: []\n  flow_overrides: [uat-at-end]", 1))
+	write(t, dir, "doc/features.yaml", strings.Replace(stateFixture(t, "features.yaml"), "status: building", "status: not-tested", 1))
+	write(t, dir, "specs/004-x/phase-state.yaml", strings.Replace(stateFixture(t, "phase-state.yaml"), "stage: building", "stage: staging-test", 1))
+	if code, out, errs := do(t, "check", dir); code != 0 {
+		t.Fatalf("code %d out=%q err=%q", code, out, errs)
+	}
+}

@@ -192,3 +192,44 @@ func TestMeasureEndToEnd(t *testing.T) {
 		t.Fatalf("code %d, want 1\n%s\n%s", code, out, errs)
 	}
 }
+
+// pal-harness 1.16.0: measure --text (design D).
+func TestMeasureText(t *testing.T) {
+	target, _ := url.Parse("http://127.0.0.1:9")
+	cfg := measureConfig{Paths: []string{"/"}, Widths: []int{1280}, Height: 800, Selects: []string{}, Texts: []string{"Group trips"}}
+	rec := httptest.NewRecorder()
+	measureHandler(target, cfg, make(chan []byte, 1)).ServeHTTP(rec, httptest.NewRequest("GET", "/__pal-measure/", nil))
+	if page := rec.Body.String(); !strings.Contains(page, `"texts":["Group trips"]`) || !strings.Contains(page, "innerText") {
+		t.Fatalf("page lacks the texts or the text read:\n%s", page)
+	}
+
+	res := []measureResult{{Path: "/work/etp/", Width: 1280, ScrollWidth: 1280, ClientWidth: 1280, Missing: []string{"Group trips"}}}
+	var out bytes.Buffer
+	if code := reportMeasure(res, &out); code != 1 || !strings.Contains(out.String(), "  text not shown: \"Group trips\"\n") {
+		t.Fatalf("missing text: %d %q", code, out.String())
+	}
+	res[0].Missing = nil
+	out.Reset()
+	if code := reportMeasure(res, &out); code != 0 {
+		t.Fatalf("text shown: %d %q", code, out.String())
+	}
+}
+
+func TestMeasureTextEndToEnd(t *testing.T) {
+	if _, err := findBrowser(""); err != nil {
+		t.Skip("no Chrome or Edge on this machine")
+	}
+	if runtime.GOOS == "linux" {
+		t.Setenv("PAL_BROWSER_NO_SANDBOX", "1")
+	}
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, `<!doctype html><html><body><h2>Essential   Traveller
+Planner</h2><p style="display:none">Hidden words</p></body></html>`)
+	}))
+	defer site.Close()
+	code, out, errs := do(t, "measure", "--widths", "1280", "--text", "essential traveller planner", "--text", "Hidden words", site.URL+"/")
+	if code != 1 || !strings.Contains(out, `text not shown: "Hidden words"`) || strings.Contains(out, `"essential traveller planner"`) {
+		t.Fatalf("code %d\n%s\n%s", code, out, errs)
+	}
+}

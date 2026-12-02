@@ -196,6 +196,19 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
 - `docker-compose.yml` for local dev: API + MySQL + Redis + migration runner
 - `docker/compose/observability.yml` for local Grafana stack (optional, not required for dev)
 
+- **One stack per folder.** The owner's checkout and each session's worktree set run their stacks side
+  by side, and a component folder has the same name in both (`api`), so Compose's default project name
+  is the same. A local stack is keyed by its checkout:
+  1. The Compose project name is never fixed (no `name:` in the compose file, no `container_name:`, no
+     fixed `-p`). The stack's script sets `COMPOSE_PROJECT_NAME` from the checkout: the project key and
+     the checkout or set folder (`ea-ea-1-api`), so two checkouts never share containers or volumes.
+  2. A host port comes from an env var with a default (`${API_PORT:-8080}`). A session whose port is
+     taken uses another through that variable; it never stops the owner's stack.
+  3. A file the code or a script writes goes inside the repo, a fresh folder in the OS temp folder, or a
+     path keyed by the checkout; never a fixed path in the home folder or on a drive.
+
+  `pal-review-code` check 13 and the task reviewer flag a breach as major.
+
 ## Environment Variables
 
 - All secrets in GitHub Actions secrets — never in repo or workflow files

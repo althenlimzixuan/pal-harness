@@ -102,8 +102,7 @@ Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief 
 1. match every new test by name to its RED line before reviewing any code; reject the task when the
    report lacks a RED run for any new test, or the RED came after the code without
    `RED by mutation: <test>` (a fix round);
-2. for a screen, **Warning colour only where the user must act:** and **Window edges tested:**
-   (`pal-review-ui` checks 8 and 9);
+2. for a screen, **Warning colour only where the user must act:** and **Window edges tested:** (`pal-review-ui` 8, 9);
 3. for a restyle, every item in its **Existing behaviour** list (`references/plan.md`, section 1) is
    still on the screen and its test passes;
 4. owner-facing wording: every text the owner reads (labels, messages, notices, reasons) has no
@@ -122,7 +121,8 @@ Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief 
    (`git restore -- <files>`) and check `git status --porcelain` shows nothing the review did not
    start with. A test that stays green is an Important finding: "`<test>` passes with `<break>`".
    The report names each break and its result;
-9. a fixer's change to behaviour the owner sees goes no further than its finding (section 1, item 6);
+9. a fixer's change to behaviour the owner sees goes no further than its finding (section 1, item 6); and
+   **Shared local state** (`pal-review-code` check 13): a fixed Docker name, host port or outside path is major;
 10. **Every documented status code.** For each route the task adds or changes, list every status
     code the contract (`openapi.yaml`, `doc/API.md`) documents for it, and name for each the line that
     returns it and a test that reaches it. A documented code that no path returns, or one with no

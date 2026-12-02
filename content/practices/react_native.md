@@ -273,12 +273,21 @@ appId: com.company.etp
 
   ```json
   "Bash(adb -s R5CX123 shell pm clear com.example.app)",
-  "Bash(adb -s R5CX123 shell am force-stop com.example.app)"
+  "Bash(adb -s R5CX123 shell am force-stop com.example.app)",
+  "Bash(adb -s R5CX123 reverse tcp:8081 tcp:8081)",
+  "Bash(adb connect:*)",
+  "Bash(adb devices)"
   ```
 
-  The first device test of a session (a device-check task, or the staging-test pre-flight) checks
-  the file first. When an entry is missing, the session asks once, in that first message, with the
-  exact lines; on the owner's yes it adds them and commits them with the phase's docs. Then
+  `pal-harness adb allow --package <id>... --write` writes them: for each device in
+  `doc/devices.yaml` with a serial, each package and each port in its `ports:`, plus `adb connect`
+  and `adb devices` once; it keeps every other line and key of the file, and prints the lines
+  without `--write`. A device with no serial is named as skipped.
+
+  The first device test of a session (a device-check task, or the staging-test pre-flight) runs
+  `pal-harness adb allow` first. When a line is missing, the session asks once, in that first message,
+  with the exact lines; on the owner's yes it runs it with `--write` and commits the file with the
+  phase's docs. Then
   `adb -s <serial> shell pm clear <package>` and `adb -s <serial> shell am force-stop <package>` run
   as listed, never asked again mid-test. A project that cannot allow them ships a debug-only reset
   in the app (a hidden developer action that clears its storage) and the pre-flight uses that.
@@ -286,12 +295,29 @@ appId: com.company.etp
   on the Android emulator (or a test phone from `doc/devices.yaml`) before the reviewers, so the
   look is checked before the owner's test and Codex's UI review runs (LFPV phase 020 skipped both):
   1. The development variant with the spec's sample data (its **QA seeds**), on each changed screen
-     in light and dark: `adb -s <serial> shell cmd uimode night no` (or `yes`), then
-     `adb -s <serial> exec-out screencap -p > <set>/specs/NNN-slug/screens/<screen>-<theme>.png`.
-  2. Read each PNG before going on; a blank or black one (the protection below) is retaken on the
-     development variant, never committed.
+     in light and dark: `pal-harness screens --serial <id> --out <set>/specs/NNN-slug/screens`. It reads
+     `doc/screens.yaml` (`package:` the development variant's id; `screens:` each `name` and the
+     deep `link` that opens it, `xapp://settings`), sets `adb -s <serial> shell cmd uimode night no`
+     (or `yes`), opens each link, runs `adb -s <serial> exec-out screencap -p`, writes
+     `<screen>-<theme>.png` and sets the theme back. The first phase that changes a screen adds the
+     list; a changed screen missing from it is added in that phase.
+  2. Read each PNG before going on. The command refuses a blank or black one (the protection below)
+     and exits 1 naming it: retake it on the development variant; it is never committed.
   3. No emulator: start one (`emulator -avd <name>`, or create it with `avdmanager`) rather than
      skip. A skip needs the owner's OK and is one line in the sign-off PR.
+- **The build under test.** Before any owner phone test, `pal-harness adb --package <id>` prints each
+  phone's installed build: `build: <phone> debuggable|release <versionName> (<versionCode>), installed
+  <time>`, or `not installed` (exit 1). Then the session proves the phone loads the code under test:
+  1. A debuggable build: reload the app and see Metro's log show that phone's bundle request after
+     the reload. The line ends `loads Metro`.
+  2. A release build: it runs an embedded bundle or an update. Publish the phase's update to the
+     channel the build reads (`eas update`, or the local update server the project uses), restart the
+     app and read its update ID (the app's about screen, or `adb logcat` for `expo-updates`). The line
+     ends `loads update <id>`.
+  3. A build that cannot load it (another native fingerprint, `npx @expo/fingerprint` against the
+     build's; another package; older than the phase's native change): install the phase's build, or
+     tell the owner which build to install, before "ready for your test". Never hand over a phone
+     running an old build (LFPV phase 014: about 40 minutes and a retest).
 - **Screen-capture protection.** An app that blocks screen capture (FLAG_SECURE, or
   `usePreventScreenCapture`) shows black screenshots.
   1. Read its screens with `adb -s <serial> shell uiautomator dump /sdcard/ui.xml`, then

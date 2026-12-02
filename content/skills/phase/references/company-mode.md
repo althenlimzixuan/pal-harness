@@ -39,7 +39,8 @@ Do the usual stop steps first (SKILL.md, **Owner stops** steps 1–4: publish, s
 - `owner stops: wait for the owner`: wait as **Owner stops** says.
 
 The sign-off PR and the staging test are always the owner's: they never pass on a decision, in any
-mode. Other stops (`questions`, a stuck build) also wait for the owner.
+mode. The one change is the owner's own flow override `uat-at-end`: while Company mode is on, sign-off PRs merge on
+their own and every phase's staging test waits for one final test (`references/uat-at-end.md`). Other stops (`questions`, a stuck build) also wait for the owner.
 
 ## 3. Never by default
 

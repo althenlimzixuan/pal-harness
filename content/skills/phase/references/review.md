@@ -30,13 +30,13 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
    take its test summary (tests passed and failed, and coverage, per component; the contract drift check) from the run
    (`gh run view <id> -R <owner/repo>`) and save it as `specs/NNN-slug/reviews/ci-summary-YYYY-MM-DD-HHmm.md`. The
    tests reviewer checks that summary instead of the report files. Coverage under 80% and a failing test still block.
-6. **Screenshots.** When the phase changed something on screen and the project has its copy of `screens.spec.ts`
-   (`testing.md`, **Screenshots**), run it on the branch head before the reviewers (section 2), and again on the final
-   commit when a fix changed a screen: `SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e
-   folder>/screens.spec.ts`. Commit the PNGs on `docs/NNN-slug`. A failed run is fixed like a failing test. No copy,
-   and no task adding one: a recorded skip in the log and in the sign-off PR. A React Native phase that changed a
-   screen takes them on the emulator instead (`adb -s <serial> exec-out screencap -p`, `react_native.md`, **Device
-   testing**): a missing emulator is set up, not skipped; a skip needs the owner's OK.
+6. **Screenshots.** When the phase changed something on screen, take them on the branch head before the reviewers
+   (section 2), and again on the final commit when a fix changed a screen (`testing.md`, **Screenshots**), into
+   `<set>/specs/NNN-slug/screens`: its `screens.spec.ts`
+   (`SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e folder>/screens.spec.ts`), else `pal-harness screens --out … <url>...`. Commit the PNGs on `docs/NNN-slug`; a failed run is fixed like a failing
+   test. A React Native phase uses the emulator: `pal-harness screens --serial <id>` (it runs
+   `adb -s <serial> exec-out screencap -p` per screen of `doc/screens.yaml`, `react_native.md`, **Device testing**);
+   a missing emulator is set up, not skipped; a skip needs the owner's OK and is a line in the sign-off PR.
 
 ## 2. The reviewers
 

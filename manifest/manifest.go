@@ -95,7 +95,7 @@ type Harness struct {
 }
 
 // FlowOverrideNames are the phase-flow overrides a project may turn on.
-var FlowOverrideNames = []string{"auto-promote", "no-owner-test", "installer-ready", "ci-test-summary", "uat-queue", "no-ultracode"}
+var FlowOverrideNames = []string{"auto-promote", "no-owner-test", "installer-ready", "ci-test-summary", "uat-queue", "no-ultracode", "uat-at-end"}
 
 // HasFlowOverride reports whether the project turned on the named flow override.
 func (pr *Project) HasFlowOverride(name string) bool {
@@ -373,6 +373,13 @@ func (pr *Project) Validate() error {
 			p.add(path, "duplicate")
 		}
 		seenFlow[n] = true
+	}
+	if seenFlow["uat-at-end"] {
+		for _, other := range []string{"no-owner-test", "uat-queue"} {
+			if seenFlow[other] {
+				p.add("harness.flow_overrides", "uat-at-end cannot be used with %s", other)
+			}
+		}
 	}
 	return p.err()
 }

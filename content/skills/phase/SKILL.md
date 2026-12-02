@@ -48,6 +48,7 @@ override changes there.
 | `installer-ready` | Ship downloads the release's installer to this PC for the owner to run, instead of a deploy. |
 | `ci-test-summary` | Review and sign-off use the final commit's CI test summary instead of `_test_reports/`. The 80% gate still blocks. |
 | `uat-queue` | An unanswered staging test parks after 20 minutes; up to 3 phases wait on `staging` for one combined test, and the oldest phase's session promotes them together (`references/staging-test.md`, `signoff.md`, `ship.md`). |
+| `uat-at-end` | While Company mode is on: sign-off merges on its own, each phase parks on `staging` untested, and when `Approved to run` is empty one final test covers every held phase, then one promotion (`references/uat-at-end.md`). |
 | `no-ultracode` | Tasks and the whole-branch review run in the session and by sdd, never as workflows (`references/workflows.md` is skipped). |
 
 ## The worktree set
