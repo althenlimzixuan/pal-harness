@@ -175,6 +175,12 @@ the owner's interactive session and as the self-hosted runner's standard user in
   narrowest supported one. The first UI phase without a copy adds a task for it. The review stage runs
   it when screens changed (the phase's `references/review.md`, section 1). React Native apps have no
   screenshot file yet.
+- **Measurements:** sideways overflow and element positions on a web page are measured with
+  `pal-harness measure [--widths 320,360,768,1280] [--select <css>]... <url>...` against the local preview (or
+  `pal-harness serve <built folder>`), never rebuilt by hand in the browser tools. It runs the installed Chrome or
+  Edge headless, needs no Playwright, and prints `scrollWidth` against `clientWidth` per page and width, the
+  elements that stick out, and each `--select` element's box and right gap; exit 1 on overflow. Its lines go in the
+  task's log as the Render check's evidence.
 - **Evidence pages** (a rendered summary, a screenshot folder, a `pal-harness render` page) open in
   the browser tools through `pal-harness serve <folder>` (`http://127.0.0.1:<port>/`), never as
   `file:` URLs, which the browser tools refuse (the phase's `references/qa.md`, section 2).

@@ -69,59 +69,60 @@ sign-off): promote to `main`, deploy, tear staging down, write the retro, close 
 
 ## 3. Tear staging down
 
-1. Staging is always torn down after the test (the project's teardown; on the local stack, stop it
-   and remove its containers and seed data).
-2. A failed teardown is a "stuck" alert: send "needs you" with the error (Pal Center alerts on it
-   too, once it exists). Staging also tears itself down after 48 hours idle; never rely on that.
+1. Staging is always torn down after the test (the project's teardown; on the local stack, stop it and remove its
+   containers and seed data).
+2. A failed teardown is a "stuck" alert: send "needs you" with the error (Pal Center alerts on it too, once it
+   exists). Staging also tears itself down after 48 hours idle; never rely on that.
 3. Under `no-owner-test`, skip this section when nothing was started for a test.
 
 ## 4. Statuses and cards
 
-1. The bundle features keep their final status (`passed` or `deferred`); move each card to its
-   column (pm skill mapping). Under `no-owner-test` they become `shipped`, never `passed`.
-2. Close each bundle issue the phase fixed and the owner passed (or shipped, under
-   `no-owner-test`), if a PR did not close it:
-   `gh issue close <n> -R <owner/repo> --comment "Shipped in phase NNN"`.
+1. The bundle features keep their final status (`passed` or `deferred`); move each card to its column (pm skill
+   mapping). Under `no-owner-test` they become `shipped`, never `passed`.
+2. Close each bundle issue the phase fixed and the owner passed (or shipped, under `no-owner-test`), if a PR did not
+   close it: `gh issue close <n> -R <owner/repo> --comment "Shipped in phase NNN"`.
 
 ## 5. Retro
 
-1. Dispatch the `pal-retro` agent with the phase folder; the session files nothing itself and
-   reports what the agent filed. The agent writes `specs/NNN-slug/retro.md` from
-   `.pal-harness/templates/retro.md`: what went well (keep), what went badly (fix), and the ideas.
-   Keep it short.
-2. File each idea as a harness capture in Pal Center's inbox with the session-start line
-   `Capture CLI: "<path>"`: `"<path>" --kind harness --project <key> "<idea>"` (exit 4 rejected, 5
-   Pal Center not running). With no line or exit 5, write the ideas to
-   `_feedbacks/YYYY-MM-DD-HHmm.md` in the SSOT repo, one line each, marked `harness`.
+1. Dispatch the `pal-retro` agent with the phase folder; the session files nothing itself and reports what the agent
+   filed. The agent writes `specs/NNN-slug/retro.md` from `.pal-harness/templates/retro.md`: what went well (keep),
+   what went badly (fix), and the ideas. Keep it short.
+2. File each idea as a harness capture in Pal Center's inbox with the session-start line `Capture CLI: "<path>"`:
+   `"<path>" --kind harness --project <key> "<idea>"` (exit 4 rejected, 5 Pal Center not running). With no line or
+   exit 5, write the ideas to `_feedbacks/YYYY-MM-DD-HHmm.md` in the SSOT repo, one line each, marked `harness`.
 3. The good points stay in `retro.md`.
 
 ## 6. Close out
 
 1. `stage: done`; clear `waiting_on_owner`; update `last_progress_at`.
-2. Open the close-out PR (`gh pr create -R <owner/repo> --base dev --head docs/NNN-slug`) from
-   `docs/NNN-slug` into `dev` (the branch's second PR): the retro, the
-   results and statuses in `doc/features.yaml`, the final `phase-state.yaml`, any `_feedbacks/`
-   note. It merges on its own once CI is green (`devops_cicd.md`, **Waiting on CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). Pal Center reads
-   the phase from `dev` from now on.
-3. Once deployed (or, with no production yet, once staging → main merges; under `installer-ready`,
-   once the installer is downloaded) and the close-out PR merged, write **recommended next**: run the
-   pm skill's **Recommended next** (`.pal-harness/skills/pm/SKILL.md`), which writes through its own
-   worktree. Then, when `doc/releases/held.md` has rows, the held-release check (section 8 step 3).
-4. PushNotification: "done: phase NNN shipped — <one line>. Retest: N. Deferred: N." Under
-   `installer-ready`, add the installer's full path.
+2. Open the close-out PR (`gh pr create -R <owner/repo> --base dev --head docs/NNN-slug`) from `docs/NNN-slug` into
+   `dev` (the branch's second PR): the retro, the results and statuses in `doc/features.yaml`, the final
+   `phase-state.yaml`, any `_feedbacks/` note. It merges on its own once CI is green (`devops_cicd.md`, **Waiting on
+   CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). Pal Center reads the phase from `dev` from now on.
+3. Once deployed (or, with no production yet, once staging → main merges; under `installer-ready`, once the installer
+   is downloaded) and the close-out PR merged, write **recommended next**: run the pm skill's **Recommended next**
+   (`.pal-harness/skills/pm/SKILL.md`), which writes through its own worktree. Then, when `doc/releases/held.md` has
+   rows, the held-release check (section 8 step 3).
+4. PushNotification: "done: phase NNN shipped — <one line>. Retest: N. Deferred: N." Under `installer-ready`, add the
+   installer's full path.
+5. **Offer `auto-promote`.** When `harness.flow_overrides` lacks it and `doc/decisions.md` has no answer on it, read
+   this phase's and the previous phase's sign-off and ship PRs (`gh pr view <n> -R <owner/repo> --json
+   createdAt,mergedAt,commits`). All four merged within 15 minutes of opening, with no commit after opening → the done
+   message ends with one question: "Turn on auto-promote? Your last two phases' gate PRs merged within 15 minutes,
+   unchanged. (recommended: yes)". Record the answer in `doc/decisions.md`; a yes adds the override in a `chore/` PR;
+   a no is never asked again.
 
 ## 7. Clean up
 
-1. In every worktree of the set: `git status` clean and `git log '@{u}..'` empty (run git through Bash; on a detached HEAD use
-   `git -C <path> log origin/<branch>..<branch>`). Anything unpushed →
-   push it or say what it is; never remove a worktree that holds unpushed work.
+1. In every worktree of the set: `git status` clean and `git log '@{u}..'` empty (run git through Bash; on a detached
+   HEAD use `git -C <path> log origin/<branch>..<branch>`). Anything unpushed → push it or say what it is; never
+   remove a worktree that holds unpushed work.
 2. `git -C <project root>/<component> worktree remove <set>/<component>` for each component, then
    `git -C <project root> worktree remove <set>`.
-3. Delete the phase's local branches only after the read-only compare (`workflow.md`, **Compare
-   before any branch delete**): per branch `git log --oneline origin/dev..<branch>`,
-   `git diff --stat origin/dev...<branch>` and `git cherry origin/dev <branch>`. Delete with
-   `git branch -d` only when every commit is on `dev`; otherwise keep it and list its unique commits
-   and files in the done message.
+3. Delete the phase's local branches only after the read-only compare (`workflow.md`, **Compare before any branch
+   delete**): per branch `git log --oneline origin/dev..<branch>`, `git diff --stat origin/dev...<branch>` and `git
+   cherry origin/dev <branch>`. Delete with `git branch -d` only when every commit is on `dev`; otherwise keep it and
+   list its unique commits and files in the done message.
 
 ## 8. Held store releases
 
@@ -132,17 +133,16 @@ is overridden by this section under Company mode.
 
 1. **When.** `pal-work mode` says Company mode is on, or the mode is unknown (`company-mode.md`,
    section 1 step 3). With Company mode plainly off, release as the runbook says.
-2. **Hold.** Promote, deploy the API, run its gates and build the store build from `main` as usual,
-   then stop before the upload, registration or publish. Add a row to `doc/releases/held.md` (from
-   `.pal-harness/templates/held-releases.md`) in the close-out PR. The done message says
-   `store release held (N held); it goes out when Approved to run is empty, or when you ask`.
-3. **(a) Check.** After every close-out, and in every `/pm` or pickup run that finds nothing to
-   claim: `held.md` has rows, the Roadmap's `Approved to run` is empty, and no other phase is in
-   `In flight` or `Waiting on you`. **(b)** The owner asks, in any session of the project.
-4. **One batched publish.** The handover starts `Release reason: (a) all approved work is finished`
-   or `Release reason: (b) you asked`. It publishes the newest held build only (`main` holds every
-   earlier change; unpublished versions are skipped), as a store release when any row says `store`,
-   else one OTA update, with one set of notes merged from every row. The runbook's owner-run steps
-   go as one numbered list (section 0 step 2). It is public: never by default (`company-mode.md`,
-   section 3).
+2. **Hold.** Promote, deploy the API, run its gates and build the store build from `main` as usual, then stop before
+   the upload, registration or publish. Add a row to `doc/releases/held.md` (from
+   `.pal-harness/templates/held-releases.md`) in the close-out PR. The done message says `store release held (N held);
+   it goes out when Approved to run is empty, or when you ask`.
+3. **(a) Check.** After every close-out, and in every `/pm` or pickup run that finds nothing to claim: `held.md` has
+   rows, the Roadmap's `Approved to run` is empty, and no other phase is in `In flight` or `Waiting on you`. **(b)**
+   The owner asks, in any session of the project.
+4. **One batched publish.** The handover starts `Release reason: (a) all approved work is finished` or `Release
+   reason: (b) you asked`. It publishes the newest held build only (`main` holds every earlier change; unpublished
+   versions are skipped), as a store release when any row says `store`, else one OTA update, with one set of notes
+   merged from every row. The runbook's owner-run steps go as one numbered list (section 0 step 2). It is public:
+   never by default (`company-mode.md`, section 3).
 5. On the owner's "done", clear the rows, and log the version, track, date and the reason.

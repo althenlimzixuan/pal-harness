@@ -22,8 +22,9 @@ Run `pal-work mode --project <key>` first and keep its output: a findings stop f
 `references/company-mode.md`.
 
 1. Create the worktree set and the phase folder exactly as the phase skill's **Start** steps 1–2
-   (`pal-harness spec new <slug>` makes `specs/NNN-slug/` on `docs/NNN-slug`). Delete the generated
-   `spec.md`: a quick fix has none.
+   (`pal-harness spec new <slug>` makes `specs/NNN-slug/` on `docs/NNN-slug`; a decision naming the number, or
+   exit 1 for a pre-made branch, is handled as there, with `--number`). Delete the generated `spec.md`: a quick fix
+   has none.
 2. Write `phase-state.yaml` from the template: `vehicle: quick-fix`, `approach: inline`,
    `stage: building`, the bundle, `session:`, `tasks: {done: 0, total: 1}`. Then start `phase-log.md` with `pal-harness log`, which stamps
    `last_progress_at`; every log entry is written that way (the phase skill's **Saved state** step 4). Commit and push `docs/NNN-slug`.

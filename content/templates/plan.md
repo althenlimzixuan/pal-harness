@@ -63,6 +63,23 @@ per PC, or when it has expired); `terraform init -backend-config=backend.hcl` (o
 backend file) when the folder has no `.terraform/` yet; the `plan` and the `apply` with the exact
 `-var-file`; and the GCP project ID they act on. Every `gcloud` command passes `--project <id>`.
 
+## Before the review
+
+Filled in by the plan's writer before `pal-review-plan` runs; the reviewer gets it with the spec's test
+script and the gate list. Each line is answered with task numbers, or `n/a: <why>`. A line marked done
+that is not is a major finding.
+
+1. Each test-script step: its task and evidence (a test name, a named screenshot or a measured value).
+   (F-NNN step 1: Task 2, `TestX`; step 2: Task 3, `screens/task-3-home.png` …)
+2. Each **Existing behaviour** item: its test, named screenshot or measured value.
+3. The repo's gates, by name (its `CLAUDE.md` check line and each CI job): the task whose **Prove it** runs
+   each. (`npm run check`: Tasks 1–4; CI `quality`: Task 4 …)
+4. Each migration: its up and down test (or an apply-twice test).
+5. Each generated file (mocks, `wire_gen.go`, `openapi.yaml`, sqlc, generated clients): made again in the
+   task that changes its source, before the tests that use it.
+6. Every task writes its test first: the failing-test commit comes before the code.
+7. The earlier majors and the harness list (`pal-review-plan` check 0): each one, answered.
+
 ## Tasks
 
 One block per task.
@@ -90,13 +107,15 @@ One block per task.
   the screenshot `specs/NNN-slug/screens/task-K-<name>.png`, taken once with that data and looked at
   before the task is done: nothing overlaps, is clipped or is cut off. A visual asset with a size
   target in the spec is measured with `pal-harness bounds <png> --bg <hex>`, and the log line gives
-  the result against the target: `mark width 46% (target ≥ 40%)`)
+  the result against the target: `mark width 46% (target ≥ 40%)`. On a web page, widths and
+  positions are measured with `pal-harness measure --widths <list> [--select <css>]... <url>`, and its
+  lines are the evidence: `/ at 320: scrollWidth 320, clientWidth 320: ok`)
 - **Compare task:** (when the spec has a **Prototype:** line: one compare task after each covered
   screen's build task. It puts that screen's screenshot beside the prototype's, lists every
   difference in layout, colour, type, spacing and wording, and fixes them in the task until none is
   left; a difference it cannot settle becomes an owner question, never a silent pass)
 - **Existing behaviour:** (restyle tasks only: each badge, figure, link, control and state the
-  screen shows today, and the test that covers it)
+  screen shows today, and what covers it: a test, a named screenshot or a measured value)
 - **Native versions:** (a task that adds or upgrades a native dependency: the resolved versions of
   the shared libraries it pulls in, against the existing native modules)
 
