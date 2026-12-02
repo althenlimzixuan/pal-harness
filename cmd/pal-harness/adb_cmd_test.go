@@ -148,7 +148,7 @@ func TestAdbAllow(t *testing.T) {
 }
 `)
 	code, out, errs = do(t, "adb", "allow", "--package", "com.x.app", "--write", dir)
-	if code != 0 || !strings.Contains(out, "added 5 lines to .claude/settings.json") {
+	if code != 0 || !strings.Contains(out, "added 4 lines to .claude/settings.json") {
 		t.Fatalf("write: %d %q %q", code, out, errs)
 	}
 	got := read(t, dir, ".claude/settings.json")

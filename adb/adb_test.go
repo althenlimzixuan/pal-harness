@@ -283,3 +283,34 @@ func TestParseBuild(t *testing.T) {
 		t.Fatal("not installed parsed as a build")
 	}
 }
+
+func TestMergeAllow(t *testing.T) {
+	src := []byte(`{"b": 1, "permissions": {"allow": ["Bash(cd x && npm test)"], "deny": []}, "a": {"z": 2}}`)
+	out, n, err := MergeAllow(src, []string{"Bash(adb devices)", "Bash(cd x && npm test)"})
+	if err != nil || n != 1 {
+		t.Fatalf("n %d err %v", n, err)
+	}
+	want := `{
+  "b": 1,
+  "permissions": {
+    "allow": [
+      "Bash(cd x && npm test)",
+      "Bash(adb devices)"
+    ],
+    "deny": []
+  },
+  "a": {
+    "z": 2
+  }
+}
+`
+	if string(out) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", out, want)
+	}
+	if _, _, err := MergeAllow([]byte(`[1]`), nil); err == nil {
+		t.Fatal("a list parsed as settings")
+	}
+	if _, _, err := MergeAllow([]byte(`{"permissions": {"allow": [1]}}`), nil); err == nil {
+		t.Fatal("a non-string allow entry accepted")
+	}
+}
