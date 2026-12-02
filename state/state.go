@@ -396,3 +396,30 @@ func ParsePhaseState(b []byte) (*PhaseState, []string) {
 	}
 	return &ps, out
 }
+
+// StagingTestWait reports a phase that waits for the owner's staging test without saying so: stage
+// staging-test, no staging_test_done date and no waiting_on_owner, while a bundle feature is
+// not-tested or retest and none is fixing (a fix now under way clears the wait on purpose). Pal
+// Center reads waiting_on_owner for its Waiting on you row and its test runs. Empty when fine.
+func StagingTestWait(ps *PhaseState, features []Feature) string {
+	if ps == nil || ps.Stage != "staging-test" || ps.Gates.StagingTestDone != nil || ps.WaitingOnOwner != nil {
+		return ""
+	}
+	status := map[string]string{}
+	for _, f := range features {
+		status[f.ID] = f.Status
+	}
+	waiting := false
+	for _, id := range ps.Bundle.Features {
+		switch status[id] {
+		case "fixing":
+			return ""
+		case "not-tested", "retest":
+			waiting = true
+		}
+	}
+	if !waiting {
+		return ""
+	}
+	return "stage staging-test with features waiting for the owner's test needs waiting_on_owner (kind staging-test)"
+}

@@ -470,7 +470,7 @@ func TestFlowOverridesParse(t *testing.T) {
 func TestFlowOverridesRejected(t *testing.T) {
 	base := readTestdata(t, "project.yaml")
 	tests := []struct{ list, want string }{
-		{"[auto-merge]", "harness.flow_overrides[0]: must be one of auto-promote, no-owner-test, installer-ready, ci-test-summary, uat-queue"},
+		{"[auto-merge]", "harness.flow_overrides[0]: must be one of auto-promote, no-owner-test, installer-ready, ci-test-summary, uat-queue, no-ultracode"},
 		{"[auto-promote, auto-promote]", "harness.flow_overrides[1]: duplicate"},
 	}
 	for _, tc := range tests {
