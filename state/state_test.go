@@ -268,3 +268,13 @@ func TestStagingTestWait(t *testing.T) {
 		}
 	}
 }
+
+// pal-harness 1.16.0: retest needs a result (design C).
+func TestRetestNeedsAResult(t *testing.T) {
+	src := strings.Replace(validFeature, "status: todo", "status: retest", 1)
+	_, got := ParseFeatures([]byte(src))
+	check(t, got, []string{"F-001: retest needs a result (results is empty)"})
+	src = strings.Replace(src, "results: []", "results:\n    - {date: 2026-12-01, env: staging, step: 1, result: fail, note: n, issue: \"\"}", 1)
+	_, got = ParseFeatures([]byte(src))
+	check(t, got, nil)
+}

@@ -3,7 +3,8 @@
 The owner runs each bundle feature's test script. A feature is done only when it passes here.
 
 Under `no-owner-test` (SKILL.md, **Flow overrides**) this stage is skipped: sign-off goes straight
-to `.pal-harness/skills/phase/references/ship.md`, and nothing here runs.
+to `.pal-harness/skills/phase/references/ship.md`, and nothing here runs. Under `uat-at-end` with Company mode on, a
+phase parks here for the final test instead (`references/uat-at-end.md`), which runs this file once for every phase.
 
 ## 1. The environment
 
@@ -41,13 +42,13 @@ or compacted:
 2. After a checkout switch (section 1), Metro is cold-started with file watching
    (`npx expo start --clear`) and the app is fully reloaded, so no stale bundle or translations
    remain.
-3. In a mobile project, `pal-harness adb` (`react_native.md`, **Device testing**) reports every phone
-   in `doc/devices.yaml` ready, with `adb reverse` up for each port the app uses (Metro's 8081, and on
-   the local stack the API's port). A phone that needs wireless pairing: the message asks for the pairing code
-   and port up front, not mid-test. The adb server is up (`adb devices` answers), and each test
-   phone starts from a fresh app: `adb -s <serial> shell pm clear <package>` (allowed in the SSOT
-   repo's `.claude/settings.json`, asked for once at the start when missing; otherwise the app's
-   debug-only reset, `react_native.md`, **Device testing**); never the bare
+3. In a mobile project, `pal-harness adb` (as `adb --package <id>`; `react_native.md`, **Device testing**) reports every
+   phone in `doc/devices.yaml` ready, with `adb reverse` up for each port the app uses (Metro's 8081; on the local
+   stack the API's port), and its `build:` line. A phone that needs wireless pairing: the message asks for the pairing code
+   and port up front, not mid-test. The adb server is up (`adb devices` answers). Each phone is proved to load the
+   code under test (**The build under test**: `loads Metro` or `loads update <id>`), else the session installs or
+   publishes it, or tells the owner, before "ready". Each phone starts from a fresh app: `adb -s <serial> shell pm
+   clear <package>` (allowed by `pal-harness adb allow`; otherwise the app's debug-only reset); never the bare
    `adb shell pm clear <package>`, which the allowed entries don't cover.
 4. Free memory: `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**); under 2 GB free,
    the message warns the owner, and the session stops what it started and no longer needs (an
@@ -84,8 +85,9 @@ it is the first thing the message asks of the owner.
      failed: …") is the result: each step it names gets its result, a note only on a failed step,
      and "all passed" covers every step. Once every step has one, stop `wait-results`, clear
      `waiting_on_owner` and log `UAT answered in session: N pass, M fail`; then section 5 or 7.
-5. Record every step in the feature's `results` in `doc/features.yaml`:
-   `{date, env, step, result, note, issue}`. Commit and push after each feature.
+5. Record every step in the feature's `results` in `doc/features.yaml` (`{date, env, step, result, note, issue}`). With
+   Pal Center's runs, copy them: one entry per press, in order; a re-run step adds an entry after the first and never
+   replaces it. A chat reply is the record only without them. Commit and push after each feature.
 
 **Under `uat-queue`** (SKILL.md, **Flow overrides**):
 
@@ -108,8 +110,7 @@ it is the first thing the message asks of the owner.
 Ask, with a recommended answer and its reason:
 
 - **fix now** — a session fixes it now:
-  1. The feature becomes `fixing`. When `waiting_on_owner` is cleared for the fix, the log entry
-     keeps its original `since` and `link`.
+  1. The feature becomes `fixing`. When `waiting_on_owner` is cleared for the fix, the log keeps its original `since` and `link`.
   2. In each repo involved, the fix branches from staging: `fix/NNN-<short>`, a worktree in the
      set from `origin/staging` (run `git -C <set>/<component> fetch origin` first). The next phase's work on `dev` never reaches staging this way.
   3. Test first (run red), then the fix; one review (`pal-review-code` and `pal-review run --kind code`;
@@ -119,11 +120,11 @@ Ask, with a recommended answer and its reason:
      retest says which steps changed. Each fix round is done only when the repo's full lint,
      typecheck and test commands pass in every repo it changed and the spec's test-script commands ran
      (`references/review.md`, section 4; `references/build.md` section 3, **After a fix wave**).
-  4. Its PR into `staging` merges on its own after the review and green CI (`devops_cicd.md`,
-     **Waiting on CI and merging**), with
-     `gh pr merge <n> -R <owner/repo> --merge` (never squash); staging (or the local
-     stack) redeploys. Then PR the same branch into `dev` too, merged with `--merge`.
-  5. The step reopens: the feature becomes `retest`, and `waiting_on_owner` goes back to
+  4. Its PR into `staging` merges on its own after the review and green CI (`devops_cicd.md`, **Waiting on CI and
+     merging**), with `gh pr merge <n> -R <owner/repo> --merge` (never squash); staging (or the local stack)
+     redeploys. Then PR the same branch into `dev` too, merged with `--merge`.
+  5. The step reopens: the feature becomes `retest` only when its `results` hold at least one entry (a fix before any
+     result leaves it `not-tested`, so Pal Center's Test button stays), and `waiting_on_owner` goes back to
      `{kind: staging-test, since: <original since>, link: <the test page>, questions: 0}` in the same
      commit (`pal-harness check` flags a lost one: Pal Center's row and test runs need it). Run the
      pre-flight (section 3) again after the redeploy, then the owner runs that step again.

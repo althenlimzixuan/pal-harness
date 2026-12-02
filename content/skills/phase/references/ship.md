@@ -29,7 +29,7 @@ sign-off): promote to `main`, deploy, tear staging down, write the retro, close 
    `[HUMAN GATE] …` and wait for the owner as an owner stop (`kind: signoff`); never merge them
    yourself. Under `auto-promote`, `staging` → `main` merges on its own once CI passes, with no
    `[HUMAN GATE]` prefix.
-3. Already promoted (a "test on production" project): skip this section.
+3. Already promoted (a "test on production" project): skip this section. Under `uat-at-end`, one session promotes every held phase (`references/uat-at-end.md`, section 5).
 4. **Under `uat-queue`**, every queued phase (all merged on `staging`) is promoted together:
    1. Wait until every queued phase's test is passed or deferred. A failed step in a phase that a
       later queued phase builds on holds the whole batch until it is fixed now or deferred. Steps that

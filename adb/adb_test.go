@@ -233,3 +233,84 @@ func TestPairingMessage(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// pal-harness 1.16.0: the allow lines (design G) and the installed build (design H).
+func TestAllowLines(t *testing.T) {
+	c, err := ParseDevices([]byte(yamlOK))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, skipped := AllowLines(c, []string{"com.x.app", "com.x.app.dev"})
+	want := []string{
+		"Bash(adb -s R5CX123 shell pm clear com.x.app)",
+		"Bash(adb -s R5CX123 shell am force-stop com.x.app)",
+		"Bash(adb -s R5CX123 shell pm clear com.x.app.dev)",
+		"Bash(adb -s R5CX123 shell am force-stop com.x.app.dev)",
+		"Bash(adb -s R5CX123 reverse tcp:8081 tcp:8081)",
+		"Bash(adb -s R5CX123 reverse tcp:8080 tcp:8080)",
+		"Bash(adb connect:*)",
+		"Bash(adb devices)",
+	}
+	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("lines:\n%s\nwant:\n%s", strings.Join(lines, "\n"), strings.Join(want, "\n"))
+	}
+	if len(skipped) != 1 || skipped[0] != "Pixel 6" {
+		t.Fatalf("skipped = %v", skipped)
+	}
+}
+
+func TestParseBuild(t *testing.T) {
+	debug := `Packages:
+  Package [com.x.app.dev] (abc):
+    versionCode=42 minSdk=24 targetSdk=34
+    versionName=1.4.0
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    lastUpdateTime=2026-11-28 10:31:02
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+`
+	b, ok := ParseBuild(debug)
+	if !ok || !b.Debuggable || b.VersionName != "1.4.0" || b.VersionCode != "42" || b.Installed != "2026-11-28 10:31:02" {
+		t.Fatalf("debug = %+v %v", b, ok)
+	}
+	if got := b.String(); got != "debuggable 1.4.0 (42), installed 2026-11-28 10:31:02" {
+		t.Fatalf("String = %q", got)
+	}
+	release := strings.ReplaceAll(debug, "DEBUGGABLE ", "")
+	if b, ok := ParseBuild(release); !ok || b.Debuggable || !strings.HasPrefix(b.String(), "release 1.4.0 (42)") {
+		t.Fatalf("release = %+v %v", b, ok)
+	}
+	if _, ok := ParseBuild("Unable to find package: com.x.app\n"); ok {
+		t.Fatal("not installed parsed as a build")
+	}
+}
+
+func TestMergeAllow(t *testing.T) {
+	src := []byte(`{"b": 1, "permissions": {"allow": ["Bash(cd x && npm test)"], "deny": []}, "a": {"z": 2}}`)
+	out, n, err := MergeAllow(src, []string{"Bash(adb devices)", "Bash(cd x && npm test)"})
+	if err != nil || n != 1 {
+		t.Fatalf("n %d err %v", n, err)
+	}
+	want := `{
+  "b": 1,
+  "permissions": {
+    "allow": [
+      "Bash(cd x && npm test)",
+      "Bash(adb devices)"
+    ],
+    "deny": []
+  },
+  "a": {
+    "z": 2
+  }
+}
+`
+	if string(out) != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", out, want)
+	}
+	if _, _, err := MergeAllow([]byte(`[1]`), nil); err == nil {
+		t.Fatal("a list parsed as settings")
+	}
+	if _, _, err := MergeAllow([]byte(`{"permissions": {"allow": [1]}}`), nil); err == nil {
+		t.Fatal("a non-string allow entry accepted")
+	}
+}
