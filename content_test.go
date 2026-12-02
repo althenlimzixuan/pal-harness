@@ -1703,3 +1703,76 @@ func TestHarness1160Rules(t *testing.T) {
 		has(p, "uat-at-end")
 	}
 }
+
+func TestHarness1170Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	body := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := body(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+	lacks := func(p string, subs ...string) {
+		t.Helper()
+		s := body(p)
+		for _, sub := range subs {
+			if strings.Contains(s, flat(sub)) {
+				t.Errorf("%s still has %q", p, sub)
+			}
+		}
+	}
+
+	// A. Link fixes proved on real links.
+	has("practices/testing.md", "**Link tests.**", "the root itself a junction", "a junction inside pointing out",
+		"a symlink inside pointing out", "a target that is itself a link", "a plain path", "in CI a skipped symlink case fails")
+	has("skills/phase/references/review.md", "**link fix**", "`scoped re-review: <reviewers>: <verdict>`")
+	has("skills/phase/references/build.md", "**link fix**")
+	has("agents/review-security.md", "**Link tests.**")
+
+	// B. The QA run and low memory.
+	has("practices/devops_cicd.md", "`harness.qa_command`", "`low memory: QA re-run N steps`", "`--last-failed --workers=1`")
+	has("skills/phase/references/qa.md", "`low memory: QA re-run N steps`")
+
+	// C. golangci-lint's timeout scales in CI.
+	has("practices/go_api.md", "`LINT_TIMEOUT ?= $(if $(CI),15m,5m)`", "`args: --timeout=15m`", "no `run.timeout`")
+	has("practices/devops_cicd.md", "`Timeout exceeded`", "`lint timeout: re-ran`")
+	has("practices/testing.md", "`LINT_TIMEOUT`")
+
+	// D. No stray background work.
+	has("skills/phase/references/subagents.md", "`timeout 580 <command>`", "`stray background work stopped: Task K <id>`",
+		"moved to the background")
+	has("templates/implementer-report.md", "`Background work: none moved to the background`")
+	lacks("templates/implementer-report.md", "Background work: nothing I started is still running.")
+
+	// E. Whole-list saves.
+	has("agents/review-plan.md", "25. **Whole-list saves:**", "keeps the row's stored settings")
+	has("skills/phase/references/plan.md", "whole list")
+
+	// F. Gates and guard tests that can fail.
+	has("agents/review-plan.md", "RED-by-mutation step", "`--untracked`")
+	has("skills/phase/references/plan.md", "RED-by-mutation step")
+	has("templates/plan.md", "RED-by-mutation step")
+
+	// G. Stale editor warnings.
+	has("practices/workflow.md", "**Editor warnings can be stale.**", "`go vet ./...`", "`tsc --noEmit`")
+
+	// H. The first QA screenshot waits for a landmark.
+	has("skills/phase/references/qa.md", "landmark", "never a fixed delay or network idle")
+	has("templates/screens.spec.ts", "ready", "toBeVisible")
+	lacks("templates/screens.spec.ts", "networkidle")
+
+	// I. The QA copy and the owner's folders.
+	has("skills/phase/references/subagents.md", "**The QA copy's folders:**", "Downloads, Documents")
+	has("skills/phase/references/qa.md", "Downloads, Documents")
+}
