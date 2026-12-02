@@ -1631,3 +1631,73 @@ func TestRetroTemplateExpected(t *testing.T) {
 		t.Fatalf("template: %d entries, findings %v", len(es), findings)
 	}
 }
+
+// pal-harness 1.16.0: ai-workshop#136 to #145 (2026-12-02-harness-1.16.0-design.md).
+func TestHarness1160Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	body := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := body(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+	lacks := func(p string, subs ...string) {
+		t.Helper()
+		s := body(p)
+		for _, sub := range subs {
+			if strings.Contains(s, flat(sub)) {
+				t.Errorf("%s still has %q", p, sub)
+			}
+		}
+	}
+
+	// A. Shared local state.
+	has("practices/devops_cicd.md", "**One stack per folder.**", "COMPOSE_PROJECT_NAME", "`${API_PORT:-8080}`",
+		"never stops the owner's stack")
+	has("agents/review-code.md", "13. **Shared local state:**", "major")
+	has("skills/phase/references/subagents.md", "**Shared local state**")
+
+	// B. Screenshots without Playwright; the Node report command.
+	has("practices/testing.md", "`pal-harness screens", "`doc/screens.yaml`", "`.pal-harness/templates/reports.mjs`")
+	lacks("practices/testing.md", "React Native apps have no screenshot file yet")
+	has("practices/react_native.md", "screens --serial")
+	has("skills/phase/references/review.md", "screens --serial")
+	has("templates/reports.mjs", "--out", "n/a: ")
+
+	// C. retest only after a result.
+	has("skills/phase/references/staging-test.md", "only when its `results` hold at least one entry")
+
+	// D. Test-script steps checked against the pages.
+	has("skills/phase/references/spec.md", "its address")
+	has("templates/spec.md", "address")
+	has("skills/phase/references/signoff.md", "`step check: N of N addresses and words match`", "measure --text")
+	has("agents/review-plan.md", "address")
+
+	// F. Every Pass/Fail press kept.
+	has("skills/phase/references/staging-test.md", "one entry per press", "never replaces it")
+
+	// G and H. Phone commands allowed; the build on the phone.
+	has("practices/react_native.md", "`pal-harness adb allow --package <id>... --write`", "`loads Metro`", "`loads update <id>`")
+	has("skills/phase/references/staging-test.md", "adb --package", "`build:`")
+
+	// I. One test at the end of a Company-mode run.
+	has("skills/phase/references/uat-at-end.md", "`held for the final test`", "`Approved to run` is empty",
+		"one promotion", "Company mode is on", "no `[HUMAN GATE]` prefix")
+	has("skills/phase/SKILL.md", "| `uat-at-end` |")
+	for _, p := range []string{"skills/phase/references/signoff.md", "skills/phase/references/ship.md",
+		"skills/phase/references/qa.md", "skills/phase/references/company-mode.md", "skills/pm/SKILL.md",
+		"practices/ssot_standard.md", "skills/phase/references/staging-test.md"} {
+		has(p, "uat-at-end")
+	}
+}

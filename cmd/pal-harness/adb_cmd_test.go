@@ -120,3 +120,81 @@ func goBinary(t *testing.T) string {
 	}
 	return p
 }
+
+// pal-harness 1.16.0: adb allow (design G).
+func TestAdbAllow(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "doc/devices.yaml", devicesYAML)
+	code, out, errs := do(t, "adb", "allow", "--package", "com.x.app", dir)
+	if code != 0 || !strings.Contains(out, "Bash(adb -s R5CX123 shell pm clear com.x.app)\n") ||
+		!strings.Contains(out, "Bash(adb -s R5CX123 reverse tcp:8081 tcp:8081)\n") ||
+		!strings.Contains(out, "skipped Pixel 6: no serial in doc/devices.yaml") {
+		t.Fatalf("%d %q %q", code, out, errs)
+	}
+	if code, _, errs := do(t, "adb", "allow", dir); code != 2 || !strings.Contains(errs, "--package") {
+		t.Fatalf("no package: %d %q", code, errs)
+	}
+
+	write(t, dir, ".claude/settings.json", `{
+  "model": "opus",
+  "permissions": {
+    "deny": [],
+    "allow": [
+      "Bash(adb devices)",
+      "Bash(go test:*)"
+    ]
+  },
+  "env": {"A": "1"}
+}
+`)
+	code, out, errs = do(t, "adb", "allow", "--package", "com.x.app", "--write", dir)
+	if code != 0 || !strings.Contains(out, "added 5 lines to .claude/settings.json") {
+		t.Fatalf("write: %d %q %q", code, out, errs)
+	}
+	got := read(t, dir, ".claude/settings.json")
+	if i, j, k := strings.Index(got, `"model"`), strings.Index(got, `"permissions"`), strings.Index(got, `"env"`); !(i >= 0 && i < j && j < k) {
+		t.Fatalf("key order lost:\n%s", got)
+	}
+	if strings.Count(got, `"Bash(adb devices)"`) != 1 || !strings.Contains(got, `"Bash(go test:*)"`) ||
+		!strings.Contains(got, `"Bash(adb -s R5CX123 shell am force-stop com.x.app)"`) || !strings.Contains(got, `"deny": []`) {
+		t.Fatalf("settings:\n%s", got)
+	}
+	if code, out, _ := do(t, "adb", "allow", "--package", "com.x.app", "--write", dir); code != 0 || !strings.Contains(out, "nothing to add") {
+		t.Fatalf("second write: %d %q", code, out)
+	}
+
+	fresh := t.TempDir()
+	write(t, fresh, "doc/devices.yaml", devicesYAML)
+	if code, _, errs := do(t, "adb", "allow", "--package", "com.x.app", "--write", fresh); code != 0 {
+		t.Fatalf("no settings file: %d %q", code, errs)
+	}
+	if got := read(t, fresh, ".claude/settings.json"); !strings.Contains(got, `"allow": [`) {
+		t.Fatalf("new settings:\n%s", got)
+	}
+}
+
+// pal-harness 1.16.0: adb --package prints each phone's build (design H).
+func TestAdbPackage(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "doc/devices.yaml", devicesYAML)
+	old := adbRunner
+	t.Cleanup(func() { adbRunner = old })
+	adbRunner = func() (adb.Runner, error) {
+		return func(args ...string) (string, error) {
+			switch {
+			case args[0] == "devices":
+				return "List of devices attached\nR5CX123\tdevice\n192.168.1.40:39000\tdevice\n", nil
+			case len(args) > 3 && args[3] == "dumpsys" && args[1] == "R5CX123":
+				return "    versionCode=42 minSdk=24\n    versionName=1.4.0\n    lastUpdateTime=2026-11-28 10:31:02\n    pkgFlags=[ HAS_CODE ]\n", nil
+			case len(args) > 3 && args[3] == "dumpsys":
+				return "Unable to find package: com.x.app\n", nil
+			}
+			return "", nil
+		}, nil
+	}
+	code, out, errs := do(t, "adb", "--package", "com.x.app", dir)
+	if code != 1 || !strings.Contains(out, "build: Samsung A26 release 1.4.0 (42), installed 2026-11-28 10:31:02\n") ||
+		!strings.Contains(out, "build: Pixel 6 not installed (com.x.app)\n") {
+		t.Fatalf("%d %q %q", code, out, errs)
+	}
+}

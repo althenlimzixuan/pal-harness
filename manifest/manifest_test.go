@@ -545,3 +545,23 @@ func TestNoUltracodeOverride(t *testing.T) {
 		t.Errorf("overrides = %v", p.Harness.FlowOverrides)
 	}
 }
+
+// pal-harness 1.16.0: the uat-at-end flow override (design I).
+func TestUATAtEndOverride(t *testing.T) {
+	base := readTestdata(t, "project.yaml")
+	src := mustReplace(t, base, "overrides: []", "overrides: []\n  flow_overrides: [auto-promote, uat-at-end]")
+	p, err := ParseProject([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.HasFlowOverride("uat-at-end") {
+		t.Errorf("overrides = %v", p.Harness.FlowOverrides)
+	}
+	for _, other := range []string{"no-owner-test", "uat-queue"} {
+		src := mustReplace(t, base, "overrides: []", "overrides: []\n  flow_overrides: [uat-at-end, "+other+"]")
+		_, err := ParseProject([]byte(src))
+		if err == nil || !strings.Contains(err.Error(), "uat-at-end cannot be used with "+other) {
+			t.Errorf("with %s: err = %v", other, err)
+		}
+	}
+}
