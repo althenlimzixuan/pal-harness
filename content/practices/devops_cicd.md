@@ -116,8 +116,8 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   detached job, so the 600 s foreground limit cannot cut it mid-compile. Every other heavy command
   stays `timeout 580` in the foreground.
   1. `pal-harness mem --min 4GiB` first (the steps above when short);
-  2. `pal-harness job start --log <set>/.pal-logs/<name>.log --dir <folder> -- <command>` prints
-     `job: started <pid>` at once; the job outlives the Bash call;
+  2. `pal-harness job start --log "$TEMP/<name>.log" --dir <folder> -- <command>` (the log outside every
+     repo, so the tree stays clean) prints `job: started <pid>` at once; the job outlives the Bash call;
   3. `pal-harness job wait --for 9m <log>` in the foreground (Bash timeout 600000 ms) prints the log's
      last lines: exit 0 done; 1 the command failed (read the tail); 3 still running, so run
      `job wait` again; 4 ended with no exit code. Never `run_in_background`, Monitor or a sleep loop;
