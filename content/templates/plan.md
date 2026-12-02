@@ -65,6 +65,10 @@ per PC, or when it has expired); `terraform init -backend-config=backend.hcl` (o
 backend file) when the folder has no `.terraform/` yet; the `plan` and the `apply` with the exact
 `-var-file`; and the GCP project ID they act on. Every `gcloud` command passes `--project <id>`.
 
+Every production secret change (add, disable, destroy or rotate a version, set a new secret) is a step
+here, never a session task: the shell, the command with a placeholder for the value (never the value),
+and the check the session runs after your "done" (`gcloud secrets versions list <name> --project <id>`).
+
 A cloud set-up handover (Terraform, Firebase, gcloud, a console) starts with a branch check
 (`git -C <folder> switch <branch>`, `git -C <folder> pull`, `git -C <folder> branch --show-current`
 printing it), names the shell above each block (`Git Bash` by default, `admin PowerShell` only where
@@ -95,6 +99,12 @@ that is not is a major finding.
 9. Each owner-facing name (a label, button, field, setting or key the owner sees or types): where the
    spec fixes it. A name the spec does not fix is an owner question before the review, never made up here.
 10. The QA copy's changes (fakes, seeds, folder redirects, QA config): their own task, or `n/a: <why>`.
+11. Each generator a task runs (mocks, `openapi.yaml`, sqlc, bindings): every file it writes, read from
+    its config or a dry run, not from memory, each in that task's file list.
+12. Each **Values from data:** source: looked up (the Grep or command, and what it found), its type
+    matching.
+13. Each **Gate dry-runs** row: run on the current tree, its hit count, each hit a real hit or fixed
+    (no false hit left).
 
 ## Tasks
 
@@ -118,7 +128,9 @@ One block per task.
   Code for one OS adds the other OSes' checks, such as `GOOS=linux go vet ./...`,
   `GOOS=darwin go vet ./...` or `cargo clippy --target x86_64-unknown-linux-gnu`. A task that
   changes QA sample data or a screen adds the project's QA checks command, from its `CLAUDE.md`
-  line `QA checks: <command>`, expected green)
+  line `QA checks: <command>`, expected green. A Go package that took over 2 minutes last time runs
+  as `timeout 580` (`timeout 580 go test ./internal/usecase/...`); one over 6 minutes runs only the
+  task's own tests, `-run '<their names>'`)
 - **Render check:** (UI tasks whose spec gives pixel values, such as a grid size, a row height or a
   width: the values; the sample data that fills them (the longest real label, the most rows); and
   the screenshot `specs/NNN-slug/screens/task-K-<name>.png`, taken once with that data and looked at

@@ -36,13 +36,16 @@ then "needs you".
 Run it before "ready for your test", and again when the owner comes back after the session waited
 or compacted:
 
-1. The API (staging, or the local stack's API, database and seed data) answers its health check,
-   and each test account the message names exists. When the stack uses Docker, `docker info`
-   answers first: Docker not running is fixed (or asked for) before anything else.
-2. After a checkout switch (section 1), Metro is cold-started with file watching
-   (`npx expo start --clear`) and the app is fully reloaded, so no stale bundle or translations
-   remain.
-3. In a mobile project, `pal-harness adb` (as `adb --package <id>`; `react_native.md`, **Device testing**) reports every
+1. The API (staging, or the local stack's API, database and seed data) answers its health check, and each test account
+   the message names exists. When the stack uses Docker, `docker info` answers first (Docker not running is fixed or
+   asked for first); a local stack starts with `pal-harness stack up` in its compose folder (`devops_cicd.md`, **One
+   stack per folder**), which drops a host port another container holds.
+2. Metro starts as `env -u CI npx expo start` in Git Bash (a `CI` the session inherits turns file watching off); after
+   a checkout switch (section 1) cold (`npx expo start --clear`, `CI` dropped the same way), the app fully reloaded.
+3. **Read from the repo, fresh each time, never from session notes**, memory or an earlier message: the app id from the
+   app config (`npx expo config --type public --json` in the mobile component with the variant's env, field
+   `android.package`), the phones from `doc/devices.yaml`. The message names each with its source (`app id <id> from
+   npx expo config`). In a mobile project, `pal-harness adb` (as `adb --package <id>`; `react_native.md`, **Device testing**) reports every
    phone in `doc/devices.yaml` ready, with `adb reverse` up for each port the app uses (Metro's 8081; on the local
    stack the API's port), and its `build:` line. A phone that needs wireless pairing: the message asks for the pairing code
    and port up front, not mid-test. The adb server is up (`adb devices` answers). Each phone is proved to load the
@@ -54,18 +57,15 @@ or compacted:
    the message warns the owner, and the session stops what it started and no longer needs (an
    emulator, an old dev server or Metro).
 
-**Step wording.** Each step names exactly what to stop or start ("stop the API only; leave Metro
-running"). Going offline is written as the phone action ("turn on airplane mode on the phone"), never
-"go offline", which reads as the owner leaving.
+**Step wording.** Each step names exactly what to stop or start ("stop the API only; leave Metro running"). Going offline
+is written as the phone action ("turn on airplane mode on the phone"), never "go offline", which reads as the owner leaving.
 
-The message reports each check in one line. A check that fails is fixed before the owner starts, or
-it is the first thing the message asks of the owner.
+The message reports each check in one line. A check that fails is fixed before the owner starts, or it is the first thing the message asks of the owner.
 
 ## 4. Ready for the owner
 
 1. Set the bundle features `not-tested`.
-2. `waiting_on_owner` with `kind: staging-test`, the published spec page as the link (its Features
-   hold the test scripts) and `questions: 0`. Commit and push.
+2. `waiting_on_owner` with `kind: staging-test`, the published spec page as the link (its Features hold the test scripts) and `questions: 0`. Commit and push.
 3. PushNotification, kept short: "needs you: phase NNN is ready for your test — N steps". The
    in-session message lists each bundle feature's numbered steps inline (do → expect), then the
    link, and says where to test: the URL, the test account for each role (names, never passwords),
