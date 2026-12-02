@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.14.0 — 2026-12-02
+
+Ten harness notes (ai-workshop#116 to #125): four raised in Lim Family Password Vault, six in Personal Portfolio. The design is `doc/specs/2026-12-02-harness-1.14.0-design.md`. No phase-state field changes, so the installed Pal Center reads 1.14.0 phase state as it reads 1.13.0. The `upgrade` command and automatic re-pin move to 1.15.0.
+
+- **A gap check before each Codex doc run** (#116). Before the first run and each re-run, the session reads its spec against four lists and logs `gap check: N filled` (`spec.md` section 4):
+  - numbers: every limit, count, size and time has a value and a unit;
+  - names: every screen, button, field and message has its exact words;
+  - states: empty, loading, error and offline, and each status's moves;
+  - empty cases: none, one and many, a missing optional field, the first run.
+
+  A Pal Center issue asks the `doc` prompt for every gap in one round.
+- **The phase number is the one decided** (#117). **`pal-harness spec new`** treats a `docs/NNN-*` branch with no `specs/NNN-*/phase-state.yaml` as pre-made. When one alone would raise the number, it writes nothing and exits 1, naming the branches and both numbers. The new **`--number NNN`** uses a number, refused when a spec or a phase in flight holds it. The phase Start passes the number a decision in `doc/decisions.md` names; with none, it asks the owner, the next free number recommended (phase and quick-fix `SKILL.md`).
+- **Every comment before drafting** (#118). The spec stage reads every comment on the lead card's issue, the bundle issues and their parent. An owner comment promising input not yet given (boards, a baseline) is a question before drafting: wait for it, or draft without it (`spec.md` section 1).
+- **New `pal-harness measure [--widths 320,360,768,1280] [--select <css>]... <url>...`** (#119). It loads each page in the installed Chrome or Edge, headless, in a frame of each width, with no Node or Playwright in the project. It prints `scrollWidth` against `clientWidth`, the elements that stick out, and each `--select` element's box and right gap; exit 1 on overflow. The Render check uses it (`testing.md` **Measurements**, `templates/plan.md`, `plan.md` item 19).
+- **The plan's self-check** (#120, #125). A new **Before the review** section in the plan template is filled before the plan review, each line answered with task numbers or `n/a: <why>`:
+  - test-script steps and Existing behaviour items, each with its evidence (a test, a named screenshot or a measured value);
+  - the repo's gates by name;
+  - migrations, with their up and down tests;
+  - generated files, made in their source's task before the tests that use them;
+  - test first in every task;
+  - the earlier majors and the harness list.
+
+  `pal-review-plan` gets the test script, the gate list and the section up front. Its check 23 makes a missing section, or a line marked done that is not, a major finding (`plan.md` item 20 and section 3).
+- **The auto-promote offer** (#121). At close-out, a project without `auto-promote` and with no decision on it gets one question in the done message, when the last two phases' sign-off and ship PRs all merged within 15 minutes of opening, unchanged. A no is never asked again (`ship.md` section 6).
+- **Outside this phase** (#122). A finding in a file the phase did not change, and not caused by its change, is never fixed in the phase. It goes to the backlog or `doc/later.md` and the sign-off PR's **Outside this phase** line. A round whose only new findings are outside does not count toward the 3-round limit. Before each Codex `code` and `uiux` run the spec lists `### Changed in this phase`. `pal-review-code` and `pal-review-ui` list such problems under `## Outside this phase` (`review.md`, `templates/signoff-pr.md`). A Pal Center issue asks the same of the Codex prompts.
+- **A card that cannot stand alone is bundled at the claim** (#123). `/pm pickup` rungs 2 and 3 check a card's needs before claiming. An open card that supplies the missing part joins the Bundle line; with none, the card goes to `Waiting on you` (pm `SKILL.md`). A Pal Center issue asks `pal-work extend` to accept the key in any case, to treat "already the lead" as success and to say what to fix when there is no work view (#124).
+
 ## 1.13.0 — 2026-12-02
 
 Ten harness notes (ai-workshop#106 to #115), all raised in Lim Family Password Vault. The design is `doc/specs/2026-12-02-harness-1.13.0-design.md`. No phase-state field changes, so the installed Pal Center reads 1.13.0 phase state as it reads 1.12.1. The `upgrade` command and automatic re-pin move to 1.14.0.
