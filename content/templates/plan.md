@@ -30,11 +30,13 @@
 ## Gate dry-runs
 
 Each gate (a grep, lint rule or script that decides a task is done), run before the plan review.
-"none" when no task has one.
+"none" when no task has one. Each row names its RED-by-mutation step: the break, made in the file and
+the state the task runs the gate in (a file the task creates is untracked then: `git grep --untracked`),
+and the failing output expected.
 
-| Gate (task) | On the current tree | On a planted bad sample |
-|---|---|---|
-| (command) (Task N) | (N matches, all real hits; or the false hit's file:line) | fails, as it should |
+| Gate (task) | On the current tree | RED-by-mutation step (the break, in the task's state) | On a planted bad sample |
+|---|---|---|---|
+| (command) (Task N) | (N matches, all real hits; or the false hit's file:line) | (the line planted in which file, tracked or not) | fails, as it should |
 
 ## Deletes and locks
 
@@ -100,7 +102,8 @@ One block per task.
 - **Test first:** (test file) with fixture `tests/(test_type)/(use_case).json`. RED evidence: the failing
   test names, from the run's own output (the command and the lines that name each test), never a count
 - **Guard tests:** (optional: tests that pin behaviour already there and pass on their first run, each
-  with its reason; each one's RED is a mutation run: break the code it guards, see it fail, restore)
+  with its reason; each one's RED is a mutation run: break the code it guards, see it fail, restore.
+  Each names its RED-by-mutation step: the break, the command and the failing output expected)
 - **Code:** (what makes the test pass, in a line or two. A screen with several independent save
   buttons, such as switches or forms, says "saves per item": each save sends only its own item, and a
   late answer never overwrites another item's value or a newer value of its own)

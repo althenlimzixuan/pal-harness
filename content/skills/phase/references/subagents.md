@@ -1,17 +1,15 @@
 # Subagents in a larger build
 
-A larger phase builds with `superpowers:subagent-driven-development`: one fresh agent per task, a
-review after each task (`references/build.md`, section 3). This file is what the session, as the
-controller, tells and checks the agents.
+A larger phase builds with `superpowers:subagent-driven-development`: one fresh agent per task, a review after each
+task (`references/build.md`, section 3). This file is what the session, as the controller, tells and checks the agents.
 
 ## 1. The brief
 
-Hand each fresh agent its task text, its worktree path, and the paths of `testing.md`, `workflow.md`
-and the stack practice. The brief says TDD is required for the task: commit the failing test alone
-(`Add failing test for <behaviour>`, tests and fixtures only), run it before any code, and report,
-for each new test, the RED output by name. A test the plan lists under **Guard tests:** passes on its
-first run; its RED is a mutation run (break the code, see it fail, restore), `RED by mutation: <test>`.
-Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief also tells implementers:
+Hand each fresh agent its task text, its worktree path, and the paths of `testing.md`, `workflow.md` and the stack
+practice. The brief says TDD is required for the task: commit the failing test alone (`Add failing test for <behaviour>`,
+tests and fixtures only), run it before any code, and report, for each new test, the RED output by name. A test the plan
+lists under **Guard tests:** passes on its first run; its RED is a mutation run (break the code, see it fail, restore),
+`RED by mutation: <test>`. Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief also tells implementers:
 
 1. **One report, once,** by `.pal-harness/templates/implementer-report.md`: its three gates (test
    first, green and lint, full test run), at most 60 lines, ending `End of report.`, with nothing
@@ -20,14 +18,16 @@ Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief 
 2. to read the full test run's own exit code, report it as `Full test run: <command>, foreground,
    exit <N>`, and report a timeout as a failure, never a pass (one hid a broken test in phase 015);
 3. to check the **Known findings** list below before reporting;
-4. before the report, it finishes or stops every background command, Monitor and watcher it
-   started (TaskStop for its own tasks): a watcher left running keeps re-sending reports;
+4. **No background work.** Never `run_in_background`, Monitor or a background wait or loop: a command
+   that may pass 2 minutes runs as `timeout 580 <command>` (Bash timeout 600000 ms), so the tool never
+   moves it to the background; a long wait is `timeout <N> <wait>` in the foreground. Before the report,
+   it finishes or stops every background command, Monitor and watcher it started or the tool moved to
+   the background (TaskStop), and names each on the report's `Background work:` line;
 5. to fix the brief's **Carry-over** list first, when it has one (section 2, step 4);
-6. for a fixer (a task's fix rounds, the final fixer, the review's fix rounds): a fix changes
-   behaviour the owner can see or reach (text, controls, defaults, what an answer or a click does)
-   only as far as its finding says. When the finding cannot be fixed without more, leave that part
-   and report it under **New question**: what it would change and why (`references/review.md`,
-   section 4);
+6. for a fixer (a task's fix rounds, the final fixer, the review's fix rounds): a fix changes behaviour the owner can
+   see or reach (text, controls, defaults, what an answer or a click does) only as far as its finding says. When the
+   finding cannot be fixed without more, leave that part and report it under **New question**: what it would change
+   and why (`references/review.md`, section 4);
 7. **Stand down.** Every dispatched agent (implementer, fixer, reviewer, reports) is told: when the
    controller tells you to stand down, stop at once. Send no report, handback or message after it,
    and stop every background command, Monitor and watcher you started;
@@ -39,21 +39,17 @@ Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief 
    save sends only its own item, and a save that answers after a newer one never overwrites another
    item's value, or a newer value of its own item. A test saves two items close together, with the
    first answer arriving last, and checks both values;
-10. **QA checks.** A task that changes the QA sample data (the spec's **QA seeds**, the project's
-    sample-data files) or a screen runs the project's QA checks before it reports done: the command
-    on the project `CLAUDE.md` line `QA checks: <command>` (Pal Center: `cd desktop && npm run qa`),
-    from the SSOT root, after `pal-harness mem`, in the foreground with a Bash timeout of 600000 ms.
-    A red check is fixed in the task like a failing test. With no such line, it runs the project's
-    `screens.spec.ts` when there is a copy (`references/review.md` section 1 item 6), or reports
-    `QA checks: none named`.
+10. **QA checks.** A task that changes the QA sample data (the spec's **QA seeds**, the project's sample-data files)
+    or a screen runs the project's QA checks before it reports done: the command on the project `CLAUDE.md` line
+    `QA checks: <command>` (Pal Center: `cd desktop && npm run qa`), from the SSOT root, after `pal-harness mem`, in the
+    foreground with a Bash timeout of 600000 ms. A red check is fixed in the task like a failing test. With no such
+    line, it runs `screens.spec.ts` when there is a copy (`references/review.md` section 1 item 6), or reports `QA checks: none named`.
 
 **Known findings.** Each one cost a fix round in more than one phase:
 
 - no lock held across a network call, a process start or a wait on another lock;
-- a retry re-reads its rule and its target before acting again, never the values it read before the
-  failure;
-- a missing source (a file, a service, a setting) shows as a visible state with its reason, never a
-  silent pause or an empty list;
+- a retry re-reads its rule and its target before acting again, never the values it read before the failure;
+- a missing source (a file, a service, a setting) shows as a visible state with its reason, never a silent pause or an empty list;
 - `openapi` required fields match what the handler always sends, and what it validates as required.
 
 ## 2. The controller
@@ -63,29 +59,29 @@ Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief 
    already sent or runs past `End of report.` (at once). Stop it with TaskStop and ignore anything it
    sends later, unanswered. After one cut-off the session takes the work over itself, inline, from
    the last good report, and never dispatches a fresh agent for it (one of the task's fix rounds).
+   A report with no `Background work:` line, or one naming a task still running, goes back. Output
+   from an agent's background work that arrives after its report is a stray: stop it with TaskStop,
+   ignore it, and log `stray background work stopped: Task K <id>`.
 2. **A stale reply.** Accept a reply only when it quotes that message's first line (the latest fix
    message); send an older one back once with the latest message, and never act on it.
-3. **The red run, by name.** List every new test by name from the task's diff (Go `func Test…`,
-   Jest and Playwright `it(` / `test(`, Rust `#[test] fn …`) and find a RED line for each in the
-   report. A name with no RED line goes back to the implementer before the task reviewer is
-   dispatched; now that the code exists, its RED can only come from a mutation run,
-   `RED by mutation: <test>` (no fix round, no review round). A test that stays green under the
-   mutation is rewritten (a fix round). Gate 1: `git log --name-only <base>..HEAD` shows the test
-   commit, with no code file, before the task's code (only a Carry-over commit may come earlier);
-   otherwise a fix round. Gate 3 goes into sdd's ledger as
-   `Task K: tests <command>, foreground, exit N`; one with no Gate 3 line, `background` in it, or no
-   exit code goes back. The review needs a clean lint run.
+3. **The red run, by name.** List every new test by name from the task's diff (Go `func Test…`, Jest and Playwright
+   `it(` / `test(`, Rust `#[test] fn …`) and find a RED line for each in the report.
+   A name with no RED line goes back to the implementer before the task reviewer is dispatched; now that the code
+   exists, its RED can only come from a mutation run, `RED by mutation: <test>` (no fix round, no review round). A
+   test that stays green under the mutation is rewritten (a fix round). Gate 1: `git log --name-only <base>..HEAD` shows the test commit, with no code file,
+   before the task's code (only a Carry-over commit may come earlier); otherwise a fix round. Gate 3 goes into sdd's
+   ledger as `Task K: tests <command>, foreground, exit N`; one with no Gate 3 line, `background` in it, or no exit
+   code goes back. The review needs a clean lint run.
 4. **Carry-over.** After task K's review, each minor the reviewer marked should-fix that its own
    rounds did not fix goes on a **Carry-over** list in task K+1's brief. Task K+1's implementer fixes
    them first, in their own commit (`Fix Task K review minors`), and task K+1's review checks them; it
    is not a fix round. The last task's carry-overs go to one fixer before the whole-branch review.
    This keeps the fix wave before the PR small.
-5. **Tag deferred minors at triage.** Write each minor the task's review leaves open into sdd's
-   ledger, at triage, with one tag: `Task K: minor (deferred) [carry]: <one line>`. The tags are
-   `carry`, `final`, `later`, `issue`: `carry` for the next task's Carry-over (step 4), `final` for
-   the one fixer before the whole-branch review, `later` for a `doc/later.md` line, `issue` for a real
-   bug that becomes a backlog issue. Write `[fixed]` over the tag once it is fixed. Build task K+1's
-   Carry-over list with `pal-harness minors <ledger> --task K --tag carry`. sdd's own
+5. **Tag deferred minors at triage.** Write each minor the task's review leaves open into sdd's ledger, at triage,
+   with one tag: `Task K: minor (deferred) [carry]: <one line>`. The tags are `carry`, `final`, `later`, `issue`:
+   `carry` for the next task's Carry-over (step 4), `final` for the one fixer before the whole-branch review, `later`
+   for a `doc/later.md` line, `issue` for a real bug that becomes a backlog issue. Write `[fixed]` over the tag once it
+   is fixed. Build task K+1's Carry-over list with `pal-harness minors <ledger> --task K --tag carry`. sdd's own
    `Task N: parked — … — Ruling: …` lines stay as they are.
 6. **A finished task.** A report from a task already marked done is ignored: not acted on and not
    answered. A second one from the same agent gets TaskStop.
@@ -131,12 +127,16 @@ Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief 
     screenshot. A missing screenshot, or one where something overlaps, is clipped or is cut off, is a
     finding. In an inline build, the session does this check;
 12. **Saves per item** (section 1, item 9): the test is there, and no save sends or overwrites
-    another item's value.
+    another item's value;
+13. **The QA copy's folders:** for a task whose code writes to a user folder (Downloads, Documents,
+    Desktop, Pictures, the home folder, or a folder picker that defaults there), ask where the QA copy
+    writes and name the line that redirects it (an env var or the QA config the QA environment sets).
+    A write the QA copy would make to the owner's real folder is major (`references/qa.md` section 2).
 
 ## 4. Stale editor warnings
 
-Language-server diagnostics after an edit can be stale: ignored when `go build`, `go vet` and the
-tests pass (or the stack's typecheck and tests), and acted on only when a command reproduces them.
+Language-server diagnostics after an edit can be stale: `workflow.md` **Editor warnings can be
+stale.** applies to every agent, and the brief says so.
 
 ## 5. Agent types missing
 
