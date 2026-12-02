@@ -64,6 +64,11 @@ QA on the session's seed file when the QA copy cannot open sessions; you still c
 target the render check can measure: "the mark fills at least 40% of the screen's width, centred".
 "Looks right" is not a target.)
 
+(A feature that asks for a permission, such as notifications or the camera, has three steps run before
+sign-off: the first run on a fresh install (the prompt shows), allowed from Settings (blocked first, then
+allowed in Settings, back to the app) and blocked from Settings (allowed first, then blocked in Settings,
+back to the app); `react_native.md`, **First-run permissions**.)
+
 (A destructive or optional step, such as removing the phone's screen lock, goes in their own feature
 block with its own script, so you can skip it on purpose.)
 

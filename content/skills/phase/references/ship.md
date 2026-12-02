@@ -70,7 +70,9 @@ sign-off): promote to `main`, deploy, tear staging down, write the retro, close 
 ## 3. Tear staging down
 
 1. Staging is always torn down after the test (the project's teardown; on the local stack, stop it and remove its
-   containers and seed data).
+   containers and seed data). Before it starts, the teardown message lists what it removes and what is **left in
+   place**: volumes, containers or data the owner's own test run made (`docker volume ls`, the project's compose
+   name), each with the command the owner runs to remove it. A refusal on an item already listed is not stuck.
 2. A failed teardown is a "stuck" alert: send "needs you" with the error (Pal Center alerts on it too, once it
    exists). Staging also tears itself down after 48 hours idle; never rely on that.
 3. Under `no-owner-test`, skip this section when nothing was started for a test.

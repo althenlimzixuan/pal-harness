@@ -23,8 +23,8 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
 3. A report that does not apply is "n/a" with the reason; one with no tooling is a recorded skip.
 4. Blocking: coverage under 80%; a failing test; an API call's p95 more than 20% slower, or a web page's
    Lighthouse performance score 5 points or more lower, than the previous code, measured by the
-   paired speed check in `testing.md` (old and new code alternating on this machine, at least 5 pairs; the first
-   phase sets the baseline). Fix it, up to 3 rounds, then ask the owner ("needs you"). After each fix,
+   paired speed check in `testing.md` (the median of the pair ratios, at least 5 pairs, a flagged call re-run alone;
+   the first phase sets the baseline). Fix it, up to 3 rounds, then ask the owner ("needs you"). After each fix,
    make the reports again on the new final commit.
 5. Under `ci-test-summary` (SKILL.md, **Flow overrides**) make no report files. Once CI is green on the final commit,
    take its test summary (tests passed and failed, and coverage, per component; the contract drift check) from the run
@@ -53,8 +53,8 @@ Run them in parallel.
    it first. Exit codes:
    - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`; add 1 to
      `codex.code` or `codex.uiux`. 3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.
-   - 4: failed. Record it in the log, retry once; failed again → add `<kind>: failed (<reason>)` to `codex.skipped`
-     and go on with a note for the sign-off PR.
+   - 4: failed. An access failure is **Codex down** (`workflow.md`): no retry, one skip for the phase. Otherwise
+     record it in the log, retry once; failed again → `<kind>: failed (<reason>)` in `codex.skipped`, and go on.
    - 5: skipped. Add `<kind>: skipped (<reason>)` to `codex.skipped`. When the reason says auto review is off, add
      "turn it on in Pal Center at Projects → <project> → Reviews" to that entry; the sign-off PR's review table and
      the next owner message carry the same line.
@@ -104,9 +104,9 @@ fact keeps its level and cites it.
 
 1. A round fixes every open finding, then re-runs only the reviewers that raised them.
    - The round is done only when the repo's full lint, typecheck and test commands (`workflow.md`, **Check before
-     every push**) pass in every repo it changed, each read from its own exit code. A single-file or single-package
-     run does not count. Local Go runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). Stale language-server
-     diagnostics are ignored when those commands pass (`references/subagents.md`, section 4).
+     every push**) pass in every repo it changed, each read from its own exit code. A single-file or single-package run does not count.
+     Local Go runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). Then the spec's test-script commands run word for word (`build.md`
+     section 3, **After a fix wave**). Stale language-server diagnostics are ignored when those commands pass (`references/subagents.md`, section 4).
    - A fix for a bug finding starts with a test that reproduces the bug, run red; a fixer's report
      without that red run goes back to the fixer, and that counts as a fix round (build.md, section 3).
    - A contrast fix is measured again with `pal-harness contrast '<foreground>' '<background>'` (or the

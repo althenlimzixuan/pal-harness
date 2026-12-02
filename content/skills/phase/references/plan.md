@@ -62,8 +62,8 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
     a protected workflow, `eas submit`, a store or console step, anything auto mode refuses) is listed under the
     plan's **Owner-run commands**, with its exact text and where to run it, in the order ship needs them, and the
     exact format of every value it asks for, with an example (`user:<email>`, a project ID, not its name). A Terraform
-    step lists the login, `init` and apply in order, with the GCP project ID (`devops_cicd.md`, **gcloud and
-    Terraform**). A first store release copies `.pal-harness/templates/runbook-android-release.md` (or the project's
+    step lists the login, `init` and apply in order, with the GCP project ID; a cloud set-up starts with a branch check,
+    names the shell (Git Bash by default) and lists its Console prerequisites (`devops_cicd.md`, **Owner handovers**). A first store release copies `.pal-harness/templates/runbook-android-release.md` (or the project's
     runbook) in a task.
 16. **Look up every command and path** a task names, once, before the review: each existing file or folder; the folder
     and naming of each new file (a fixture beside the real fixtures); each make target, npm script and generator flag;
