@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.15.0 — 2026-12-02
+
+Ten harness notes (ai-workshop#126 to #135): five raised in Lim Family Password Vault, five in Ellovia Account. The design is `doc/specs/2026-12-02-harness-1.15.0-design.md`. No phase-state field changes, so the installed Pal Center reads 1.15.0 phase state as it reads 1.14.0. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.16.0.
+
+- **The paired speed check uses the median of the pair ratios** (#126). Each pair gives a ratio, new p95 over old p95. A slowdown counts when the median ratio is above 1.20 and the median difference is over 2 ms. Outlier pairs (more than 1.5× off the median) are named in `summary.md` and stay in the median. A flagged call is re-run alone, 5 pairs after `cpu --wait`, never a whole second sitting (`testing.md`, `review.md`, `review-tests.md`, the summary and sign-off templates).
+- **First-run permissions** (#127). A new `react_native.md` section:
+  - the app keeps its own `permission.<name>.asked` flag, since Android 13+ reports a never-asked permission as `denied`;
+  - it re-reads the permission when the app comes back to the foreground;
+  - every permission feature's test script covers the first run, allowed from Settings and blocked from Settings before sign-off (`templates/spec.md`).
+- **Owner handovers for cloud set-ups** (#128):
+  - they start with a branch check;
+  - they name the shell above each block (Git Bash by default, admin PowerShell only where needed, never mixed);
+  - they list **Console prerequisites** (terms, billing, APIs) before the first `apply`.
+
+  See `devops_cicd.md`, `templates/plan.md` and `plan.md` item 15.
+- **New `pal-harness job start --log <file> [--dir .] -- <command>` and `job wait [--for 9m] [--tail 20] <file>`** (#129). A native build or `npm ci` that passes 9 minutes runs detached with a log and an exit file, outliving the Bash call. The session waits in the foreground in 9-minute slices: exit 0 done, 1 failed, 3 still running, 4 killed. Such a build needs `mem --min 4GiB`, and an exit 4 is a run cut short by low memory (`devops_cicd.md` **Long builds.**, `testing.md`).
+- **Codex down** (#130, #134). A Codex exit 4 naming 401, 403, the models cache, a login or a quota is not retried. `all: failed (<reason>)` goes into `codex.skipped` once, and the rest of the phase skips Codex. Other failures keep "retry once". A Pal Center issue asks for `pal-review health`, which sessions will run at phase Start and Resume once it ships (`workflow.md`, `review.md`, `spec.md`, quick-fix `SKILL.md`).
+- **A pinned library's spec version** (#131). A new plan-template task field, **Spec version:**: the spec version a pinned UI or doc library must support (`OpenAPI 3.1`), proved by rendering the project's real file.
+- **The teardown names what it leaves** (#132). Before staging is torn down, the message lists the owner-run test volumes and data left in place, each with its remove command. A refusal on one of them is not a stuck alert (`ship.md` section 3).
+- **`pal-work extend`** (#133). `pal-work` gets the project key in lower case. pal-center#281 now also asks for any open card state (phase `SKILL.md`).
+- **The test script after a fix wave** (#135). After a task's fix round, a review round or a fix now, the session runs the affected test scripts' command steps word for word before the re-review. The log line is `test script: N commands run, M not run (phone/owner)` (`build.md` section 3, `review.md` section 4, `staging-test.md`).
+
 ## 1.14.0 — 2026-12-02
 
 Ten harness notes (ai-workshop#116 to #125): four raised in Lim Family Password Vault, six in Personal Portfolio. The design is `doc/specs/2026-12-02-harness-1.14.0-design.md`. No phase-state field changes, so the installed Pal Center reads 1.14.0 phase state as it reads 1.13.0. The `upgrade` command and automatic re-pin move to 1.15.0.
