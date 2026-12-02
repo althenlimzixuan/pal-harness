@@ -170,7 +170,7 @@ and no `feature/` or `fix/` branches (phase skill, **Single-repo projects**). No
 - The next phase may build while the previous one waits for the owner's staging test; its sign-off
   PR waits until that test is done (one staging at a time). Under `uat-queue` (phase skill, **Flow
   overrides**), a phase parked awaiting UAT does not block: pickup may start the next card, and up
-  to 3 phases wait on `staging` together.
+  to 3 phases wait on `staging` together; under `uat-at-end` (Company mode on) held phases never block, with no cap.
 
 ## Reviewer findings and the later list
 
@@ -245,6 +245,6 @@ authority. The report gives the rung and the reason for each card or item it pas
    change with no API change and no product decision runs as a `quick-fix` and closes the issue from
    its PR. Otherwise (a spec, a product decision, money, a key or anything public) move its card to
    `Needs info` and add one comment saying why, in one line. Change nothing else on the board.
-6. Nothing qualifies → when `doc/releases/held.md` has rows, run the phase skill's **Held store releases**
-   check (`references/ship.md`, section 8: `Release reason` (a)); then say so and stop. An idle morning
-   honestly reported is a fine outcome.
+6. Nothing qualifies → under `uat-at-end` with phases held, open the final test (phase `references/uat-at-end.md`,
+   section 3); else, when `doc/releases/held.md` has rows, run the **Held store releases** check (`references/ship.md`,
+   section 8: `Release reason` (a)). Then say so and stop. An idle morning honestly reported is a fine outcome.

@@ -10,6 +10,7 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
   before the staging test.
 - Under `no-owner-test`: after the sign-off merge, before ship.
 - Under `uat-queue`: once per phase, before that phase joins the queue.
+- Under `uat-at-end` with Company mode on: once per phase, before it parks for the final test; the final test does not run it again.
 - A quick fix runs it too, for its one test step.
 
 ## 2. Run it

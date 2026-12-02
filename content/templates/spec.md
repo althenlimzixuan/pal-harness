@@ -48,7 +48,7 @@ One block per feature. Approving this spec approves how you will test it.
 
 **Test script:**
 
-1. Do: (what you do) → Expect: (what you should see)
+1. Do: (what you do; on a web page, at its address: open `/work/`) → Expect: (what you should see, in its words)
 2. Do: (what you do) → Expect: (what you should see)
 3. (only when a result may surprise you: Do: … → Expect: … by design: why; delete it otherwise)
 4. (only when it needs hardware you can't reach before sign-off: Do: … → Expect: …

@@ -201,3 +201,65 @@ func host(addr string) string {
 func PairingMessage(name string) string {
 	return "on " + name + ", open Settings → Developer options → Wireless debugging → Pair device with pairing code, and send me the code and the port"
 }
+
+// AllowLines are the Claude Code permission entries that let a session reset and
+// reach each phone in c without asking: pm clear and force-stop for each package,
+// reverse for each port, per device with a serial; then adb connect and adb devices.
+// Devices with no serial are returned by name in skipped.
+func AllowLines(c *Config, packages []string) (lines, skipped []string) {
+	for _, d := range c.Devices {
+		if d.Serial == "" {
+			skipped = append(skipped, d.Name)
+			continue
+		}
+		for _, p := range packages {
+			lines = append(lines,
+				fmt.Sprintf("Bash(adb -s %s shell pm clear %s)", d.Serial, p),
+				fmt.Sprintf("Bash(adb -s %s shell am force-stop %s)", d.Serial, p))
+		}
+		for _, port := range c.Ports {
+			lines = append(lines, fmt.Sprintf("Bash(adb -s %s reverse tcp:%d tcp:%d)", d.Serial, port, port))
+		}
+	}
+	return append(lines, "Bash(adb connect:*)", "Bash(adb devices)"), skipped
+}
+
+// Build is the installed build of a package, from `adb shell dumpsys package`.
+type Build struct {
+	Debuggable  bool
+	VersionName string
+	VersionCode string
+	Installed   string // lastUpdateTime
+}
+
+func (b Build) String() string {
+	kind := "release"
+	if b.Debuggable {
+		kind = "debuggable"
+	}
+	return fmt.Sprintf("%s %s (%s), installed %s", kind, b.VersionName, b.VersionCode, b.Installed)
+}
+
+// ParseBuild reads the first package block of `dumpsys package <id>`; false when
+// the package is not installed.
+func ParseBuild(out string) (Build, bool) {
+	var b Build
+	found := false
+	for line := range strings.SplitSeq(out, "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(line, "versionCode=") && !found:
+			found = true
+			b.VersionCode, _, _ = strings.Cut(strings.TrimPrefix(line, "versionCode="), " ")
+		case strings.HasPrefix(line, "versionName=") && b.VersionName == "":
+			b.VersionName = strings.TrimPrefix(line, "versionName=")
+		case strings.HasPrefix(line, "lastUpdateTime=") && b.Installed == "":
+			b.Installed = strings.TrimPrefix(line, "lastUpdateTime=")
+		case strings.HasPrefix(line, "pkgFlags=") || strings.HasPrefix(line, "flags="):
+			if strings.Contains(line, " DEBUGGABLE ") {
+				b.Debuggable = true
+			}
+		}
+	}
+	return b, found
+}

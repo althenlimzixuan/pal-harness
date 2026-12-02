@@ -114,7 +114,10 @@ the owner's interactive session and as the self-hosted runner's standard user in
   repo) that writes every report the phase needs on the final commit into the phase's `_test_reports/`
   folder (regression and the load test come from staging once it exists). Until CI has report jobs
   (CI's report jobs run the same command), the session runs it once, after the last review fix, on
-  the final commit: not before the fixes, and not per reviewer.
+  the final commit: not before the fixes, and not per reviewer. A Node-only repo with no `reports`
+  script (a static site) gets one in its first phase, as task 1: a copy of
+  `.pal-harness/templates/reports.mjs` in `scripts/`, with `"reports": "node scripts/reports.mjs"` in
+  `package.json` and its report steps filled in, run as `npm run reports -- --out <dir>`.
 - **The report command starts with a preflight** that fails in seconds, with the fix in one line:
   `go version` against `go.mod` (run with `GOTOOLCHAIN=local`, so no toolchain is downloaded
   mid-run), bash on the PATH (on Windows, pass Windows paths into bash through `cygpath -u`), and the
@@ -183,8 +186,13 @@ the owner's interactive session and as the self-hosted runner's standard user in
   `.pal-harness/templates/screens.spec.ts` in its e2e folder, with its pages listed. It runs on the
   project's own Playwright set-up and saves every page in light and dark, at the default width and the
   narrowest supported one. The first UI phase without a copy adds a task for it. The review stage runs
-  it when screens changed (the phase's `references/review.md`, section 1). React Native apps have no
-  screenshot file yet.
+  it when screens changed (the phase's `references/review.md`, section 1). A web project without
+  Playwright (a static site) uses `pal-harness screens --out <dir> [--widths 1280,360] <url>...`
+  instead, its pages listed in the plan: the installed Chrome or Edge, headless, every page full length
+  in light and dark at each width, no Node package needed. A React Native app uses
+  `pal-harness screens --serial <id> --out <dir>` with its screens in `doc/screens.yaml`
+  (`package:`, then `screens:` with each `name` and the `link` that opens it in the app), which the
+  first phase that changes a screen adds. Both refuse a blank (one-colour) capture and exit 1 naming it.
 - **Measurements:** sideways overflow and element positions on a web page are measured with
   `pal-harness measure [--widths 320,360,768,1280] [--select <css>]... <url>...` against the local preview (or
   `pal-harness serve <built folder>`), never rebuilt by hand in the browser tools. It runs the installed Chrome or

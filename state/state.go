@@ -227,6 +227,10 @@ func ParseFeatures(b []byte) ([]Feature, []string) {
 		if !oneOf(f.Status, FeatureStatuses) {
 			add(id, "%s", notOneOf("status", f.Status, FeatureStatuses))
 		}
+		// retest re-runs a step that has a result; with none, Pal Center has no run to show.
+		if f.Status == "retest" && len(f.Results) == 0 {
+			add(id, "retest needs a result (results is empty)")
+		}
 		if f.Phase != "" && !phaseRe.MatchString(f.Phase) {
 			add(id, "phase must be empty or three digits, like 096")
 		}

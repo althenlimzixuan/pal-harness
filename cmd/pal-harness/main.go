@@ -48,11 +48,14 @@ const usage = `usage:
   pal-harness cpu [--max 25%] [--for 10s] [--wait 0] [--every 30s]
   pal-harness minors [--tag <tag>] [--task <N>] <ledger>
   pal-harness merge-check [--base origin/dev] [dir]
-  pal-harness adb [dir]
+  pal-harness adb [--package <id>] [dir]
+  pal-harness adb allow --package <id>... [--write] [dir]
   pal-harness fingerprint [--rev HEAD] [--with <path>]... [--dir .] <spec file | ->
   pal-harness utf8 [dir]
   pal-harness serve [--port 0] [--for 30m] <dir>
-  pal-harness measure [--widths 320,360,768,1280] [--height 800] [--select <css>]... [--browser <path>] [--timeout 30s] <url>...
+  pal-harness measure [--widths 320,360,768,1280] [--height 800] [--select <css>]... [--text <words>]... [--browser <path>] [--timeout 30s] <url>...
+  pal-harness screens --out <dir> [--widths 1280,360] [--themes light,dark] [--browser <path>] [--timeout 60s] <url>...
+  pal-harness screens --serial <id> --out <dir> [--list doc/screens.yaml] [--themes light,dark] [--settle 2s]
   pal-harness job start --log <file> [--dir .] -- <command> [args...]
   pal-harness job wait [--for 9m] [--tail 20] <file>
   pal-harness version
@@ -124,10 +127,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "bounds":
 		return runBounds(rest, stdout, stderr)
 	case "adb":
-		if len(rest) > 1 {
-			return usageErr(stderr, "adb takes at most one directory")
+		if len(rest) > 0 && rest[0] == "allow" {
+			return runAdbAllow(rest[1:], stdout, stderr)
 		}
-		return runAdb(dirArg(rest), stdout, stderr)
+		return runAdbCmd(rest, stdout, stderr)
 	case "mem":
 		return runMem(rest, stdout, stderr)
 	case "cpu":
@@ -140,6 +143,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runFingerprint(rest, stdout, stderr)
 	case "serve":
 		return runServe(rest, stdout, stderr)
+	case "screens":
+		return runScreens(rest, stdout, stderr)
 	case "measure":
 		return runMeasure(rest, stdout, stderr)
 	case "job":
@@ -416,7 +421,8 @@ func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]st
 		}
 		if err := check(filepath.ToSlash(rel), "phase-state", func(b []byte) []string {
 			ps, f := state.ParsePhaseState(b)
-			if w := state.StagingTestWait(ps, feats); w != "" {
+			// Under uat-at-end a phase held for the final test waits with no waiting_on_owner.
+			if w := state.StagingTestWait(ps, feats); w != "" && !p.HasFlowOverride("uat-at-end") {
 				f = append(f, w)
 			}
 			return f
