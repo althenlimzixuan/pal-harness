@@ -1777,3 +1777,79 @@ func TestHarness1170Rules(t *testing.T) {
 	has("skills/phase/references/subagents.md", "**The QA copy's folders:**", "Downloads, Documents")
 	has("skills/phase/references/qa.md", "Downloads, Documents")
 }
+
+// pal-harness 1.18.0: ai-workshop#156 to #165 (2026-12-02-harness-1.18.0-design.md).
+func TestHarness1180Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	body := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := body(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+	ticked := func(vals []string) string {
+		out := make([]string, len(vals))
+		for i, v := range vals {
+			out[i] = "`" + v + "`"
+		}
+		return strings.Join(out, ", ")
+	}
+
+	// A. The QA summary is written by the session.
+	has("skills/phase/references/qa.md", "writes no file", "`QA summary written from the agent's table`")
+
+	// B. Three plan-review items.
+	has("agents/review-plan.md", "26. **Writes that others share:**", "**Save order:**", "**Other projects:**",
+		"**Shared files:**", "15. a save in several parts", "16. a feature that reads or applies data per project",
+		"17. a task that writes a file other code also writes", "what is written last", "`.env`")
+	has("skills/phase/references/plan.md", "what is written last", "every writer")
+
+	// C. Size before the plan.
+	has("skills/phase/references/spec.md", "`Size: about N tasks`", "over about 11 tasks")
+	has("skills/phase/references/plan.md", "re-count", "over 11")
+	has("agents/review-plan.md", "`Size: about N tasks`")
+
+	// D. Screenshots for layout fixes.
+	has("skills/phase/references/review.md", "**layout fix**", "narrowest supported width", "1280 px",
+		"the width the finding names")
+	has("skills/phase/references/subagents.md", "**layout fix**")
+	has("templates/implementer-report.md", "1280 px")
+
+	// E. Stage names listed where sessions write them, equal to pal-harness check's lists.
+	has("skills/phase/SKILL.md", ticked(state.Stages), ticked(state.WaitingKinds), "not a stage",
+		"never `sign-off`")
+
+	// F. Steps the QA copy's fakes cannot produce.
+	has("skills/phase/references/spec.md", "`QA: owner test only (<reason>)`")
+	has("templates/spec.md", "`QA: owner test only (<reason>)`")
+	has("skills/phase/references/qa.md", "`owner test only`")
+
+	// G. A stale Loading frame.
+	has("skills/phase/references/qa.md", "stale frame", "A Loading frame alone never passes or fails a step")
+
+	// H. Fixers prove each fix.
+	has("templates/implementer-report.md", "**Findings fixed**", "`no test: <why>`", "→ GREEN")
+	has("skills/phase/references/review.md", "**Findings fixed**")
+	has("skills/phase/references/subagents.md", "**Findings fixed**")
+
+	// I. Memory before every QA run.
+	has("practices/devops_cicd.md", "Every QA run", "Claude Code itself stops for low memory")
+	has("skills/phase/references/qa.md", "`pal-harness mem --wait 9m`")
+	has("skills/phase/references/subagents.md", "`pal-harness mem --wait 9m`")
+
+	// J. The checklist before the plan review.
+	has("templates/plan.md", "8. Each spec feature: its tasks.", "owner-facing name", "The QA copy's changes")
+	has("skills/phase/references/plan.md", "ten lines")
+	has("agents/review-plan.md", "all ten lines")
+}

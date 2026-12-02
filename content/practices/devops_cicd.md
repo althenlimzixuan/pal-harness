@@ -93,6 +93,8 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   the PR, a fix round's check), `make lint`, `make mock`, a release or native build (Tauri, local Gradle or EAS, Docker), an
   app install on a phone, or a QA run (`harness.qa_command`, the `QA checks:` command such as `npm run qa`)
   (`pal-harness` is run as `.pal-harness/practices/ssot_standard.md` says).
+  Every QA run (the QA pass and a task's `QA checks:` run) starts with `pal-harness mem --wait 9m` in
+  the foreground, which returns at once when memory is fine.
   Every heavy command (mock, lint, test, build) runs in the foreground with a Bash timeout of
   600000 ms, never `run_in_background` (a long native build or `npm ci` runs as a job: **Long builds.**
   below; it needs `pal-harness mem --min 4GiB`):
@@ -110,7 +112,8 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      crashed browser or worker) runs `pal-harness mem --wait 9m`, then re-runs once, at once and
      without asking, only the unfinished steps with one worker (Playwright `--last-failed --workers=1`;
      with another runner, the steps with no screenshot yet). The log says
-     `low memory: QA re-run N steps`. A second cut is a failed run.
+     `low memory: QA re-run N steps`. A second cut is a failed run. A run Claude Code itself stops for low memory
+     is a run cut short: it re-runs on its own as above, never an owner stop.
   5. **Jest exit `0xC0000142` on Windows** (exit code 3221225794 or -1073741502: a process that
      could not start) counts as a run cut short by low memory: run `pal-harness mem --wait 9m`, then
      re-run only the failed suites (`npx jest <their paths> --maxWorkers=2`). Log

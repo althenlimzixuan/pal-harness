@@ -27,22 +27,23 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 6. for a fixer (a task's fix rounds, the final fixer, the review's fix rounds): a fix changes behaviour the owner can
    see or reach (text, controls, defaults, what an answer or a click does) only as far as its finding says. When the
    finding cannot be fixed without more, leave that part and report it under **New question**: what it would change
-   and why (`references/review.md`, section 4);
-7. **Stand down.** Every dispatched agent (implementer, fixer, reviewer, reports) is told: when the
-   controller tells you to stand down, stop at once. Send no report, handback or message after it,
-   and stop every background command, Monitor and watcher you started;
-8. **Own packages only.** A Go task runs only the Go packages its task changed, plus the packages
-   that import them when it changed an exported name (`go test <its packages>`, with
-   `GOFLAGS=-p=1 GOMEMLIMIT=2GiB`). It never runs `./...` or `make test`: a full run is cut by low
-   memory or the 10-minute tool limit. The controller runs the full suite (section 2, step 7);
-9. **Saves per item.** For a screen with several independent save buttons (switches, forms): each
-   save sends only its own item, and a save that answers after a newer one never overwrites another
-   item's value, or a newer value of its own item. A test saves two items close together, with the
-   first answer arriving last, and checks both values;
+   and why. The report's **Findings fixed** names each finding with the test that proves it; a **layout fix** adds
+   screenshots at the narrowest supported width, 1280 px and the finding's width (`references/review.md`, section 4);
+7. **Stand down.** Every dispatched agent (implementer, fixer, reviewer, reports) is told: when the controller tells
+   you to stand down, stop at once. Send no report, handback or message after it, and stop every background command,
+   Monitor and watcher you started;
+8. **Own packages only.** A Go task runs only the Go packages its task changed, plus the packages that import them
+   when it changed an exported name (`go test <its packages>`, with `GOFLAGS=-p=1 GOMEMLIMIT=2GiB`). It never runs
+   `./...` or `make test`: a full run is cut by low memory or the 10-minute tool limit. The controller runs the full
+   suite (section 2, step 7);
+9. **Saves per item.** For a screen with several independent save buttons (switches, forms): each save sends only its
+   own item, and a save that answers after a newer one never overwrites another item's value, or a newer value of its
+   own item. A test saves two items close together, with the first answer arriving last, and checks both values;
 10. **QA checks.** A task that changes the QA sample data (the spec's **QA seeds**, the project's sample-data files)
     or a screen runs the project's QA checks before it reports done: the command on the project `CLAUDE.md` line
-    `QA checks: <command>` (Pal Center: `cd desktop && npm run qa`), from the SSOT root, after `pal-harness mem`, in the
-    foreground with a Bash timeout of 600000 ms. A red check is fixed in the task like a failing test. With no such
+    `QA checks: <command>` (Pal Center: `cd desktop && npm run qa`), from the SSOT root, after `pal-harness mem --wait 9m`,
+    in the foreground with a Bash timeout of 600000 ms; a run cut short by low memory re-runs on its own
+    (`devops_cicd.md` step 4). A red check is fixed in the task like a failing test. With no such
     line, it runs `screens.spec.ts` when there is a copy (`references/review.md` section 1 item 6), or reports `QA checks: none named`.
 
 **Known findings.** Each one cost a fix round in more than one phase:
@@ -62,8 +63,9 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
    A report with no `Background work:` line, or one naming a task still running, goes back. Output
    from an agent's background work that arrives after its report is a stray: stop it with TaskStop,
    ignore it, and log `stray background work stopped: Task K <id>`.
-2. **A stale reply.** Accept a reply only when it quotes that message's first line (the latest fix
-   message); send an older one back once with the latest message, and never act on it.
+2. **A stale reply.** Accept a reply only when it quotes that message's first line (the latest fix message); send an
+   older one back once with the latest message, and never act on it. A fixer's report missing a finding from its
+   **Findings fixed** goes back.
 3. **The red run, by name.** List every new test by name from the task's diff (Go `func Test…`, Jest and Playwright
    `it(` / `test(`, Rust `#[test] fn …`) and find a RED line for each in the report.
    A name with no RED line goes back to the implementer before the task reviewer is dispatched; now that the code
@@ -83,8 +85,8 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
    for a `doc/later.md` line, `issue` for a real bug that becomes a backlog issue. Write `[fixed]` over the tag once it
    is fixed. Build task K+1's Carry-over list with `pal-harness minors <ledger> --task K --tag carry`. sdd's own
    `Task N: parked — … — Ruling: …` lines stay as they are.
-6. **A finished task.** A report from a task already marked done is ignored: not acted on and not
-   answered. A second one from the same agent gets TaskStop.
+6. **A finished task.** A report from a task already marked done is ignored: not acted on and not answered. A second
+   one from the same agent gets TaskStop.
 7. **The full Go suite** is the controller's: after `pal-harness mem`, in package groups with
    `GOFLAGS=-p=1`, each run as `timeout 580 <command>` in the foreground, Bash timeout 600000 ms
    (`testing.md`, Go-Specific; the groups of `devops_cicd.md` step 4). It runs before the whole-branch
@@ -123,11 +125,9 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
     code the contract (`openapi.yaml`, `doc/API.md`) documents for it, and name for each the line that
     returns it and a test that reaches it. A documented code that no path returns, or one with no
     test, is a major finding;
-11. **Render check.** For a UI task with a **Render check:** (`templates/plan.md`), open its
-    screenshot. A missing screenshot, or one where something overlaps, is clipped or is cut off, is a
-    finding. In an inline build, the session does this check;
-12. **Saves per item** (section 1, item 9): the test is there, and no save sends or overwrites
-    another item's value;
+11. **Render check.** For a UI task with a **Render check:** (`templates/plan.md`), open its screenshot. A missing
+    screenshot, or one where something overlaps, is clipped or is cut off, is a finding. Inline, the session does it;
+12. **Saves per item** (section 1, item 9): the test is there, and no save sends or overwrites another item's value;
 13. **The QA copy's folders:** for a task whose code writes to a user folder (Downloads, Documents,
     Desktop, Pictures, the home folder, or a folder picker that defaults there), ask where the QA copy
     writes and name the line that redirects it (an env var or the QA config the QA environment sets).
@@ -135,8 +135,8 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 
 ## 4. Stale editor warnings
 
-Language-server diagnostics after an edit can be stale: `workflow.md` **Editor warnings can be
-stale.** applies to every agent, and the brief says so.
+Language-server diagnostics after an edit can be stale: `workflow.md` **Editor warnings can be stale.** applies to every
+agent, and the brief says so.
 
 ## 5. Agent types missing
 

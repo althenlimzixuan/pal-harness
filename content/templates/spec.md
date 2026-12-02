@@ -15,6 +15,7 @@
 3. (What you will be able to do at the end.)
 4. (The biggest choice made for you, and why.)
 5. (Questions below that need your answer: how many.)
+6. Size: about N tasks. (Over about 11 tasks or a day of building: question 1 proposes a split.)
 
 ## Questions for the owner
 
@@ -59,6 +60,10 @@ arrives (by design: the app never says whether an account exists)".)
 
 (A step that checks what a started session receives first, such as its first message, is checked in
 QA on the session's seed file when the QA copy cannot open sessions; you still check it here.)
+
+(A step whose result the QA copy's fakes cannot produce, such as what a real Claude drafts for a
+Harness note, ends `QA: owner test only (<reason>)`: QA records it as `owner test only`, and you walk it
+here.)
 
 (A step about a visual asset, such as a splash screen, an app icon or a logo mark, states a size
 target the render check can measure: "the mark fills at least 40% of the screen's width, centred".

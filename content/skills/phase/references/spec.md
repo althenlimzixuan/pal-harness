@@ -6,8 +6,7 @@ The spec says what this phase builds and how the owner tests it. You draft it al
 
 Read-only, from the SSOT worktree:
 
-1. `doc/north-star.md`, the lead card, and each bundle feature's `why` and `use_case` in
-   `doc/features.yaml`.
+1. `doc/north-star.md`, the lead card, and each bundle feature's `why` and `use_case` in `doc/features.yaml`.
 2. Each bundle issue and the lead card's issue with every comment (`gh issue view <n> -R <owner/repo> --comments`),
    and their parent (the GitHub parent issue, or one the card or issue calls its plan or parent: "part of #N") the
    same way. An owner comment promising input not yet in the issue or the repo (boards, a baseline, images,
@@ -23,12 +22,10 @@ Write `specs/NNN-slug/spec.md` alone, in the sections `spec new` copied from `.p
 owner nothing while drafting. Write it in plain English for the owner (`workflow.md`, **Plain English.**): diagrams,
 test steps and reports included.
 
-- **Hardware the owner can't reach.** A test step that needs a device, an account or a place the owner cannot reach
-  before sign-off is marked `unverified: <reason>` in the step. It still ships, and the sign-off PR lists it under its
-  test scripts, so it is never signed off as tested.
-- **Store identity.** Before a spec fixes an app package or bundle id, read the package of the existing Play or App
-  Store app (its store listing or the release runbook) and record it in Calls I made. A new id for an app already in a
-  store is a numbered question.
+- **Hardware the owner can't reach.** A test step that needs a device, an account or a place the owner cannot reach before
+  sign-off is marked `unverified: <reason>`. It still ships; the sign-off PR lists it, so it is never signed off as tested.
+- **Store identity.** Before a spec fixes an app package or bundle id, read the existing Play or App Store app's package
+  (its listing or the release runbook) into Calls I made. A new id for an app already in a store is a numbered question.
 
 1. **Summary:** the numbered points the template lists.
 2. **Questions for the owner:** only questions that change what gets built. Numbered, at the top, each with its
@@ -42,7 +39,8 @@ test steps and reports included.
    the local stack (its fake or stubbed services, such as a fake file store, and which accounts exist there) and the
    real phone (airplane mode or Wi-Fi off drops wireless adb, so an offline step says how to stay connected: by USB,
    or on a build that needs no Metro). A step that cannot run there is rewritten, or moved to the automated tests
-   with a line in Calls I made. A bundle fix the owner can see gets a step in the test script of the feature it
+   with a line in Calls I made. A step whose result the QA copy's fakes cannot produce (a real Claude draft by its
+   kind, a real store or service) ends `QA: owner test only (<reason>)`, so QA records it and the owner walks it. A bundle fix the owner can see gets a step in the test script of the feature it
    touches; a fix for a `deferred` feature is tested by that feature's failed step. Approving the spec approves how
    the owner will test. A web step names its address (`/work/etp/`); on a page that exists, check its address and
    expected words on the current `dev` build (`pal-harness measure --text`) before the stop, and log `step check: N of N addresses and words match`; a page the phase builds is built at that address (the plan's task names it). **Destructive or optional steps** (removing the phone's screen lock, deleting an account, a
@@ -85,8 +83,10 @@ test steps and reports included.
 ## 3. Size
 
 1. About 10 minutes: about 1,500 words plus diagrams. Move detail into the collapsed appendix.
-2. Still too long, or more than about one working day of building → split the phase. Keep the part that fits, and make
-   the split question 1: what stays, what becomes a new feature (recommended answer: split). On the owner's yes, add
+2. **Count the tasks** before the Codex review: per feature, about one per screen, endpoint, store or job it changes,
+   plus the fixed ones (the QA copy, reports, a version bump, the session-0 run); the summary says `Size: about N tasks`.
+   Still too long, over about 11 tasks, or more than about one working day of building → split the phase now, before
+   any plan is written. Keep the part that fits, and make the split question 1: what stays, what becomes a new feature (recommended answer: split). On the owner's yes, add
    the new feature to `doc/features.yaml` as `todo` with its why and use case; `/pm` puts it on the board.
 
 ## 4. Codex reviews the spec
