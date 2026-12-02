@@ -26,7 +26,9 @@ in the task's worktree and name it here. It ends with the line `End of report.`,
 - Known findings: checked (`references/subagents.md` section 1).
 - Carry-over: fixed in `<hash>` `Fix Task K review minors`, or `none`.
 - QA checks: `<command>`, exit <N>, or `QA checks: none named`.
-- Background work: nothing I started is still running.
+- `Background work: none moved to the background`, or one line per task the tool moved there or I
+  started: `Background work: <task id> <command>: finished exit N | stopped (TaskStop)`. Nothing is
+  still running (`references/subagents.md` section 1 item 4).
 
 **Changes**
 

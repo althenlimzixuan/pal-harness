@@ -90,8 +90,9 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   `[…]` range whose two ends are literal non-ASCII characters:
   `<file>:<line>: non-ASCII range: build it from code points`, exit 1, so the CI gate turns red.
 - **Free memory before heavy runs:** before the test reports, a full test run (the full check before
-  the PR, a fix round's check), `make lint`, `make mock`, a release or native build (Tauri, local Gradle or EAS, Docker) or an
-  app install on a phone (`pal-harness` is run as `.pal-harness/practices/ssot_standard.md` says).
+  the PR, a fix round's check), `make lint`, `make mock`, a release or native build (Tauri, local Gradle or EAS, Docker), an
+  app install on a phone, or a QA run (`harness.qa_command`, the `QA checks:` command such as `npm run qa`)
+  (`pal-harness` is run as `.pal-harness/practices/ssot_standard.md` says).
   Every heavy command (mock, lint, test, build) runs in the foreground with a Bash timeout of
   600000 ms, never `run_in_background` (a long native build or `npm ci` runs as a job: **Long builds.**
   below; it needs `pal-harness mem --min 4GiB`):
@@ -105,7 +106,11 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      lint is run again; `make test` is re-run one package group at a time with `GOFLAGS=-p=1`,
      retrying only the group that was cut; a stopped `make mock` falls back to
      one mock per changed interface (`--name <Interface>` with `--all=false` and `--dir <its package folder>`),
-     as `go_api.md` (**Mocks.**) says.
+     as `go_api.md` (**Mocks.**) says. A QA run cut short (killed, no exit code of its own, or a
+     crashed browser or worker) runs `pal-harness mem --wait 9m`, then re-runs once, at once and
+     without asking, only the unfinished steps with one worker (Playwright `--last-failed --workers=1`;
+     with another runner, the steps with no screenshot yet). The log says
+     `low memory: QA re-run N steps`. A second cut is a failed run.
   5. **Jest exit `0xC0000142` on Windows** (exit code 3221225794 or -1073741502: a process that
      could not start) counts as a run cut short by low memory: run `pal-harness mem --wait 9m`, then
      re-run only the failed suites (`npx jest <their paths> --maxWorkers=2`). Log
@@ -143,6 +148,11 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   2. the re-run fails with an outage sign again: tell the owner in one line, then run the CI locally
      as steps 1 to 3 above say (note `ci blocked: <sign> outage; local CI green`). A green local run
      counts as the PR's CI for the merge gates.
+
+  **Lint timeout.** A golangci-lint job red only on `Timeout exceeded` (it reported no issue) is not
+  a code failure and not a fix round: `gh run rerun <run-id> -R <owner/repo> --failed` once, watched
+  as above, logged `lint timeout: re-ran`. A second timeout is a finding: raise the CI value of
+  `LINT_TIMEOUT` (`go_api.md` **golangci-lint**) in the same PR.
 
   This holds for every CI watch: build, fix now, quick fix, sign-off and ship. A failure with no
   outage sign is read and fixed as usual.

@@ -10,7 +10,16 @@
 - Tests are documentation. A test that requires comments to understand is a bad test.
 - **Startup waits**: a test that waits for a server's health or startup reads its limit from one
   CI-scaled constant per repo (longer when `CI` is set or on the self-hosted runner), never a
-  literal such as 15 seconds.
+  literal such as 15 seconds. golangci-lint's `--timeout` scales the same way (`LINT_TIMEOUT`,
+  `go_api.md` **golangci-lint**).
+- **Link tests.** A **link fix** (a fix for a major or critical finding where a path can leave its
+  root, or a link or junction is followed out of it: `review.md` section 4) adds tests that make real
+  links in a temp folder (`os.Symlink`; a junction with `mklink /J` or the Windows API), never mocks,
+  one per case: the root itself a junction (still accepted); a junction inside pointing out; a
+  symlink inside pointing out; a target that is itself a link; a plain path (still passing).
+  Junction cases always run on Windows. A symlink case may skip locally when the OS refuses the link
+  (Windows without Developer Mode), the skip naming its reason; in CI a skipped symlink case fails
+  the run.
 
 ## Test Fixture Format
 
