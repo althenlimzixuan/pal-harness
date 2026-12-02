@@ -84,3 +84,32 @@ func TestFindingString(t *testing.T) {
 		t.Errorf("String = %q", got)
 	}
 }
+
+// pal-harness 1.13.0: a literal non-ASCII range in a script is found (design J). The emoji are
+// built from code points here too, for the reason the rule gives.
+func TestRanges(t *testing.T) {
+	lit := "[" + string(rune(0x1F600)) + "-" + string(rune(0x1F64F)) + "]"
+	dir := repo(t, map[string][]byte{
+		"lint/ban.js":   []byte("const ok = 1\nconst bad = /" + lit + "/\n"),
+		"tools/x.py":    []byte("import re\nR = re.compile(r'" + lit + "')\n"),
+		"doc/notes.md":  []byte("a range " + lit + " in prose\n"),
+		"lint/ascii.ts": []byte("const r = /[a-z" + string(rune(0x00E9)) + "]/\n"),
+		"lint/half.ts":  []byte("const r = /[a-" + string(rune(0x00E9)) + "]/\n"),
+		"lint/good.mjs": []byte("const r = new RegExp(`[${String.fromCodePoint(0x1F600)}-${String.fromCodePoint(0x1F64F)}]`, 'u')\n"),
+	}, nil)
+	got, err := Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, f := range got {
+		lines = append(lines, f.String())
+	}
+	want := []string{
+		"lint/ban.js:2: non-ASCII range: build it from code points",
+		"tools/x.py:2: non-ASCII range: build it from code points",
+	}
+	if !reflect.DeepEqual(lines, want) {
+		t.Errorf("got %q, want %q", lines, want)
+	}
+}

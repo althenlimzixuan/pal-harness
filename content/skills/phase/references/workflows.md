@@ -1,0 +1,70 @@
+# Ultracode: tasks and reviews as workflows
+
+The owner made multi-agent orchestration (ultracode) the default (ai-workshop#106, LFPV phase 021):
+once a phase's plan is approved, each task that can runs as a workflow (the Workflow tool), and so
+does the whole-branch review. This file is the session's standing instruction to call the Workflow
+tool; the owner does not opt in again per session. Under `no-ultracode` (SKILL.md, **Flow
+overrides**) nothing here runs and the build is as `build.md` and `subagents.md` say.
+
+## 1. When
+
+1. After `gates.plan_approved` is set (the spec approved, `pal-review-plan` passed: `plan.md`
+   section 4), before the first task. Every phase, inline or subagent approach; `approach:` in
+   `phase-state.yaml` stays `inline` or `subagent`.
+2. Phases only, never a quick fix: a quick fix stays one session (`.pal-harness/skills/quick-fix/SKILL.md`).
+3. Load the `workflow-authoring` skill before the first script of the session.
+
+## 2. The check per task
+
+A task runs as a workflow unless it:
+
+1. drives the phones, the emulator or another device (`pal-harness adb`, a device check, a render
+   check on the emulator);
+2. waits for the owner (a question, a handover, a pairing code, an owner-run command);
+3. needs a running local stack or Docker service that another task in the same round also uses;
+4. edits a file another workflow task edits in the same round.
+
+Tasks that depend on each other run in order, in separate rounds; independent ones may share a
+round. A task that fails the check is built in the session, as `build.md` section 3 says.
+
+**One line.** Before the build, say the split in the session message and the phase log, with each
+in-session task's reason:
+`Workflow: Tasks 1–5, 7 · in session: 6 (drives the phones), 8 (waits for you)`.
+The plan's **Approach** line names the same split. A task moved later (a fix round needs the phones)
+gets a log line with its reason.
+
+## 3. A task's workflow
+
+1. **Build.** One implementer agent per task, with the brief of `subagents.md` section 1 (its task
+   text, worktree, the practices, Known findings, Carry-over) and the report of
+   `.pal-harness/templates/implementer-report.md`.
+2. **Gates, as before.** The script returns the report; the controller (the session) checks Gate 1
+   with `git log --name-only <base>..HEAD` (the failing test is its own commit, before the code) and
+   copies Gate 3 into sdd's ledger as `Task K: tests <command>, foreground, exit N`. A report with no
+   Gate 3, or a test commit after the code, goes back as a fix round.
+3. **Review from several angles,** in parallel: the task reviewer's checks (`subagents.md`
+   section 3), plus security when the task touches auth, keys or secrets, plus UI when it changes a
+   screen. Each finding is checked against the code by a separate agent before it counts; one it
+   cannot confirm is dropped with a line in the ledger.
+4. **Fix loop.** Confirmed findings go to a fixer (the brief's item 6 applies), then the same review
+   again: at most 3 rounds. Findings left after round 3 are a "needs you" (SKILL.md, **Owner stops**).
+5. **Size.** Each workflow keeps under the session's workflow size guideline (the default is under
+   10 agents); a larger plan runs in more rounds, never in one oversized script.
+6. The session still merges each task's branch state, runs the full suite between rounds
+   (`subagents.md` section 2), and updates `tasks.done` in `phase-state.yaml`.
+
+## 4. The whole-branch review
+
+1. The Claude reviewers of `review.md` section 2 (the table) run as one workflow: one agent per
+   reviewer, each told to follow `.pal-harness/agents/<file>.md` and to write its report where that
+   section says. Each finding is checked against the code by a separate agent before it counts.
+2. Codex still runs through `pal-review` (`review.md` section 2 item 1), alongside the workflow, with
+   its exit codes as they are.
+3. Fix rounds follow `review.md` section 4 (at most 3, then "needs you"); a round's fixes may run as
+   a workflow when they touch separate files.
+4. The sign-off PR's review table lists each reviewer as before; the log notes `review: workflow`.
+
+## 5. When a workflow cannot run
+
+The Workflow tool missing, refused, or failing to start twice: log `ultracode: unavailable
+(<reason>)` once, build as `build.md` says, and say so in the sign-off PR's Calls I made.

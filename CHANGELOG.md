@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.13.0 — 2026-12-02
+
+Ten harness notes (ai-workshop#106 to #115), all raised in Lim Family Password Vault. The design is `doc/specs/2026-12-02-harness-1.13.0-design.md`. No phase-state field changes, so the installed Pal Center reads 1.13.0 phase state as it reads 1.12.1. The `upgrade` command and automatic re-pin move to 1.14.0.
+
+- **Ultracode by default** (#106). New `skills/phase/references/workflows.md`:
+  - When it runs: once the plan is approved, in every phase (never a quick fix).
+  - Which tasks: each task runs as a workflow (build, review from several angles with each finding checked, a fix loop of up to 3 rounds) unless it drives the phones or emulator, waits for the owner, shares a running stack with another task, or edits the same files.
+  - The split is said in one line: `Workflow: Tasks 1–5, 7 · in session: 6 (drives the phones), 8 (waits for you)`.
+  - The whole-branch review's Claude reviewers run as one workflow; Codex stays on `pal-review`.
+  - The implementer report, the Gate 1 commit-order check and the ledger's Gate 3 line still apply.
+  - The new flow override `no-ultracode` turns it off (`SKILL.md`, `ssot_standard.md`, `manifest`).
+- **The report command carries its Windows settings** (#107). The script sets `TESTCONTAINERS_RYUK_DISABLED=true`, `GOTOOLCHAIN=local` and the `go.mod` toolchain first on PATH. A script that lacks them runs once with them in front, logged, and the next plan moves them in (`testing.md`, `review.md` section 1).
+- **A parked phase keeps its test setup** (#108). Under `uat-queue`:
+  - the stack, Metro and the test build stay up while 2 GB are free;
+  - the park's log entry and the queue message give `Rebuild: <one command>`;
+  - the combined test reuses a healthy stack, or runs that command against the newest `origin/staging` (`staging-test.md`).
+- **Emulator screenshots before the reviewers** (#109). A React Native phase that changed a screen captures each one with `adb exec-out screencap -p`, light and dark, into `screens/`, so Codex `uiux` and `pal-review-ui` run. A skip needs the owner's OK (`review.md` section 1 item 6, `react_native.md`).
+- **Size targets for visual assets** (#110), with the new **`pal-harness bounds [--bg <#rrggbb>] [--tolerance 8] <file.png>`**. A splash, icon or mark step states a size target. The render check measures the box of non-background pixels against it (`templates/spec.md`, `templates/plan.md`).
+- **The owner's prototype is the build target** (#111):
+  - the spec's **Prototype:** line names it;
+  - the plan has a compare task after each covered screen;
+  - `pal-review-plan` check 22 and harness-list item 12 make a missing one major;
+  - `pal-review-ui` compares with it.
+- **A fix now puts the staging test back to waiting** (#112). The log keeps the original `since` and `link`, and the wrap-up restores `waiting_on_owner`. **`pal-harness check`** flags all of these together:
+  - stage `staging-test`;
+  - no `staging_test_done`;
+  - no `waiting_on_owner`;
+  - a bundle feature `not-tested` or `retest`;
+  - none `fixing`.
+- **A test answered in the session counts** (#113). The reply is recorded per step, with a note only on a failed step. The park is cleared and logged as `UAT answered in session: N pass, M fail`. A Pal Center issue asks its Test page to show the note box only on a failed step.
+- **Compare before any branch delete** (#114). The compare is `git log origin/dev..<branch>`, `git diff --stat` and `git cherry origin/dev <branch>`. The delete uses `git branch -d`, never `-D`, and only when nothing is missing from `dev` (`workflow.md`, `ship.md` section 7, the pm skill).
+- **Non-ASCII ranges from code points** (#115). The Write and Edit tools turn escape sequences into literal characters, so scripts build such ranges with `String.fromCodePoint(0x1F300)`, `chr(…)` or `rune(…)` (`devops_cicd.md`). **`pal-harness utf8`** (and so the CI gate) reports a script whose `[…]` range has two literal non-ASCII ends. After a re-pin, a repo holding one turns its gate red until fixed.
+
 ## 1.12.1 — 2026-11-25
 
 Eight harness notes (ai-workshop#98 to #105), all raised in Pal Center. The design is `doc/specs/2026-11-25-harness-1.12.1-design.md`. Rule text and one new template: no new command and no state field, so the installed Pal Center reads 1.12.1 phase state as it reads 1.12.0. The `upgrade` command and automatic re-pin stay in 1.13.0.

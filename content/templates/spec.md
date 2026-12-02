@@ -60,6 +60,10 @@ arrives (by design: the app never says whether an account exists)".)
 (A step that checks what a started session receives first, such as its first message, is checked in
 QA on the session's seed file when the QA copy cannot open sessions; you still check it here.)
 
+(A step about a visual asset, such as a splash screen, an app icon or a logo mark, states a size
+target the render check can measure: "the mark fills at least 40% of the screen's width, centred".
+"Looks right" is not a target.)
+
 (A destructive or optional step, such as removing the phone's screen lock, goes in their own feature
 block with its own script, so you can skip it on purpose.)
 
@@ -70,6 +74,10 @@ what behaves differently and where to see it, one line each, with nothing to run
 
 (Screens or steps in plain words, one short line each. Delete this section when nothing on screen
 changes.)
+
+**Prototype:** (only when the owner gave a visual prototype: its path or URL, the screens it covers,
+and "build target: match the look". The plan then compares each covered screen with it before
+sign-off. Delete this line otherwise.)
 
 **QA seeds:** (the records each changed screen needs to look filled in the QA environment, such as
 "3 audit lines, a paused project, a held decision"; or "none")

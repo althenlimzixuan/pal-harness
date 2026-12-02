@@ -11,11 +11,12 @@ entries, run the full check and push; not a fix round. Exit 2: log the reason an
 Make them once, on the final commit after the last review fix (section 4 step 4), not per reviewer;
 `pal-review-tests` then checks them (`testing.md` has the files, the thresholds and the tools).
 
-1. Until CI has report jobs, run `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy
-   runs**), then the one report command (`make reports`, or `npm run reports` in a Node-only repo)
-   once, locally, on each branch's head, into `_test_reports/<component>/<YYYY-MM-DD-HH>-<NNN-slug>/`
-   on `docs/NNN-slug`, with a numbered `summary.md` (`.pal-harness/templates/test-summary.md`). Read
-   each claim against its source (`testing.md`, **Every claim cites its source**) before reviewers.
+1. Until CI has report jobs, run `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**), then the one
+   report command (`make reports`, or `npm run reports` in a Node-only repo) once, locally, on each branch's head (the
+   script sets `TESTCONTAINERS_RYUK_DISABLED` and the toolchain itself; one that lacks them: `testing.md`, **Test
+   reports**), into `_test_reports/<component>/<YYYY-MM-DD-HH>-<NNN-slug>/` on `docs/NNN-slug`, with a numbered
+   `summary.md` (`.pal-harness/templates/test-summary.md`). Read each claim against its source (`testing.md`, **Every
+   claim cites its source**) before reviewers.
 2. Every phase: `unit_test.html`, `test_coverage.html`, `profiling.html`, `summary.md`. Regression:
    here with the others until the project has staging; once it has staging, regression (and the
    load test when `load_test: true`) runs on staging after the sign-off PR merges
@@ -36,7 +37,9 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
    (section 2), and again on the final commit when a fix changed a screen:
    `SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e folder>/screens.spec.ts`.
    Commit the PNGs on `docs/NNN-slug`. A failed run is fixed like a failing test. No copy, and no task
-   adding one: a recorded skip in the log and in the sign-off PR.
+   adding one: a recorded skip in the log and in the sign-off PR. A React Native phase that changed a
+   screen takes them on the emulator instead (`adb -s <serial> exec-out screencap -p`, `react_native.md`,
+   **Device testing**): a missing emulator is set up, not skipped; a skip needs the owner's OK.
 
 ## 2. The reviewers
 
@@ -60,11 +63,11 @@ Run them in parallel.
 
    With Pal Center older than 0.4.0 (the `Pal Center version:` line) it cannot run from the set: add
    `<kind>: not available (worktree set)` to `codex.skipped`. Never run it from the owner's checkout.
-2. **Claude's reviewers**, each a subagent by its agent name (a type that can't be dispatched:
-   `subagents.md` section 5), given the spec, the plan, the branch list with base `origin/dev`,
-   and, once the reports exist (section 4 step 4), the report folder
-   (under `ci-test-summary`, the CI summary file, saying it replaces `_test_reports/`). Before
-   that, tell `pal-review-tests` "reports not made yet: skip the report checks (3–7)":
+2. **Claude's reviewers**, as one workflow (`references/workflows.md` section 4; under `no-ultracode` each a subagent
+   by its agent name, a type that can't be dispatched: `subagents.md` section 5), given the spec, the plan, the branch
+   list with base `origin/dev`, and, once the reports exist (section 4 step 4), the report folder (under
+   `ci-test-summary`, the CI summary file, saying it replaces `_test_reports/`). Before that, tell `pal-review-tests`
+   "reports not made yet: skip the report checks (3–7)":
 
    | Agent | When |
    |---|---|
@@ -91,40 +94,37 @@ The severity table in `workflow.md` applies to every finding, Codex's and Claude
   `reviews/owner-YYYY-MM-DD-HHmm.md` by `.pal-harness/templates/owner-stop.md`), critical first,
   each with its reason, impact, options with what else each stops or hides, and a recommended one.
 
-Each Codex major or critical carries `precondition:` and `likelihood:`; a sub-second race in a
-command-only tool is never critical (`workflow.md`, severity). A downgrade from major or critical is
-written in the report with the reason, and the owner still sees it. A Codex finding that only re-raises a settled
-decision (the code doesn't break it, and it brings no new fact) is none: `Codex <id>: settled by
-decision N` in Calls I made, never an owner stop; one with a new fact keeps its level and cites it.
+Each Codex major or critical carries `precondition:` and `likelihood:`; a sub-second race in a command-only tool is
+never critical (`workflow.md`, severity). A downgrade from major or critical is written in the report with the reason,
+and the owner still sees it. A Codex finding that only re-raises a settled decision (the code doesn't break it, and it
+brings no new fact) is none: `Codex <id>: settled by decision N` in Calls I made, never an owner stop; one with a new
+fact keeps its level and cites it.
 
 ## 4. Fix rounds
 
 1. A round fixes every open finding, then re-runs only the reviewers that raised them.
-   - The round is done only when the repo's full lint, typecheck and test commands (`workflow.md`,
-     **Check before every push**) pass in every repo it changed, each read from its own exit code.
-     A single-file or single-package run does not count. Local Go runs set
-     `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). Stale language-server diagnostics are ignored
-     when those commands pass (`references/subagents.md`, section 4).
+   - The round is done only when the repo's full lint, typecheck and test commands (`workflow.md`, **Check before
+     every push**) pass in every repo it changed, each read from its own exit code. A single-file or single-package
+     run does not count. Local Go runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). Stale language-server
+     diagnostics are ignored when those commands pass (`references/subagents.md`, section 4).
    - A fix for a bug finding starts with a test that reproduces the bug, run red; a fixer's report
      without that red run goes back to the fixer, and that counts as a fix round (build.md, section 3).
    - A contrast fix is measured again with `pal-harness contrast '<foreground>' '<background>'` (or the
      rendered colours), and the new ratio goes in the fix's log entry. An estimate is not evidence.
-   - A fix changes behaviour the owner sees or reaches only as far as its finding says (`subagents.md`
-     section 1 item 6). A fixer's **New question** joins a coming findings stop, or else becomes a
-     backlog issue with a recommended answer and `Why: a fix needs an owner-facing change`, listed in
-     the sign-off PR's review table; the finding is partly fixed, with that link. The re-check treats
-     owner-facing change beyond the finding as a new finding. A fix that changes what the owner sees
-     re-reads the affected features' test scripts (spec, `doc/features.yaml`) and updates a step that
-     no longer holds in both; the sign-off PR lists it in Calls I made.
+   - A fix changes behaviour the owner sees or reaches only as far as its finding says (`subagents.md` section 1 item
+     6). A fixer's **New question** joins a coming findings stop, or else becomes a backlog issue with a recommended
+     answer and `Why: a fix needs an owner-facing change`, listed in the sign-off PR's review table; the finding is
+     partly fixed, with that link. The re-check treats owner-facing change beyond the finding as a new finding. A fix
+     that changes what the owner sees re-reads the affected features' test scripts (spec, `doc/features.yaml`) and
+     updates a step that no longer holds in both; the sign-off PR lists it in Calls I made.
    - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed:
      the fix fails part-way, then the owner tries again (a failed Stop then Start, a failed restore
      then a second restore).
 2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds.
 3. Still unfixed after the limit → "needs you" with what was tried (`kind: findings`).
-4. After the last code change, make the reports (section 1; under `ci-test-summary`, take the CI
-   summary), so every report comes from the final commit (single-repo: the last commit that changes
-   code; SKILL.md, **Single-repo projects**). Then run `pal-review-tests` on them.
-   A missing, empty or stale report is a finding.
+4. After the last code change, make the reports (section 1; under `ci-test-summary`, take the CI summary), so every
+   report comes from the final commit (single-repo: the last commit that changes code; SKILL.md, **Single-repo
+   projects**). Then run `pal-review-tests` on them. A missing, empty or stale report is a finding.
 
 ## 5. Leftover findings
 
@@ -139,11 +139,11 @@ Each finding not fixed goes to one place, recorded for the sign-off PR's review 
 
 1. Each `feature/NNN-slug` PR body carries the Codex report summary: the verdict, every major and
    critical finding with the owner's decision, the minor ones with what Claude did (`workflow.md`).
-2. Each PR into `dev` merges on its own once CI is green and the reviews pass:
-   watch CI in the foreground (`devops_cicd.md`, **Waiting on CI and merging**), then `gh pr merge <n> -R <owner/repo> --merge` (a merge commit, never squash). Do not pass
-   `--delete-branch` from inside a worktree; branches go when the set is removed. A PR whose CI was
-   blocked by the spending limit merges on its green local run instead (`devops_cicd.md`, **CI runs
-   and minutes**); its body links `reviews/local-ci-*.md`.
+2. Each PR into `dev` merges on its own once CI is green and the reviews pass: watch CI in the foreground
+   (`devops_cicd.md`, **Waiting on CI and merging**), then `gh pr merge <n> -R <owner/repo> --merge` (a merge commit,
+   never squash). Do not pass `--delete-branch` from inside a worktree; branches go when the set is removed. A PR
+   whose CI was blocked by the spending limit merges on its green local run instead (`devops_cicd.md`, **CI runs and
+   minutes**); its body links `reviews/local-ci-*.md`.
 3. Single-repo: the code PR `docs/NNN-slug` → `dev` merges here the same way, with the reviews and
    the reports on it. Keep the branch.
 4. `stage: signoff`. Commit and push `docs/NNN-slug`.

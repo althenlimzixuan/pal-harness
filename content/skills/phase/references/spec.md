@@ -44,20 +44,21 @@ for the owner (`workflow.md`, **Plain English.**): diagrams, test steps and repo
    tested by that feature's failed step. Approving the spec approves how the owner will test.
    **Destructive or optional steps** (removing the phone's screen lock, deleting an account, a reset)
    go in their own feature with their own test script, so skipping them is an explicit partial run.
-   A test that needs two roles names the two-role seed (`references/staging-test.md`, section 1).
-   Under `no-owner-test` (SKILL.md, **Flow overrides**) the test section is a
-   **What to expect now** list instead: what behaves differently and where to see it, one line
-   each, with nothing to run.
-5. **UX outline:** screens or steps in plain words; delete it when nothing on screen changes. It ends
-   with **QA seeds:** the records each changed screen needs to look filled in QA, or `none`. **Data sources:** when the spec says, or relies on, a screen's data already being served, list
-   each figure, list or badge with the endpoint and field that serves it and where you checked it
-   (the `doc/openapi.yaml` line, or the handler's file and line) in the template's **Data sources**
-   table, before the Codex review. A figure nothing serves becomes a row in **Contract** (the phase
-   adds it) or a numbered question. Delete the table when the phase builds every figure it shows.
-6. **Contract:** only when the phase changes the API; the contract comes before any code. An
-   endpoint table (method and path, what it does, errors) plus one sequence diagram per call in
-   `specs/NNN-slug/diagrams/<name>.mmd`, linked from the table. REST under `/api/v1/`, RFC 7807 errors. A breaking change is a numbered question
-   at the top, with its impact. Delete the section otherwise.
+   A test that needs two roles names the two-role seed (`references/staging-test.md`, section 1). Under
+   `no-owner-test` (SKILL.md, **Flow overrides**) the test section is a **What to expect now** list instead: what
+   behaves differently and where to see it, one line each, with nothing to run.
+5. **UX outline:** screens or steps in plain words; delete it when nothing on screen changes. It ends with **QA
+   seeds:** the records each changed screen needs to look filled in QA, or `none`. When the owner gave a visual
+   prototype, a **Prototype:** line names it as the build target (path, screens covered, "build target: match the
+   look"); a splash, icon or mark step states a size target. **Data sources:** when the spec says, or relies on, a
+   screen's data already being served, list each figure, list or badge with the endpoint and field that serves it and
+   where you checked it (the `doc/openapi.yaml` line, or the handler's file and line) in the template's **Data
+   sources** table, before the Codex review. A figure nothing serves becomes a row in **Contract** (the phase adds it)
+   or a numbered question. Delete the table when the phase builds every figure it shows.
+6. **Contract:** only when the phase changes the API; the contract comes before any code. An endpoint table (method
+   and path, what it does, errors) plus one sequence diagram per call in `specs/NNN-slug/diagrams/<name>.mmd`, linked
+   from the table. REST under `/api/v1/`, RFC 7807 errors. A breaking change is a numbered question at the top, with
+   its impact. Delete the section otherwise.
 7. **Infrastructure:** every spec embeds `doc/infra.mmd`, the project's one diagram of its runtime
    parts (apps, services, databases, queues, outside services, CI and hosting) and how they
    connect. List the parts this phase adds or changes under it, or write "no change". No
@@ -93,12 +94,11 @@ for the owner (`workflow.md`, **Plain English.**): diagrams, test steps and repo
 Run it before the owner sees the spec. `pal-review` is the absolute path from the session-start line
 `Codex review CLI: "<path>\pal-review.exe"`; run each command with a Bash timeout of 600000 ms.
 
-1. **Not available:** no CLI path in the session-start context, or Pal Center older than 0.4.0 (the
-   `Pal Center version:` line): it has no `doc` kind and cannot resolve a worktree set to its
-   project. Add `doc: not available` (or `doc: not available (worktree set)`) to
-   `codex.skipped`, write "Codex spec review: not available" in the log and in the spec's Calls I
-   made, and go on. Never run `pal-review` from the owner's checkout for a phase: it would review
-   the owner's code, not the phase's.
+1. **Not available:** no CLI path in the session-start context, or Pal Center older than 0.4.0 (the `Pal Center
+   version:` line): it has no `doc` kind and cannot resolve a worktree set to its project. Add `doc: not available`
+   (or `doc: not available (worktree set)`) to `codex.skipped`, write "Codex spec review: not available" in the log
+   and in the spec's Calls I made, and go on. Never run `pal-review` from the owner's checkout for a phase: it would
+   review the owner's code, not the phase's.
 2. Otherwise, from the set's root: `pal-review run --kind doc --spec specs/NNN-slug`. Exit codes:
    - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-doc-YYYY-MM-DD-HHmm.md`;
      add 1 to `codex.spec`.
@@ -116,10 +116,10 @@ Codex never reviews the plan.
 ## 5. Send it
 
 1. `pal-harness render <set>/specs/NNN-slug/spec.md`, then publish `spec.html` (SKILL.md, **Owner stops**).
-2. `stage: spec-review`; bundle features `spec-review`; `waiting_on_owner` with `kind: spec-review`,
-   the page link and the number of questions. Commit and push.
-3. PushNotification: "needs you: spec NNN — <title>, N questions, about 10 minutes". Add "include
-   load test" to the reply for a load test on staging. Wait.
+2. `stage: spec-review`; bundle features `spec-review`; `waiting_on_owner` with `kind: spec-review`, the page link and
+   the number of questions. Commit and push.
+3. PushNotification: "needs you: spec NNN — <title>, N questions, about 10 minutes". Add "include load test" to the
+   reply for a load test on staging. Wait.
 
 ## 6. The owner's reply
 

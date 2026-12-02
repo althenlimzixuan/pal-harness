@@ -16,6 +16,14 @@ func TestUTF8Command(t *testing.T) {
 	if code != 1 || !strings.Contains(out, "a.md:2: not UTF-8") {
 		t.Fatalf("bad: %d %q", code, out)
 	}
+	// pal-harness 1.13.0: a literal emoji range in a script (design J), built from code points here.
+	lit := "/[" + string(rune(0x1F600)) + "-" + string(rune(0x1F64F)) + "]/\n"
+	rng := committedRepo(t, map[string]string{"ban.ts": "const r = " + lit})
+	code, out, _ = do(t, "utf8", rng)
+	if code != 1 || !strings.Contains(out, "ban.ts:1: non-ASCII range: build it from code points") ||
+		!strings.Contains(out, "1 script(s) hold a literal non-ASCII range") || strings.Contains(out, "not UTF-8:") {
+		t.Fatalf("range: %d %q", code, out)
+	}
 }
 
 func TestUTF8CommandErrors(t *testing.T) {

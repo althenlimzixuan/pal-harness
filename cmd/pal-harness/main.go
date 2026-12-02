@@ -42,6 +42,7 @@ const usage = `usage:
   pal-harness render <file.md>
   pal-harness log <phase folder> <headline> [body file]
   pal-harness contrast <foreground> <background>
+  pal-harness bounds [--bg <#rrggbb>] [--tolerance 8] <file.png>
   pal-harness mem [--min 2GiB] [--wait 0] [--every 30s]
   pal-harness cpu [--max 25%] [--for 10s] [--wait 0] [--every 30s]
   pal-harness minors [--tag <tag>] [--task <N>] <ledger>
@@ -116,6 +117,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return usageErr(stderr, "contrast takes a foreground and a background colour")
 		}
 		return runContrast(rest[0], rest[1], stdout, stderr)
+	case "bounds":
+		return runBounds(rest, stdout, stderr)
 	case "adb":
 		if len(rest) > 1 {
 			return usageErr(stderr, "adb takes at most one directory")
@@ -386,6 +389,11 @@ func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]st
 	if err := check("doc/features.yaml", "features", features); err != nil {
 		return nil, nil, err
 	}
+	// The features' statuses, for the staging-test wait check; a missing or broken file was reported above.
+	var feats []state.Feature
+	if b, err := os.ReadFile(filepath.Join(dir, "doc", "features.yaml")); err == nil {
+		feats, _ = state.ParseFeatures(b)
+	}
 	matches, err := filepath.Glob(filepath.Join(dir, "specs", "*", "phase-state.yaml"))
 	if err != nil {
 		return nil, nil, err
@@ -398,7 +406,13 @@ func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]st
 		if isLegacySpec(filepath.Base(filepath.Dir(m)), legacyBefore) {
 			continue
 		}
-		if err := check(filepath.ToSlash(rel), "phase-state", func(b []byte) []string { _, f := state.ParsePhaseState(b); return f }); err != nil {
+		if err := check(filepath.ToSlash(rel), "phase-state", func(b []byte) []string {
+			ps, f := state.ParsePhaseState(b)
+			if w := state.StagingTestWait(ps, feats); w != "" {
+				f = append(f, w)
+			}
+			return f
+		}); err != nil {
 			return nil, nil, err
 		}
 	}

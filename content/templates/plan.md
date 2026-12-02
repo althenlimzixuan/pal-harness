@@ -88,7 +88,13 @@ One block per task.
 - **Render check:** (UI tasks whose spec gives pixel values, such as a grid size, a row height or a
   width: the values; the sample data that fills them (the longest real label, the most rows); and
   the screenshot `specs/NNN-slug/screens/task-K-<name>.png`, taken once with that data and looked at
-  before the task is done: nothing overlaps, is clipped or is cut off)
+  before the task is done: nothing overlaps, is clipped or is cut off. A visual asset with a size
+  target in the spec is measured with `pal-harness bounds <png> --bg <hex>`, and the log line gives
+  the result against the target: `mark width 46% (target ≥ 40%)`)
+- **Compare task:** (when the spec has a **Prototype:** line: one compare task after each covered
+  screen's build task. It puts that screen's screenshot beside the prototype's, lists every
+  difference in layout, colour, type, spacing and wording, and fixes them in the task until none is
+  left; a difference it cannot settle becomes an owner question, never a silent pass)
 - **Existing behaviour:** (restyle tasks only: each badge, figure, link, control and state the
   screen shows today, and the test that covers it)
 - **Native versions:** (a task that adds or upgrades a native dependency: the resolved versions of

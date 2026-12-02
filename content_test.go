@@ -45,6 +45,7 @@ func TestContentComplete(t *testing.T) {
 		"content/skills/phase/references/spec.md",
 		"content/skills/phase/references/staging-test.md",
 		"content/skills/phase/references/subagents.md",
+		"content/skills/phase/references/workflows.md",
 		"content/skills/pm/SKILL.md",
 		"content/skills/pm/references/chores.md",
 		"content/skills/quick-fix/SKILL.md",
@@ -1439,6 +1440,74 @@ func TestHarness1121Rules(t *testing.T) {
 	// F. Codex severities with precondition and likelihood.
 	has("practices/workflow.md", "`precondition:`", "`likelihood:`", "sub-second", "command-only tool")
 	has("skills/phase/references/review.md", "`precondition:`", "`likelihood:`")
+}
+
+// TestHarness1130Rules pins the 1.13.0 rules (design doc/specs/2026-12-02-harness-1.13.0-design.md).
+func TestHarness1130Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	has := func(p string, subs ...string) {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := flat(string(b))
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. Ultracode by default.
+	has("skills/phase/references/workflows.md", "# Ultracode", "`no-ultracode`", "`gates.plan_approved`",
+		"never a quick fix", "drives the phones", "waits for the owner", "`Workflow: Tasks",
+		"in session:", "3 rounds", "Gate 1", "`Task K: tests", "`pal-review`", "size guideline")
+	has("skills/phase/SKILL.md", "| `no-ultracode` |", "references/workflows.md")
+	has("skills/phase/references/build.md", "references/workflows.md")
+	has("skills/phase/references/review.md", "references/workflows.md")
+	has("practices/ssot_standard.md", "`no-ultracode`")
+
+	// B. Windows settings inside the report command.
+	has("practices/testing.md", "TESTCONTAINERS_RYUK_DISABLED=true", "GOTOOLCHAIN=local", "toolchain",
+		"`report settings: on the command line (script lacks them)`")
+	has("skills/phase/references/review.md", "TESTCONTAINERS_RYUK_DISABLED")
+
+	// C. A parked phase keeps its test setup.
+	has("skills/phase/references/staging-test.md", "`Rebuild: <one command>`", "2 GB",
+		"newest `origin/staging`")
+
+	// D. Emulator screenshots before sign-off.
+	has("skills/phase/references/review.md", "exec-out screencap -p")
+	has("practices/react_native.md", "exec-out screencap -p", "light and dark")
+
+	// E. Size targets for visual assets.
+	has("templates/spec.md", "size target")
+	has("templates/plan.md", "pal-harness bounds")
+
+	// F. The owner's prototype as the build target.
+	has("templates/spec.md", "**Prototype:**", "build target: match the look")
+	has("templates/plan.md", "compare task")
+	has("skills/phase/references/spec.md", "**Prototype:**")
+	has("skills/phase/references/plan.md", "compare task")
+	has("agents/review-plan.md", "22. **Prototype")
+	has("agents/review-ui.md", "prototype")
+
+	// G. A fix now restores waiting_on_owner.
+	has("skills/phase/references/staging-test.md", "original `since`",
+		"`{kind: staging-test, since: <original since>")
+
+	// H. A parked test answered in the session.
+	has("skills/phase/references/staging-test.md", "`UAT answered in session: N pass, M fail`",
+		"a note only on a failed step")
+
+	// I. Compare before any branch delete.
+	has("skills/phase/references/ship.md", "git cherry origin/dev", "`git branch -d`")
+	has("skills/pm/SKILL.md", "git cherry")
+	has("practices/workflow.md", "`git cherry origin/dev <branch>`", "never `-D`")
+
+	// J. Non-ASCII ranges from code points.
+	has("practices/devops_cicd.md", "code points", "String.fromCodePoint", "non-ASCII range")
 }
 
 // The retro template's expected list passes the check a filled retro must pass (design D4).

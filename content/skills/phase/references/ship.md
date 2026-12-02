@@ -116,7 +116,12 @@ sign-off): promote to `main`, deploy, tear staging down, write the retro, close 
    `git -C <path> log origin/<branch>..<branch>`). Anything unpushed →
    push it or say what it is; never remove a worktree that holds unpushed work.
 2. `git -C <project root>/<component> worktree remove <set>/<component>` for each component, then
-   `git -C <project root> worktree remove <set>`. Delete the phase's merged local branches.
+   `git -C <project root> worktree remove <set>`.
+3. Delete the phase's local branches only after the read-only compare (`workflow.md`, **Compare
+   before any branch delete**): per branch `git log --oneline origin/dev..<branch>`,
+   `git diff --stat origin/dev...<branch>` and `git cherry origin/dev <branch>`. Delete with
+   `git branch -d` only when every commit is on `dev`; otherwise keep it and list its unique commits
+   and files in the done message.
 
 ## 8. Held store releases
 
