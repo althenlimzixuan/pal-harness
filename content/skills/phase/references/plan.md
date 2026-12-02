@@ -4,10 +4,9 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
 
 ## 1. Write it
 
-1. Use `superpowers:writing-plans` with the approved `spec.md`, and save into
-   `specs/NNN-slug/plan.md` (never `docs/superpowers/`), in the format of
-   `.pal-harness/templates/plan.md`. Without superpowers, write it by the template yourself and say
-   so in the summary.
+1. Use `superpowers:writing-plans` with the approved `spec.md`, and save into `specs/NNN-slug/plan.md` (never
+   `docs/superpowers/`), in the format of `.pal-harness/templates/plan.md`. Without superpowers, write it by the
+   template yourself and say so in the summary.
 2. Every task names:
    1. its repo and the files it creates or changes;
    2. **the test to write first:** the test file and its JSON fixture
@@ -32,17 +31,16 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
    says so, and the last task before the PR is the session-0 run (`references/build.md`, section 6
    step 2).
 9. Every task builds and tests what the spec's **Trust boundaries** table says stops misuse.
-10. **Gate dry-runs.** A gate is a grep, lint rule or script in a task's prove-it commands whose
-    result decides that the task is done, beyond the repo's normal lint and tests. Before the plan
-    review, run each gate on the current tree and fill the plan's **Gate dry-runs** table: the gate,
-    what it matches today (each match marked a real hit or a false hit), and its result on a planted
-    bad sample (a scratch file with one violation, deleted after). A gate passes on code that follows
-    its rule and fails on the sample. A gate with a false hit, or one that misses the sample, is fixed
-    before the review. With no gate, write "none" under the heading.
-11. **A restyle keeps what the screen did.** A task that restyles or re-lays-out an existing screen
-    carries an **Existing behaviour** list: every badge, figure, link, control and state (empty,
-    loading, error) the screen shows today, each with the test that covers it. An item with no test
-    gets one in that task, written first and passing on the old code, before the restyle.
+10. **Gate dry-runs.** A gate is a grep, lint rule or script in a task's prove-it commands whose result decides that
+    the task is done, beyond the repo's normal lint and tests. Before the plan review, run each gate on the current
+    tree and fill the plan's **Gate dry-runs** table: the gate, what it matches today (each match marked a real hit or
+    a false hit), and its result on a planted bad sample (a scratch file with one violation, deleted after). A gate
+    passes on code that follows its rule and fails on the sample. A gate with a false hit, or one that misses the
+    sample, is fixed before the review. With no gate, write "none" under the heading.
+11. **A restyle keeps what the screen did.** A task that restyles or re-lays-out an existing screen carries an
+    **Existing behaviour** list: every badge, figure, link, control and state (empty, loading, error) the screen shows
+    today, each with the test that covers it. An item with no test gets one in that task, written first and passing on
+    the old code, before the restyle.
 12. **Deletes and locks.** While writing the tasks, fill the plan's **Deletes and locks** section
     ("none" when no task has either):
     - each helper that deletes or cleans up files, folders, rows or keys: the task, what it deletes,
@@ -54,11 +52,10 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
     - a helper that deletes files or folders lists its link and junction test cases: a symlink or
       junction inside the target that points out of it, and a target that is itself a link. The test
       proves the delete removes the link, never what it points to.
-13. **Mobile phases.** A phase that changes the mobile app has a task that bumps the app version
-    (the runbook's release step), whatever the flow overrides. A task that adds or upgrades a native
-    dependency records the resolved versions of the shared libraries it pulls in, against the
-    existing native modules (`react_native.md`, **Native dependencies**). A mismatch is fixed in the
-    plan, before the build.
+13. **Mobile phases.** A phase that changes the mobile app has a task that bumps the app version (the runbook's
+    release step), whatever the flow overrides. A task that adds or upgrades a native dependency records the resolved
+    versions of the shared libraries it pulls in, against the existing native modules (`react_native.md`, **Native
+    dependencies**). A mismatch is fixed in the plan, before the build.
 14. **File lists and values.** Each task's file list holds every file its code, tests, fixture and
     prove-it commands name. A task that builds text from data (a line naming a repo) has a
     **Values from data:** line: each value's source field and type (`pal-review-plan` check 21).
@@ -85,10 +82,12 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
     `cargo clippy --target <triple> --all-targets -- -D warnings` (after `rustup target add`) for a
     Rust crate with no system libraries; for one with them (Tauri, GTK, WebKit) the Docker run in
     `references/linux-check.md`, and `macOS proof: CI's macOS job`.
-19. **Pixel values and saves.** A UI task whose spec gives pixel values (a grid size, a row height, a
-    width) has a **Render check:** (the template's task block): one screenshot with sample data that
-    fills them, looked at before the task is done. A screen with several independent save buttons
-    says "saves per item" in its **Code:** line, and its test saves two items close together.
+19. **Pixel values, prototypes and saves.** A UI task whose spec gives pixel values (a grid size, a row height, a width)
+    has a **Render check:** (the template's task block): one screenshot with sample data that fills them, looked at
+    before the task is done; a visual asset's size target is measured there with `pal-harness bounds`. A spec with a
+    **Prototype:** line gets a compare task after each covered screen's build task (the template's **Compare task:**).
+    A screen with several independent save buttons says "saves per item" in its **Code:** line, and its test saves
+    two items close together.
 
 ## 2. The summary
 
@@ -99,7 +98,8 @@ goes in the tasks, not the summary.
 
 1. **Build approach** (sizes in `.pal-harness/skills/phase/references/build.md`): `inline` for a small
    phase (up to ~4 tasks, one repo), `subagent` for a larger one (5 or more tasks, several repos or an
-   API change). Set `approach` and `tasks.total` in `phase-state.yaml`.
+   API change). Set `approach` and `tasks.total` in `phase-state.yaml`. Then name which tasks run as
+   workflows and which stay in the session, with why (`references/workflows.md`, section 2).
 2. **Reports** (`testing.md`): unit tests, coverage, regression, profiling and a numbered summary
    every phase; a load test only when the owner adds "include load test" to the spec reply. A
    report that does not apply to the stack is listed as "n/a" with the reason. A report that

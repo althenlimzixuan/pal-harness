@@ -48,6 +48,7 @@ override changes there.
 | `installer-ready` | Ship downloads the release's installer to this PC for the owner to run, instead of a deploy. |
 | `ci-test-summary` | Review and sign-off use the final commit's CI test summary instead of `_test_reports/`. The 80% gate still blocks. |
 | `uat-queue` | An unanswered staging test parks after 20 minutes; up to 3 phases wait on `staging` for one combined test, and the oldest phase's session promotes them together (`references/staging-test.md`, `signoff.md`, `ship.md`). |
+| `no-ultracode` | Tasks and the whole-branch review run in the session and by sdd, never as workflows (`references/workflows.md` is skipped). |
 
 ## The worktree set
 
@@ -198,16 +199,15 @@ At every stop:
    `phase-state.yaml`, the stage's reference and the approved files, never from memory of the
    earlier stage.
 
-The owner does not watch the build. Notifications go out only for **needs you** and **done** (from
-the session) and **stuck** (from Pal Center over Slack, once it exists).
+The owner does not watch the build. Notifications go out only for **needs you** and **done** (from the session) and **stuck** (from Pal Center over Slack, once it exists).
 
 ## Plans and builds use superpowers
 
 - Plans are written with `superpowers:writing-plans`, saved into `specs/NNN-slug/plan.md` (never
   `docs/superpowers/`).
-- A larger build runs with `superpowers:subagent-driven-development`.
-- The spec is drafted by this skill, not by `superpowers:brainstorming`, which asks one question at
-  a time.
+- A larger build runs with `superpowers:subagent-driven-development`. Once the plan is approved,
+  tasks and the whole-branch review run as workflows (ultracode): `references/workflows.md`.
+- The spec is drafted here, not by `superpowers:brainstorming` (it asks one question at a time).
 - Without superpowers installed, say so in the plan and the log, write the plan by
   `.pal-harness/templates/plan.md` yourself, and build inline.
 
