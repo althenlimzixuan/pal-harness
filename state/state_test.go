@@ -236,3 +236,35 @@ func TestUnknownFieldHints(t *testing.T) {
 		t.Errorf("phase-state finding = %q", got)
 	}
 }
+
+// pal-harness 1.13.0: a phase at the staging test with features waiting for the owner needs
+// waiting_on_owner (design G).
+func TestStagingTestWait(t *testing.T) {
+	day := "2026-12-01"
+	feats := []Feature{{ID: "F-039", Status: "not-tested"}, {ID: "F-031", Status: "passed"}, {ID: "F-050", Status: "fixing"}}
+	base := func() *PhaseState {
+		return &PhaseState{Stage: "staging-test", Bundle: Bundle{Features: []string{"F-039", "F-031"}}}
+	}
+	if got := StagingTestWait(base(), feats); !strings.Contains(got, "needs waiting_on_owner (kind staging-test)") {
+		t.Errorf("lost wait: got %q", got)
+	}
+	retest := []Feature{{ID: "F-039", Status: "retest"}}
+	if got := StagingTestWait(base(), retest); got == "" {
+		t.Error("retest: want a finding")
+	}
+	for name, ps := range map[string]func() *PhaseState{
+		"waiting set": func() *PhaseState { p := base(); p.WaitingOnOwner = &Waiting{Kind: "staging-test"}; return p },
+		"fixing":      func() *PhaseState { p := base(); p.Bundle.Features = append(p.Bundle.Features, "F-050"); return p },
+		"other stage": func() *PhaseState { p := base(); p.Stage = "shipping"; return p },
+		"test done":   func() *PhaseState { p := base(); p.Gates.StagingTestDone = &day; return p },
+		"none waiting": func() *PhaseState {
+			p := base()
+			p.Bundle.Features = []string{"F-031"}
+			return p
+		},
+	} {
+		if got := StagingTestWait(ps(), feats); got != "" {
+			t.Errorf("%s: got %q, want none", name, got)
+		}
+	}
+}

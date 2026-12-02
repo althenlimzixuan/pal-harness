@@ -532,3 +532,16 @@ func TestQACommandAndUATQueue(t *testing.T) {
 		t.Fatalf("marshal without: %v\n%s", err, out)
 	}
 }
+
+// pal-harness 1.13.0: the no-ultracode flow override (design A).
+func TestNoUltracodeOverride(t *testing.T) {
+	base := readTestdata(t, "project.yaml")
+	src := mustReplace(t, base, "overrides: []", "overrides: []\n  flow_overrides: [no-ultracode]")
+	p, err := ParseProject([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.HasFlowOverride("no-ultracode") {
+		t.Errorf("overrides = %v", p.Harness.FlowOverrides)
+	}
+}
