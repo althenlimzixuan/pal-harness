@@ -17,29 +17,26 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
    reports**), into `_test_reports/<component>/<YYYY-MM-DD-HH>-<NNN-slug>/` on `docs/NNN-slug`, with a numbered
    `summary.md` (`.pal-harness/templates/test-summary.md`). Read each claim against its source (`testing.md`, **Every
    claim cites its source**) before reviewers.
-2. Every phase: `unit_test.html`, `test_coverage.html`, `profiling.html`, `summary.md`. Regression:
-   here with the others until the project has staging; once it has staging, regression (and the
-   load test when `load_test: true`) runs on staging after the sign-off PR merges
-   (`.pal-harness/skills/phase/references/staging-test.md`).
+2. Every phase: `unit_test.html`, `test_coverage.html`, `profiling.html`, `summary.md`. Regression: here with the
+   others until the project has staging; once it has staging, regression (and the load test when `load_test: true`)
+   runs on staging after the sign-off PR merges (`.pal-harness/skills/phase/references/staging-test.md`).
 3. A report that does not apply is "n/a" with the reason; one with no tooling is a recorded skip.
-4. Blocking: coverage under 80%; a failing test; an API call's p95 more than 20% slower, or a web
-   page's Lighthouse performance score 5 points or more lower, than the previous code, measured by
-   the paired speed check in `testing.md` (old and new code alternating on this machine, at least 5
-   pairs; the first phase sets the baseline). Fix it, up to 3 rounds, then ask the owner ("needs
-   you"). After each fix, make the reports again on the new final commit.
-5. Under `ci-test-summary` (SKILL.md, **Flow overrides**) make no report files. Once CI is green
-   on the final commit, take its test summary (tests passed and failed, and coverage, per
-   component; the contract drift check) from the run (`gh run view <id> -R <owner/repo>`) and save
-   it as `specs/NNN-slug/reviews/ci-summary-YYYY-MM-DD-HHmm.md`. The tests reviewer checks that
-   summary instead of the report files. Coverage under 80% and a failing test still block.
-6. **Screenshots.** When the phase changed something on screen and the project has its copy of
-   `screens.spec.ts` (`testing.md`, **Screenshots**), run it on the branch head before the reviewers
-   (section 2), and again on the final commit when a fix changed a screen:
-   `SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e folder>/screens.spec.ts`.
-   Commit the PNGs on `docs/NNN-slug`. A failed run is fixed like a failing test. No copy, and no task
-   adding one: a recorded skip in the log and in the sign-off PR. A React Native phase that changed a
-   screen takes them on the emulator instead (`adb -s <serial> exec-out screencap -p`, `react_native.md`,
-   **Device testing**): a missing emulator is set up, not skipped; a skip needs the owner's OK.
+4. Blocking: coverage under 80%; a failing test; an API call's p95 more than 20% slower, or a web page's
+   Lighthouse performance score 5 points or more lower, than the previous code, measured by the
+   paired speed check in `testing.md` (old and new code alternating on this machine, at least 5 pairs; the first
+   phase sets the baseline). Fix it, up to 3 rounds, then ask the owner ("needs you"). After each fix,
+   make the reports again on the new final commit.
+5. Under `ci-test-summary` (SKILL.md, **Flow overrides**) make no report files. Once CI is green on the final commit,
+   take its test summary (tests passed and failed, and coverage, per component; the contract drift check) from the run
+   (`gh run view <id> -R <owner/repo>`) and save it as `specs/NNN-slug/reviews/ci-summary-YYYY-MM-DD-HHmm.md`. The
+   tests reviewer checks that summary instead of the report files. Coverage under 80% and a failing test still block.
+6. **Screenshots.** When the phase changed something on screen and the project has its copy of `screens.spec.ts`
+   (`testing.md`, **Screenshots**), run it on the branch head before the reviewers (section 2), and again on the final
+   commit when a fix changed a screen: `SCREENS_DIR=<set>/specs/NNN-slug/screens npx playwright test <e2e
+   folder>/screens.spec.ts`. Commit the PNGs on `docs/NNN-slug`. A failed run is fixed like a failing test. No copy,
+   and no task adding one: a recorded skip in the log and in the sign-off PR. A React Native phase that changed a
+   screen takes them on the emulator instead (`adb -s <serial> exec-out screencap -p`, `react_native.md`, **Device
+   testing**): a missing emulator is set up, not skipped; a skip needs the owner's OK.
 
 ## 2. The reviewers
 
@@ -48,18 +45,19 @@ Run them in parallel.
 1. **Codex** (`pal-review` by the path in the session-start context, Bash timeout 600000 ms, from the
    set's root, `--repo <component path>` per repo, `--spec specs/NNN-slug` for `--kind code` and `uiux`):
    `run --kind code` every phase; `run --kind uiux` only when the phase changed something on screen
-   (the spec folder holds `screens/`). **Before each code run**, end spec.md's `## Out of scope` with
-   `### Settled by the owner`: the phase's `doc/decisions.md` entries and older ones the spec cites,
-   one line each, `Decision N: <question> → <answer>`, led by "Decided by the owner
-   (`doc/decisions.md`): not findings unless the code breaks one"; commit and push it first. Exit codes:
-   - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`;
-     add 1 to `codex.code` or `codex.uiux`.
-   - 3: still running. `pal-review wait <id>` (same Bash timeout) until it ends.
-   - 4: failed. Record it in the log, retry once; failed again → add `<kind>: failed (<reason>)` to
-     `codex.skipped` and go on with a note for the sign-off PR.
-   - 5: skipped. Add `<kind>: skipped (<reason>)` to `codex.skipped`. When the reason says auto
-     review is off, add "turn it on in Pal Center at Projects → <project> → Reviews" to that entry;
-     the sign-off PR's review table and the next owner message carry the same line.
+   (the spec folder holds `screens/`). **Before each code and uiux run**, end spec.md's `## Out of scope` with
+   `### Settled by the owner`: the phase's `doc/decisions.md` entries and older ones the spec cites, one line each,
+   `Decision N: <question> → <answer>`, led by "Decided by the owner (`doc/decisions.md`): not findings unless the
+   code breaks one"; then `### Changed in this phase`: each repo's changed files (`git diff --name-only
+   origin/dev...<branch>`), led by "Judge these; list problems elsewhere under Outside this phase". Commit and push
+   it first. Exit codes:
+   - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`; add 1 to
+     `codex.code` or `codex.uiux`. 3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.
+   - 4: failed. Record it in the log, retry once; failed again → add `<kind>: failed (<reason>)` to `codex.skipped`
+     and go on with a note for the sign-off PR.
+   - 5: skipped. Add `<kind>: skipped (<reason>)` to `codex.skipped`. When the reason says auto review is off, add
+     "turn it on in Pal Center at Projects → <project> → Reviews" to that entry; the sign-off PR's review table and
+     the next owner message carry the same line.
 
    With Pal Center older than 0.4.0 (the `Pal Center version:` line) it cannot run from the set: add
    `<kind>: not available (worktree set)` to `codex.skipped`. Never run it from the owner's checkout.
@@ -87,7 +85,9 @@ Run them in parallel.
 
 ## 3. Severity
 
-The severity table in `workflow.md` applies to every finding, Codex's and Claude's alike:
+The severity table in `workflow.md` applies to every finding, Codex's and Claude's alike. **Outside this phase:** a
+finding in a file the phase did not change, and not caused by its change (its code does not reach it; its screen
+shows it unchanged), is not fixed here: it goes to section 5 and the sign-off PR's **Outside this phase** line.
 
 - **none:** nothing to do. **minor:** Claude decides: fix it, or dismiss it with a one-line reason.
 - **major** and **critical:** one numbered batch to the owner (an owner stop, `kind: findings`,
@@ -120,7 +120,8 @@ fact keeps its level and cites it.
    - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed:
      the fix fails part-way, then the owner tries again (a failed Stop then Start, a failed restore
      then a second restore).
-2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds.
+2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds. A round whose
+   only new findings are outside this phase does not count and ends the review.
 3. Still unfixed after the limit → "needs you" with what was tried (`kind: findings`).
 4. After the last code change, make the reports (section 1; under `ci-test-summary`, take the CI summary), so every
    report comes from the final commit (single-repo: the last commit that changes code; SKILL.md, **Single-repo
@@ -128,23 +129,22 @@ fact keeps its level and cites it.
 
 ## 5. Leftover findings
 
-Each finding not fixed goes to one place, recorded for the sign-off PR's review table:
+Each finding not fixed (outside-this-phase ones too) goes to one place, recorded for the sign-off PR's review table:
 
-1. **Backlog**, only when it is a real bug, or tied to a `need` feature: an issue in the repo that
-   owns it, body starting `Feature: F-012. Why: …`, added to the backlog board.
-2. Otherwise one line in `doc/later.md` on `docs/NNN-slug`:
-   `- YYYY-MM-DD — <finding> (source: <reviewer>, phase NNN)`.
+1. **Backlog**, only when it is a real bug, or tied to a `need` feature: an issue in the repo that owns it, body
+   starting `Feature: F-012. Why: …`, added to the backlog board.
+2. Otherwise one line in `doc/later.md` on `docs/NNN-slug`: `- YYYY-MM-DD — <finding> (source: <reviewer>, phase NNN)`.
 
 ## 6. Merge the component PRs
 
-1. Each `feature/NNN-slug` PR body carries the Codex report summary: the verdict, every major and
-   critical finding with the owner's decision, the minor ones with what Claude did (`workflow.md`).
+1. Each `feature/NNN-slug` PR body carries the Codex report summary: the verdict, every major and critical finding
+   with the owner's decision, the minor ones with what Claude did (`workflow.md`).
 2. Each PR into `dev` merges on its own once CI is green and the reviews pass: watch CI in the foreground
    (`devops_cicd.md`, **Waiting on CI and merging**), then `gh pr merge <n> -R <owner/repo> --merge` (a merge commit,
    never squash). Do not pass `--delete-branch` from inside a worktree; branches go when the set is removed. A PR
    whose CI was blocked by the spending limit merges on its green local run instead (`devops_cicd.md`, **CI runs and
    minutes**); its body links `reviews/local-ci-*.md`.
-3. Single-repo: the code PR `docs/NNN-slug` → `dev` merges here the same way, with the reviews and
-   the reports on it. Keep the branch.
+3. Single-repo: the code PR `docs/NNN-slug` → `dev` merges here the same way, with the reviews and the reports on
+   it. Keep the branch.
 4. `stage: signoff`. Commit and push `docs/NNN-slug`.
 5. Go to `.pal-harness/skills/phase/references/signoff.md`.

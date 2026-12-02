@@ -26,6 +26,10 @@ PR merges on its own once CI and the reviews pass.)
 |---|---|---|---|
 | (name) | 0 | 0 | none |
 
+**Outside this phase:** (problems the reviewers saw in files this phase did not change, not caused by
+it; never fixed here and not counted as fix rounds: each with where it went, a backlog issue or
+`doc/later.md`; or "none".)
+
 ## Test reports
 
 1. Unit tests: (passed / total). [report](link)

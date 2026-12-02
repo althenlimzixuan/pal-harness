@@ -1510,6 +1510,57 @@ func TestHarness1130Rules(t *testing.T) {
 	has("practices/devops_cicd.md", "code points", "String.fromCodePoint", "non-ASCII range")
 }
 
+// pal-harness 1.14.0: ai-workshop#116 to #125 (2026-12-02-harness-1.14.0-design.md).
+func TestHarness1140Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	has := func(p string, subs ...string) {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := flat(string(b))
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. A gap check before each Codex doc run.
+	has("skills/phase/references/spec.md", "`gap check: N filled`", "**numbers:**", "**names:**",
+		"**states:**", "**empty cases:**")
+
+	// B. The phase number.
+	has("skills/phase/SKILL.md", "`--number NNN`", "pre-made", "`doc/decisions.md`")
+	has("skills/quick-fix/SKILL.md", "`--number`")
+
+	// C. Every comment before drafting.
+	has("skills/phase/references/spec.md", "--comments", "parent", "draft without it")
+
+	// D. The measure command.
+	has("templates/plan.md", "pal-harness measure")
+	has("skills/phase/references/plan.md", "pal-harness measure")
+	has("practices/testing.md", "pal-harness measure")
+
+	// E. The plan's self-check.
+	has("templates/plan.md", "## Before the review", "migration", "generated file", "test first")
+	has("skills/phase/references/plan.md", "**Before the review**")
+	has("agents/review-plan.md", "23. **Before the review")
+
+	// F. The auto-promote offer.
+	has("skills/phase/references/ship.md", "`auto-promote`", "15 minutes", "Turn on auto-promote?")
+
+	// G. Outside this phase.
+	has("skills/phase/references/review.md", "### Changed in this phase", "outside this phase")
+	has("agents/review-code.md", "## Outside this phase")
+	has("agents/review-ui.md", "## Outside this phase")
+	has("templates/signoff-pr.md", "Outside this phase")
+
+	// H. A card that needs another.
+	has("skills/pm/SKILL.md", "stand alone", "Bundle line")
+}
+
 // The retro template's expected list passes the check a filled retro must pass (design D4).
 func TestRetroTemplateExpected(t *testing.T) {
 	b, err := harness.Content.ReadFile("content/templates/retro.md")

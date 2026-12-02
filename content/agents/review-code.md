@@ -30,6 +30,10 @@ Use Bash only for read-only inspection (`git diff`, `git log`, `git show`, listi
 11. **Kill switch:** for a feature with a global stop, pause or kill switch: can anything start after it is thrown (a queued job, a retry, a timer, a second window)? Anything that can is a major finding.
 12. **Owner guide:** when the project has an owner guide (a quick guide or an owner checklist) and owner-facing behaviour changes (a screen, a command, a setting, a message the owner sees), the phase's changes update that guide. A missing update is a finding. Do not ask for README updates on every screen change.
 
+## Outside this phase
+
+Judge only what this phase changed: the files in its diff, and what those changes reach. A problem in a file the phase did not change, and not caused by its change (its code does not reach it; a screen shows it unchanged), is not a finding: list it under a last `## Outside this phase` heading in the report, one line each (`- <what> - <file>:<line>`), with no severity. The session sends those lines to the backlog or `doc/later.md`; they never count as a fix round.
+
 ## Report
 
 The report is written to `specs/NNN-slug/reviews/pal-review-code-YYYY-MM-DD-HHmm.md`. Write the full report with the Write tool to the absolute path the session gives you: it is the only file you ever write or change. Never edit code, specs or plans. If you could not write it, return the full report as your answer instead.
