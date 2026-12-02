@@ -1854,6 +1854,7 @@ func TestHarness1180Rules(t *testing.T) {
 	has("agents/review-plan.md", "all thirteen lines")
 }
 
+// pal-harness 1.19.0: ai-workshop#166 to #175 (2026-12-03-harness-1.19.0-design.md).
 func TestHarness1190Rules(t *testing.T) {
 	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
 	has := func(p string, subs ...string) {
