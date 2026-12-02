@@ -3,15 +3,17 @@
 One sign-off PR per phase, in the SSOT repo, `dev → staging`, titled `[HUMAN GATE]`. Merging it is
 the owner's approval for the whole phase. Only the owner merges it. Under `auto-promote` (SKILL.md,
 **Flow overrides**) it has no `[HUMAN GATE]` prefix and merges on its own once CI and the reviews
-pass (section 4).
+pass (section 4). Under `uat-at-end` with Company mode on it does the same, and the phase then parks for the final
+test (`references/uat-at-end.md`).
 
 ## 1. Before opening it
 
 1. **One staging at a time.** Read the `phase-state.yaml` of every other live phase of this project
    (`origin/docs/[0-9]*` branches). Under `uat-queue`, up to 3 phases may sit merged on `staging`
    at once: pause only when 3 are already there (in `staging-test` or `shipping`), or when one is in
-   `shipping` (its promotion has started). Otherwise one in `staging-test` or `shipping` holds
-   staging, so pause:
+   `shipping` (its promotion has started). Under `uat-at-end` with Company mode on, phases held for the final test
+   never hold staging; pause only while a final test is open or its promotion runs. Otherwise one in
+   `staging-test` or `shipping` holds staging, so pause:
    1. Set `waiting_on_owner` to `{kind: staging-test, since: <now>, link: <that phase's test link
       from its waiting_on_owner>, questions: 0}`, add a note `waiting for phase MMM's staging
       test`, write a log entry, commit and push.
@@ -21,6 +23,10 @@ pass (section 4).
 2. Check: every component PR is merged into `dev`; the reports come from the final commits and pass
    (or are recorded "n/a" or skips); no major or critical finding is open; regression passed (until
    the project has staging).
+3. **Step check.** In a web project, start the branch's local build (its preview or `pal-harness serve <built
+   folder>`) and run `pal-harness measure --text "<expected words>" <url>` for each test-script step at the address
+   the step names. Log `step check: N of N addresses and words match`. A miss (exit 1) is fixed first, in the step
+   or in the code, so the owner never meets a step that points at the wrong page.
 
 ## 2. Bring `docs/NNN-slug` into `dev`
 
@@ -65,7 +71,7 @@ Fill `.pal-harness/templates/signoff-pr.md` (the template's first line is the ti
 
 1. Write the body to a file, then in the SSOT repo:
    `gh pr create -R <owner/repo> --base staging --head dev --title "[HUMAN GATE] Phase NNN — <Title>" --body-file <file>`.
-   Under `auto-promote`, drop the `[HUMAN GATE] ` prefix.
+   Under `auto-promote`, drop the `[HUMAN GATE] ` prefix (so too under `uat-at-end` with Company mode on).
 2. Never merge it yourself and never turn on auto-merge for it.
 3. Owner stop (SKILL.md, **Owner stops**): `waiting_on_owner` with `kind: signoff` and the PR URL as
    the link. Push `docs/NNN-slug`. PushNotification: "needs you: sign-off for phase NNN — <PR URL>,
@@ -76,10 +82,10 @@ Fill `.pal-harness/templates/signoff-pr.md` (the template's first line is the ti
      notify again.
    - Merged: go on.
 
-Under `auto-promote`, steps 2–4 do not apply: watch CI in the foreground (`devops_cicd.md`, **Waiting on CI and merging**), merge with
+Under `auto-promote` (and `uat-at-end` with Company mode on), steps 2–4 do not apply: watch CI in the foreground (`devops_cicd.md`, **Waiting on CI and merging**), merge with
 `gh pr merge <n> -R <owner/repo> --merge`, and go to section 5.
 
-## 5. After the owner merges (or, under `auto-promote`, after the merge)
+## 5. After the owner merges (or, under `auto-promote` or `uat-at-end`, after the merge)
 
 1. `gates.signoff_merged` the date; clear `waiting_on_owner`; commit and push.
 2. Promote each component repo the phase touched, `dev → staging`, yourself: open
@@ -89,7 +95,8 @@ Under `auto-promote`, steps 2–4 do not apply: watch CI in the foreground (`dev
 3. **QA pass.** When `project.yaml` sets `harness.qa_command`, run `references/qa.md` now
    (`.pal-harness/skills/phase/references/qa.md`), before the staging test or, under
    `no-owner-test`, before ship. Unset: skip it.
-4. `stage: staging-test`. Commit and push; compact (SKILL.md, **Owner stops** step 6).
+4. `stage: staging-test`. Commit and push; compact (SKILL.md, **Owner stops** step 6). Under `uat-at-end` with
+   Company mode on: park for the final test (`references/uat-at-end.md`, section 2) instead of section 5 below.
    Under `no-owner-test`: `stage: shipping` instead (`gates.staging_test_done` stays `null`).
 5. Go to `.pal-harness/skills/phase/references/staging-test.md` (under `no-owner-test`,
    `.pal-harness/skills/phase/references/ship.md`).
