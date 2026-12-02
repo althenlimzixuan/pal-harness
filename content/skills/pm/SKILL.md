@@ -69,7 +69,7 @@ closed. Every other status belongs to the phase or quick-fix session. Feature st
   `go run github.com/althenlimzixuan/pal-harness/cmd/pal-harness@v<harness.version> check <pm worktree path>`, commit,
   push, open one PR into `dev`, merge it once CI is green (waited on in the foreground, with the merge guard, `devops_cicd.md`,
   **Waiting on CI and merging**; then `gh pr merge <n> -R <owner/repo> --merge`; no `--delete-branch`, the branch is checked out in
-  the worktree), remove the worktree, then delete the local branch (`git branch -D docs/pm-<YYYYMMDD-HHmm>`).
+  the worktree), remove the worktree, then delete the local branch once `git cherry origin/dev <it>` lists no `+` (`git branch -d docs/pm-<YYYYMMDD-HHmm>`; `workflow.md`, **Compare before any branch delete**).
   It is bookkeeping, not a gate; a failing check is fixed, never merged over.
 
 ## Reconcile

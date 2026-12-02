@@ -1198,3 +1198,21 @@ func TestCheckRetroExpected(t *testing.T) {
 		}
 	})
 }
+
+// pal-harness 1.13.0: check flags a staging test that lost its wait (design G).
+func TestCheckStagingTestWait(t *testing.T) {
+	dir := fixture(t)
+	write(t, dir, "doc/features.yaml", strings.Replace(stateFixture(t, "features.yaml"), "status: building", "status: not-tested", 1))
+	write(t, dir, "specs/004-x/phase-state.yaml", strings.Replace(stateFixture(t, "phase-state.yaml"), "stage: building", "stage: staging-test", 1))
+	code, out, errs := do(t, "check", dir)
+	want := "specs/004-x/phase-state.yaml: stage staging-test with features waiting for the owner's test needs waiting_on_owner (kind staging-test)"
+	if code != 1 || !strings.Contains(out, want) {
+		t.Fatalf("code %d out=%q err=%q", code, out, errs)
+	}
+	write(t, dir, "specs/004-x/phase-state.yaml", strings.Replace(strings.Replace(stateFixture(t, "phase-state.yaml"),
+		"stage: building", "stage: staging-test", 1), "waiting_on_owner: null",
+		"waiting_on_owner: {kind: staging-test, since: 2026-10-20T09:12:00+08:00, link: x, questions: 0}", 1))
+	if code, out, errs = do(t, "check", dir); code != 0 {
+		t.Fatalf("with the wait: code %d out=%q err=%q", code, out, errs)
+	}
+}

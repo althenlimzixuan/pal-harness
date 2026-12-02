@@ -13,7 +13,8 @@ The plan states the approach with its reason; the owner may overrule it.
 | small phase | up to ~4 tasks, one repo | built in this session, then one whole-branch review | `inline` |
 | larger phase | 5 or more tasks, or several repos, or an API change | `superpowers:subagent-driven-development`: one fresh agent per task, a review after each task, a whole-branch review at the end | `subagent` |
 
-Without superpowers installed, say so in the log and build a larger phase inline, task by task.
+Without superpowers installed, say so in the log and build a larger phase inline, task by task. Whatever the
+approach, ultracode then runs each task that can as a workflow (`references/workflows.md`; not under `no-ultracode`).
 
 ## 2. Branches and worktrees
 
@@ -57,8 +58,7 @@ wave before the PR small.
    `last_progress_at`; SKILL.md, **Saved state**); commit and push `docs/NNN-slug`.
 
 **Larger phase:** follow `superpowers:subagent-driven-development`, with the brief, the controller's
-checks and the task reviewer's checks in `references/subagents.md`
-(`.pal-harness/skills/phase/references/subagents.md`).
+checks and the task reviewer's checks in `.pal-harness/skills/phase/references/subagents.md`.
 
 1. sdd's scripts (`sdd-workspace`, `task-brief`, `review-package`) work in the git repo of the
    current folder, which may be the owner's checkout: never run them from the session's own folder.

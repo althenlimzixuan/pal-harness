@@ -30,7 +30,9 @@ Everything sent to the owner opens with numbered points, reads in about 10 minut
    test" in the spec reply adds the staging load test.
 4. **Build.** Quick fix: in the session, one review. Small (up to ~4 tasks, one repo): in the session,
    one whole-branch review. Larger (5+ tasks, several repos or an API change): one fresh agent per
-   task, a review after each, a whole-branch review at the end. The owner does not watch the build;
+   task, a review after each, a whole-branch review at the end. Once the plan is approved, each task
+   that can, and the whole-branch review, run as workflows (ultracode; the phase skill's
+   `references/workflows.md`, off under `no-ultracode`). The owner does not watch the build;
    notify only for needs you, done and stuck. A change to owner-facing behaviour updates the
    project's owner guide in the same PR.
 5. **Review.** Codex reviews code every phase and the UI when screens changed. Claude's six reviewers
@@ -61,6 +63,12 @@ Every 5 phases Pal walks the north star, the feature list and the later list wit
   into `dev`.
 - `hotfix/` branches from `main`, PRs to `main`, then merges back into `staging` and `dev`. No direct
   commits to `main`.
+- **Compare before any branch delete** (ship clean-up, `/pm`, by hand; local or remote). Per branch,
+  read-only: `git log --oneline origin/dev..<branch>`, `git diff --stat origin/dev...<branch>` and
+  `git cherry origin/dev <branch>`. Delete with `git branch -d`, never `-D`, only when every commit
+  is on `dev` or marked `-` by `git cherry` (its change is already there). Otherwise keep the branch
+  and list its unique commits and files for the owner: LFPV's `docs/017` held a baseline copy phase
+  018 still used.
 - **Check before every push and PR**: run the repo's own lint and tests at the tool versions CI pins
   (CI never installs a linter `@latest`). Lint and format run through the repo's own scripts
   (`npm run lint`, `make lint`), never a bare `npx prettier` or `npx eslint`, which can pick another

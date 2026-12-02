@@ -470,7 +470,7 @@ func TestFlowOverridesParse(t *testing.T) {
 func TestFlowOverridesRejected(t *testing.T) {
 	base := readTestdata(t, "project.yaml")
 	tests := []struct{ list, want string }{
-		{"[auto-merge]", "harness.flow_overrides[0]: must be one of auto-promote, no-owner-test, installer-ready, ci-test-summary, uat-queue"},
+		{"[auto-merge]", "harness.flow_overrides[0]: must be one of auto-promote, no-owner-test, installer-ready, ci-test-summary, uat-queue, no-ultracode"},
 		{"[auto-promote, auto-promote]", "harness.flow_overrides[1]: duplicate"},
 	}
 	for _, tc := range tests {
@@ -530,5 +530,18 @@ func TestQACommandAndUATQueue(t *testing.T) {
 	out, err = MarshalProject(q)
 	if err != nil || strings.Contains(string(out), "qa_command") {
 		t.Fatalf("marshal without: %v\n%s", err, out)
+	}
+}
+
+// pal-harness 1.13.0: the no-ultracode flow override (design A).
+func TestNoUltracodeOverride(t *testing.T) {
+	base := readTestdata(t, "project.yaml")
+	src := mustReplace(t, base, "overrides: []", "overrides: []\n  flow_overrides: [no-ultracode]")
+	p, err := ParseProject([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.HasFlowOverride("no-ultracode") {
+		t.Errorf("overrides = %v", p.Harness.FlowOverrides)
 	}
 }

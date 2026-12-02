@@ -79,7 +79,11 @@ it is the first thing the message asks of the owner.
      run `"<path>" results --phase NNN` first. Exit 5 (Pal Center not running) or no line: the
      walk-through below.
    - Otherwise walk the owner through each test script step by step through Remote Control: show
-     one step (do, expect), wait for pass or fail with an optional note, then the next.
+     one step (do, expect), wait for pass or fail (a note only on a failed step), then the next.
+   - **Answered in the session.** A reply here to a waiting or parked test ("all passed", "step 3
+     failed: …") is the result: each step it names gets its result, a note only on a failed step,
+     and "all passed" covers every step. Once every step has one, stop `wait-results`, clear
+     `waiting_on_owner` and log `UAT answered in session: N pass, M fail`; then section 5 or 7.
 5. Record every step in the feature's `results` in `doc/features.yaml`:
    `{date, env, step, result, note, issue}`. Commit and push after each feature.
 
@@ -87,10 +91,15 @@ it is the first thing the message asks of the owner.
 
 1. **Park.** A test still unanswered 20 minutes after the "needs you" is parked as awaiting UAT:
    `waiting_on_owner` stays set, the session reports `--state waiting` (SKILL.md, **Owner stops**
-   step 6), and `wait-results` stays armed. `/pm pickup` may then start the next card.
+   step 6), and `wait-results` stays armed. `/pm pickup` may then start the next card. Keep the
+   local stack, Metro and the installed test build running while `pal-harness mem` shows 2 GB free
+   or more (below that, stop them), and always write `Rebuild: <one command>` (the stack, seed, Metro
+   and test build, from the SSOT root) in the park's log entry and the queue message.
 2. **One test.** When a later phase joins the queue (`references/signoff.md`, section 1), its
    message replaces the earlier ones: it lists every queued phase's steps, oldest phase first, each
    under its phase number, so the owner tests once. Each session records only its own phase's results.
+   Its pre-flight (section 3) reuses a stack that answers its health check on the newest
+   `origin/staging`; otherwise it runs the recorded `Rebuild:` command there, never from scratch.
 3. A failed step is handled by its own phase's session, as section 5 says; the hold on the batch
    is in `references/ship.md`, section 1.
 
@@ -99,7 +108,8 @@ it is the first thing the message asks of the owner.
 Ask, with a recommended answer and its reason:
 
 - **fix now** — a session fixes it now:
-  1. The feature becomes `fixing`.
+  1. The feature becomes `fixing`. When `waiting_on_owner` is cleared for the fix, the log entry
+     keeps its original `since` and `link`.
   2. In each repo involved, the fix branches from staging: `fix/NNN-<short>`, a worktree in the
      set from `origin/staging` (run `git -C <set>/<component> fetch origin` first). The next phase's work on `dev` never reaches staging this way.
   3. Test first (run red), then the fix; one review (`pal-review-code` and `pal-review run --kind code`;
@@ -112,8 +122,10 @@ Ask, with a recommended answer and its reason:
      **Waiting on CI and merging**), with
      `gh pr merge <n> -R <owner/repo> --merge` (never squash); staging (or the local
      stack) redeploys. Then PR the same branch into `dev` too, merged with `--merge`.
-  5. The step reopens: the feature becomes `retest`. Run the pre-flight (section 3) again after the
-     redeploy, then the owner runs that step again.
+  5. The step reopens: the feature becomes `retest`, and `waiting_on_owner` goes back to
+     `{kind: staging-test, since: <original since>, link: <the test page>, questions: 0}` in the same
+     commit (`pal-harness check` flags a lost one: Pal Center's row and test runs need it). Run the
+     pre-flight (section 3) again after the redeploy, then the owner runs that step again.
 - **defer** — only a backlog issue is filed:
   1. `gh issue create -R <owner/repo>` with label `bug` and a body starting
      `Feature: F-012. Why: step N failed on <env>: <note>`; add it to the backlog board.

@@ -117,6 +117,16 @@ the owner's interactive session and as the self-hosted runner's standard user in
   `go version` against `go.mod` (run with `GOTOOLCHAIN=local`, so no toolchain is downloaded
   mid-run), bash on the PATH (on Windows, pass Windows paths into bash through `cygpath -u`), and the
   dependencies installed.
+- **The report command carries its own Windows settings.** The session runs only the one command
+  (`make reports OUT=<dir>`), with nothing typed in front of it. On Windows the script itself sets
+  what the host needs: in a Go project `TESTCONTAINERS_RYUK_DISABLED=true` (Docker Desktop's Ryuk
+  container does not start there), `GOTOOLCHAIN=local`, and the `bin` folder of the toolchain
+  `go.mod` names (`toolchain go1.26.0`, else its `go` line) first on PATH, failing in the preflight
+  with the install line when that toolchain is missing. A script that lacks them: the review stage
+  runs it once as
+  `TESTCONTAINERS_RYUK_DISABLED=true GOTOOLCHAIN=local PATH="<toolchain bin>:$PATH" make reports OUT=<dir>`,
+  logs `report settings: on the command line (script lacks them)`, and the next plan gets a task to
+  move them into the script (LFPV's `api/scripts/reports.sh`).
 - **One report at a time:** the command runs the components' reports one after another. Two Jest
   processes never run at once (on Windows they collide on the transform cache with EPERM); if EPERM
   still appears, that run uses `--no-cache`. Jest full runs and the report command pass

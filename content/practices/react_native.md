@@ -265,6 +265,16 @@ appId: com.company.etp
   `adb -s <serial> shell pm clear <package>` and `adb -s <serial> shell am force-stop <package>` run
   as listed, never asked again mid-test. A project that cannot allow them ships a debug-only reset
   in the app (a hidden developer action that clears its storage) and the pre-flight uses that.
+- **Screenshots before sign-off.** A phase that changed a screen takes each changed screen's picture
+  on the Android emulator (or a test phone from `doc/devices.yaml`) before the reviewers, so the
+  look is checked before the owner's test and Codex's UI review runs (LFPV phase 020 skipped both):
+  1. The development variant with the spec's sample data (its **QA seeds**), on each changed screen
+     in light and dark: `adb -s <serial> shell cmd uimode night no` (or `yes`), then
+     `adb -s <serial> exec-out screencap -p > <set>/specs/NNN-slug/screens/<screen>-<theme>.png`.
+  2. Read each PNG before going on; a blank or black one (the protection below) is retaken on the
+     development variant, never committed.
+  3. No emulator: start one (`emulator -avd <name>`, or create it with `avdmanager`) rather than
+     skip. A skip needs the owner's OK and is one line in the sign-off PR.
 - **Screen-capture protection.** An app that blocks screen capture (FLAG_SECURE, or
   `usePreventScreenCapture`) shows black screenshots.
   1. Read its screens with `adb -s <serial> shell uiautomator dump /sdcard/ui.xml`, then
