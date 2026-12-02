@@ -66,7 +66,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
 - **The CI gate:** every repo with a code CI starts its `.github/workflows/ci.yml` from
   `.pal-harness/templates/ci.yml`. Its `gate` job calls the harness's reusable `ci-gate.yml`, which
   first runs `pal-harness utf8` (a tracked text file that is not UTF-8 makes the gate, and so the
-  run, red; save the file as UTF-8), then runs `pal-harness fingerprint` over the paths each job reads; a job whose fingerprint already
+  run, red; save the file as UTF-8; a script with a literal non-ASCII range turns it red too, below), then runs `pal-harness fingerprint` over the paths each job reads; a job whose fingerprint already
   passed (recorded by `ci-mark.yml` as `refs/ci-passed/<job>/<fingerprint>`) is skipped. So
   docs-only and `specs/**` changes, the push after a merge and promotions do not run the suite
   again. The concurrency group (`cancel-in-progress: true`) cancels the older run when a newer push
@@ -80,6 +80,15 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
     keeps a job's fingerprint.
   - The SSOT repo's `ssot` check runs on every push, `specs/**` included: it validates
     `phase-state.yaml` and runs on GitHub's machines, not the owner's PC.
+- **Non-ASCII ranges from code points.** A script that matches or bans a non-ASCII range (an emoji
+  ban in a lint script, a test for stray symbols) builds the range from code points:
+  `String.fromCodePoint(0x1F300)` in JavaScript and TypeScript (with the `u` flag on the RegExp),
+  `chr(0x1F300)` in Python, `rune(0x1F300)` in Go. The Write and Edit tools turn a backslash-u escape
+  into the literal character, so an escape written in source arrives as a literal emoji, which
+  breaks or silently changes the range (surrogate halves in a JavaScript class without `u`).
+  `pal-harness utf8` reports each tracked `.js .ts .tsx .mjs .cjs .py .sh .ps1 .go` file holding a
+  `[…]` range whose two ends are literal non-ASCII characters:
+  `<file>:<line>: non-ASCII range: build it from code points`, exit 1, so the CI gate turns red.
 - **Free memory before heavy runs:** before the test reports, a full test run (the full check before
   the PR, a fix round's check), `make lint`, `make mock`, a release or native build (Tauri, local Gradle or EAS, Docker) or an
   app install on a phone (`pal-harness` is run as `.pal-harness/practices/ssot_standard.md` says).
@@ -130,14 +139,18 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   - **Two jobs at once (owner-run, once per repo).** One runner takes one job at a time, so a run
     with several Windows jobs waits on itself (about 35 minutes in Pal Center phase 023). A second
     runner on the same PC, in its own folder, named `pal-pc-2` with the same custom label, takes the
-    next job beside the first; `WINDOWS_RUNNER` is unchanged. It installs a Windows service, so it is
-    a handover, run by the owner in an admin PowerShell:
+    next job beside the first; `WINDOWS_RUNNER` is unchanged. Its service runs as the first runner's
+    account, so its jobs see the same tools (with no account it runs as Network Service, which has
+    none of them). It installs a Windows service and needs that account's password, so it is a
+    handover, run by the owner in an admin PowerShell:
 
     ```powershell
     New-Item -ItemType Directory C:\actions-runner-2; Set-Location C:\actions-runner-2
     Expand-Archive C:\actions-runner\actions-runner-win-x64-<version>.zip .   # the zip already there
     $t = gh api -X POST repos/<owner/repo>/actions/runners/registration-token --jq .token
-    .\config.cmd --unattended --url https://github.com/<owner/repo> --token $t --name pal-pc-2 --labels pal-pc --work _work --runasservice
+    $a = (Get-CimInstance Win32_Service -Filter "Name like 'actions.runner.%'" | Select-Object -First 1).StartName
+    $p = [Net.NetworkCredential]::new('', (Read-Host "Password for $a" -AsSecureString)).Password
+    .\config.cmd --unattended --url https://github.com/<owner/repo> --token $t --name pal-pc-2 --labels pal-pc --work _work --runasservice --windowslogonaccount $a --windowslogonpassword $p
     ```
 
     `gh api repos/<owner/repo>/actions/runners` then lists both online. Two jobs share the PC's

@@ -1,5 +1,6 @@
 // Package utf8check finds text files tracked by git that are not valid UTF-8,
-// such as a Windows-1252 quote pasted into a Markdown file.
+// such as a Windows-1252 quote pasted into a Markdown file, and script files
+// with a character-class range written as two literal non-ASCII characters.
 package utf8check
 
 import (
@@ -9,7 +10,9 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -21,13 +24,33 @@ var ErrNotRepo = errors.New("not a git repository")
 // to tell a binary file from a text file.
 const binarySniff = 8000
 
-// Finding is one tracked text file that is not UTF-8, with the first bad line.
+// Finding is one tracked text file that is not UTF-8, or a script with a
+// literal non-ASCII range, with the first bad line.
 type Finding struct {
-	Path string // slash-separated, relative to the repo folder, as git lists it
-	Line int
+	Path   string // slash-separated, relative to the repo folder, as git lists it
+	Line   int
+	Reason string // empty: not UTF-8; else ReasonRange
 }
 
-func (f Finding) String() string { return fmt.Sprintf("%s:%d: not UTF-8", f.Path, f.Line) }
+// ReasonRange marks a script line whose character-class range has two literal
+// non-ASCII ends, such as an emoji range. The Write and Edit tools turn escape
+// sequences into the literal characters, so such ranges are built from code points.
+const ReasonRange = "non-ASCII range: build it from code points"
+
+func (f Finding) String() string {
+	r := f.Reason
+	if r == "" {
+		r = "not UTF-8"
+	}
+	return fmt.Sprintf("%s:%d: %s", f.Path, f.Line, r)
+}
+
+// scriptExts are the files whose ranges are checked.
+var scriptExts = map[string]bool{".js": true, ".ts": true, ".tsx": true, ".mjs": true, ".cjs": true,
+	".py": true, ".sh": true, ".ps1": true, ".go": true}
+
+// literalRange is a [...] class holding a range from one non-ASCII character to another.
+var literalRange = regexp.MustCompile(`\[[^\]\n]*[^\x00-\x7F]-[^\x00-\x7F][^\]\n]*\]`)
 
 // Check reads every file git tracks under dir and returns the text files that
 // are not valid UTF-8, in git's order. Binary files (a NUL in the first 8000
@@ -65,6 +88,8 @@ func Check(dir string) ([]Finding, error) {
 		}
 		if line, bad := firstBadLine(b); bad {
 			found = append(found, Finding{Path: p, Line: line})
+		} else if line, bad := firstRangeLine(p, b); bad {
+			found = append(found, Finding{Path: p, Line: line, Reason: ReasonRange})
 		}
 	}
 	return found, nil
@@ -88,4 +113,18 @@ func firstBadLine(b []byte) (int, bool) {
 		i += size
 	}
 	return line, true
+}
+
+// firstRangeLine reports the 1-based line of the first literal non-ASCII range
+// in a script file (by extension); other files, and binary ones, are never bad.
+func firstRangeLine(p string, b []byte) (int, bool) {
+	if !scriptExts[strings.ToLower(path.Ext(p))] || bytes.IndexByte(b[:min(len(b), binarySniff)], 0) >= 0 {
+		return 0, false
+	}
+	for i, l := range strings.Split(string(b), "\n") {
+		if literalRange.MatchString(l) {
+			return i + 1, true
+		}
+	}
+	return 0, false
 }

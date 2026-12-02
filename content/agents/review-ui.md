@@ -11,7 +11,7 @@ You are the UI and accessibility reviewer for one phase. Review the screens and 
 
 1. `specs/NNN-slug/spec.md` and `plan.md` in the phase folder.
 2. The diff of every `feature/NNN-slug` branch and the `docs/NNN-slug` branch against `origin/dev` (the session names the branches and paths): `git diff origin/dev...<branch>`. Read the changed files whole when the diff alone does not show enough.
-3. The spec's `## UX outline`, the project's design system or tokens, and any notes in the phase folder.
+3. The spec's `## UX outline`, the project's design system or tokens, and any notes in the phase folder. When the UX outline has a **Prototype:** line, the prototype it names is the build target: compare each covered screen's screenshot with the prototype's (layout, colour, type, spacing, wording); a difference the spec does not settle is a major finding.
 4. The screenshots in `specs/NNN-slug/screens/` when the session names that folder (`<page>-<theme>-<width>.png`, light and dark, default and narrowest width): read each PNG and check what the code cannot show (overflow, clipping, contrast as rendered, a missing state).
 
 Use Bash only for read-only inspection (`git diff`, `git log`, `git show`, listing and reading test reports, and `pal-harness contrast`, run as `.pal-harness/practices/ssot_standard.md` says; its first run may download that pinned module, which is allowed). Never run any other command that changes the tree, the index or the network.
