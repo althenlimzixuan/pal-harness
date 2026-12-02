@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.17.0 — 2026-12-02
+
+Ten harness notes (ai-workshop#146 to #155), all raised in Pal Center, six of them from phase 034's retro. The design is `doc/specs/2026-12-02-harness-1.17.0-design.md`. No new command and no phase-state field changes. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.18.0. Four of these rules existed in 1.12.1, the version Pal Center ran phase 034 on, and still failed once there; they are now checkable.
+
+- **Link fixes proved on real links** (#146). A **link fix** is a fix for a major or critical finding, from any reviewer, where a path can leave its root or a link or junction is followed out of it.
+  - Its round adds real-link tests (`testing.md` **Link tests.**): the root itself a junction, still accepted; a junction inside pointing out; a symlink inside pointing out; a target that is itself a link; a plain path, still passing.
+  - Junction cases always run on Windows. A symlink case may skip locally, never in CI.
+  - The round is done only after a scoped re-review of the fix diff by the raising reviewer and `pal-review-security`, logged `scoped re-review: <reviewers>: <verdict>` (`review.md` section 4, `build.md` section 3, `review-security.md` check 10).
+- **The QA run and low memory** (#147). The QA run (`harness.qa_command`, the `QA checks:` command) is on the **Free memory before heavy runs** list. A QA run cut short re-runs once, without asking, only its unfinished steps with one worker (`--last-failed --workers=1`), logged `low memory: QA re-run N steps` (`devops_cicd.md`, `qa.md`).
+- **golangci-lint's timeout scales in CI** (#148). `.golangci.yml` sets no `run.timeout`; `make lint` passes `--timeout $(LINT_TIMEOUT)`, `LINT_TIMEOUT ?= $(if $(CI),15m,5m)`; the lint action passes `args: --timeout=15m`. A red `Timeout exceeded` with no issue is re-run once (`gh run rerun --failed`), logged `lint timeout: re-ran`, not a fix round (`go_api.md`, `devops_cicd.md` **Lint timeout.**, `testing.md`, `templates/ci.yml`).
+- **No stray background work** (#149, #155). The brief bans `run_in_background`, Monitor and background waits: a command that may pass 2 minutes runs as `timeout 580 <command>`, a long wait as `timeout <N>` in the foreground.
+  - The report's line is `Background work: none moved to the background`, or one line per task with how it ended.
+  - The controller sends back a report without it, and stops a stray with TaskStop, logged `stray background work stopped: Task K <id>` (`subagents.md` sections 1 and 2, `templates/implementer-report.md`).
+- **Whole-list saves** (#150). New `pal-review-plan` check 25 and harness-list item 13: a feature that changes which rows count lists every save that writes the whole list back (Pal Center: Pickup, Budget, workstation), each with a test that it keeps the row's stored settings; missing is major (`plan.md` item 9).
+- **Gates and guard tests that can fail** (#151). Each **Gate dry-runs** row and each **Guard tests:** entry names its RED-by-mutation step: the break in the state the task runs it in (`git grep --untracked` for a new file), the command, the failing output. Missing is a round-1 major (`review-plan.md` check 14 and harness-list item 14, `plan.md` item 10, `templates/plan.md`).
+- **Editor warnings can be stale** (#152). A `workflow.md` line every session reads: `go build`, `go vet`, `tsc --noEmit`, `cargo check` and the tests are the truth (`subagents.md` section 4 points to it).
+- **The first QA screenshot waits for a landmark** (#153). The QA warm-up and each step's first capture wait for a visible landmark, never a fixed delay or network idle (`qa.md` step 3). `templates/screens.spec.ts` takes a `ready` selector per page (default `main`) in place of `networkidle`.
+- **The QA copy and the owner's folders** (#154). The task reviewer's check 13 asks where the QA copy writes for code that writes to Downloads, Documents, Desktop, Pictures or the home folder; a write to the owner's real folder is major. The QA environment redirects those folders (`subagents.md` section 3, `qa.md` section 2).
+
 ## 1.16.0 — 2026-12-02
 
 Ten harness notes (ai-workshop#136 to #145): one raised in Ellovia Account, four in Personal Portfolio, five in Lim Family Password Vault. The design is `doc/specs/2026-12-02-harness-1.16.0-design.md`. No phase-state field changes. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.17.0.

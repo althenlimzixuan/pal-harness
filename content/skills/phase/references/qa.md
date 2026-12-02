@@ -19,11 +19,18 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
 2. Free memory first (`devops_cicd.md`, **Free memory before heavy runs**). Start the environment
    with `harness.qa_command` from the SSOT worktree, from `origin/staging` of each repo (as
    `references/staging-test.md` section 1 step 2 checks it out). It runs with fakes, so it never
-   needs the owner's accounts or real data.
-3. **The warm-up.** Before the first step, load the app's first page once and wait for it to render,
-   with no screenshot: a dev server (Vite, Next.js, Metro) compiles on its first load, and that cold
-   start can outlast a step's timeout. A step whose first page load still times out is retried once,
-   and `summary.md` notes `cold start: retried` on that row; a second timeout fails the step.
+   needs the owner's accounts or real data. It never writes to the owner's folders: every user folder
+   the app writes to (Downloads, Documents, Desktop, Pictures, the home folder) is sent to the QA
+   environment's own temp folder (an env var or the QA config), and the task review checks it
+   (`references/subagents.md` section 3). A run cut short by low memory re-runs its unfinished steps
+   once, at once (`devops_cicd.md`, **Free memory before heavy runs** step 4), logged
+   `low memory: QA re-run N steps`.
+3. **The warm-up.** Before the first step, load the app's first page once and wait for its landmark to
+   be visible (its main heading, or a named element from the spec's UX outline), with no screenshot:
+   never a fixed delay or network idle. A dev server (Vite, Next.js, Metro) compiles on its first
+   load, and that cold start can outlast a step's timeout. Each step's first screenshot waits for its
+   own landmark the same way. A step whose first page load still times out is retried once, and
+   `summary.md` notes `cold start: retried` on that row; a second timeout fails the step.
 4. Follow each bundle feature's test script in the spec (under `no-owner-test`, each What to expect
    now line). For each step: do it, compare with its expected result, and save a screenshot. Each
    changed screen is screenshotted in its seeded state (the spec's **QA seeds**), and its

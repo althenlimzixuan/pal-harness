@@ -16,9 +16,9 @@ permissions:
   contents: read
 jobs:
   gate:
-    uses: althenlimzixuan/pal-harness/.github/workflows/ci-gate.yml@v1.16.0
+    uses: althenlimzixuan/pal-harness/.github/workflows/ci-gate.yml@v1.17.0
     with:
-      version: 1.16.0
+      version: 1.17.0
       # One line per job: "<job>: <every path it reads>" (code, build files, lint config, a
       # contract copy its drift check compares). .github/workflows/ci.yml is always included.
       jobs: |
@@ -34,6 +34,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # make lint reads LINT_TIMEOUT, 15m when CI is set (go_api.md, golangci-lint).
       - run: make lint
       - run: go build ./...
       - run: make test
@@ -50,7 +51,7 @@ jobs:
     if: ${{ !cancelled() && needs.gate.result == 'success' }}
     permissions:
       contents: write
-    uses: althenlimzixuan/pal-harness/.github/workflows/ci-mark.yml@v1.16.0
+    uses: althenlimzixuan/pal-harness/.github/workflows/ci-mark.yml@v1.17.0
     with:
       fingerprints: ${{ needs.gate.outputs.fingerprints }}
       results: ${{ toJSON(needs) }}

@@ -75,6 +75,10 @@ Every 5 phases Pal walks the north star, the feature list and the later list wit
   version or config than CI. Lint also runs in each task, not only before the push. If they cannot run, wait and run them again; never push
   unchecked and leave it to CI. On Windows, a formatter that flags every file means CRLF endings:
   lint in a checkout with `core.autocrlf input`.
+- **Editor warnings can be stale.** Editor and language-server diagnostics after an edit can lag the
+  files. `go build ./...`, `go vet ./...`, `tsc --noEmit`, `cargo check` and the tests are the truth:
+  a warning is acted on only when one of them reproduces it, and no time goes into chasing the rest.
+  This holds for the session and every subagent.
 
 ## Plain English
 

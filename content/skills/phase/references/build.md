@@ -68,8 +68,8 @@ before this task's test; in a larger build they come in the brief (`references/s
      `(cd <set>/<component> && bash <sdd>/scripts/review-package <set>/specs/NNN-slug/plan.md <base> <head> <workspace>/review-<base7>..<head7>.diff)`.
 2. Review each task when its agent finishes; fix rounds for these per-task reviews: up to 5. A
    per-task fix round is done when the task's prove-it commands and the repo-wide lint and typecheck
-   pass; the full tests run once, before the PR (section 6). Update `phase-state.yaml` (step 5) as
-   each task lands, not at the end.
+   pass (a **link fix** also needs its real-link cases and scoped re-review: `review.md` section 4); the
+   full tests run once, before the PR (section 6). Update `phase-state.yaml` (step 5) as each task lands.
 
 **After a fix wave** (a task's fix round, a whole-branch review round, a fix now), before the re-review, run
 each test-script step of the affected features that is a command (`curl`, a CLI, `make`), word for word as
