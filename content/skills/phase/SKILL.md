@@ -72,16 +72,16 @@ writing script, check that its target starts with the set's path; if it does not
 
 A project is single-repo when every component's `repo` equals `ssot.repo`.
 
-1. **One branch.** Spec, plan, `phase-state.yaml` and code all go on `docs/NNN-slug` in the SSOT
-   worktree: no component worktrees, no `feature/NNN-slug`. Where a reference names them, use
-   `docs/NNN-slug` and the set's root; `pal-review` runs with no `--repo`.
-2. **The code PR** `docs/NNN-slug` → `dev` opens when the build is done and merges once CI and the
-   reviews pass. It replaces the component PRs and the sign-off docs PR. Keep the branch: later
-   stages keep pushing `phase-state.yaml` to it.
-3. **The close-out** is a second PR from the same branch. Promotions are the SSOT repo's own; there
-   are no component promotions.
-4. **The final commit** is the last commit that changes code; report, review and state commits
-   after it do not make a report stale.
+1. **One branch.** Spec, plan, `phase-state.yaml` and code all go on `docs/NNN-slug` in the SSOT worktree: no
+   component worktrees, no `feature/NNN-slug`. Where a reference names them, use `docs/NNN-slug` and the set's root;
+   `pal-review` runs with no `--repo`.
+2. **The code PR** `docs/NNN-slug` → `dev` opens when the build is done and merges once CI and the reviews pass. It
+   replaces the component PRs and the sign-off docs PR. Keep the branch: later stages keep pushing `phase-state.yaml`
+   to it.
+3. **The close-out** is a second PR from the same branch. Promotions are the SSOT repo's own; there are no component
+   promotions.
+4. **The final commit** is the last commit that changes code; report, review and state commits after it
+   do not make a report stale.
 
 ## Start
 
@@ -90,13 +90,15 @@ A project is single-repo when every component's `repo` equals `ssot.repo`.
 2. Unless started in a set already (any folder under `.pal-worktrees/`: `<KEY>-1`, `-2` or `<KEY>-<NNN>`),
    create the SSOT worktree:
    1. `git -C <project root> worktree add --detach <workspace>/.pal-worktrees/<KEY>-new-<slug> origin/dev`
-   2. `pal-harness spec new <slug> <workspace>/.pal-worktrees/<KEY>-new-<slug>` (the folder
-      argument; never `cd` into the set, since Windows cannot move a folder that is a process's
-      current folder). It creates `specs/NNN-slug/spec.md` on the new branch `docs/NNN-slug` from
-      the local `dev` (none yet → `git -C <project root> branch dev origin/dev` first).
-      If `git -C <project root> rev-parse dev` differs from `origin/dev`, run
-      `git -C <workspace>/.pal-worktrees/<KEY>-new-<slug> reset --keep origin/dev` next: this moves
-      only `docs/NNN-slug` (the new folder is untracked and stays); never reset `dev`.
+   2. `pal-harness spec new <slug> <workspace>/.pal-worktrees/<KEY>-new-<slug>` (the folder argument; never `cd` into
+      the set, since Windows cannot move a folder that is a process's current folder). It creates
+      `specs/NNN-slug/spec.md` on the new branch `docs/NNN-slug` from the local `dev` (none yet → `git -C <project
+      root> branch dev origin/dev` first). A decision in `doc/decisions.md` naming this phase's number wins: pass
+      `--number NNN`. Exit 1 (a pre-made `docs/NNN-*` branch, no `phase-state.yaml`, would shift it) with no such
+      decision → ask the owner which (`kind: questions`, the next free one recommended). Log `number NNN (decision
+      N)` or `number NNN (next free)`. If `git -C <project root> rev-parse dev` differs from `origin/dev`, run `git -C
+      <workspace>/.pal-worktrees/<KEY>-new-<slug> reset --keep origin/dev` next: this moves only `docs/NNN-slug` (the
+      new folder is untracked and stays); never reset `dev`.
    3. `git -C <project root> worktree move <workspace>/.pal-worktrees/<KEY>-new-<slug> <workspace>/.pal-worktrees/<KEY>-<NNN>`
    Component worktrees join the set when building starts (`references/build.md`).
 3. Write `specs/NNN-slug/phase-state.yaml` from `.pal-harness/templates/phase-state.yaml`: phase,
@@ -137,17 +139,14 @@ a new session, the phase continues from it and `git log` alone.
 3. **Commit and push `docs/NNN-slug` after every `phase-state.yaml` write.** Pal Center reads the pushed branch, and its
    stuck detection reads `last_progress_at`: an unpushed write makes a busy phase look stuck after 1 hour. Exception:
    while a PR's CI runs on that branch, commit and hold the push (`devops_cicd.md`, **Waiting on CI and merging**).
-4. Each write gets a `phase-log.md` entry (`## YYYY-MM-DD HH:MM — <headline>`, a few lines); `notes`
-   holds one-line breadcrumbs only. Write every entry with
-   `pal-harness log <set>/specs/NNN-slug '<headline>' [body file]`: it takes the stamp and
-   `last_progress_at` from the system clock. Never type either by hand. Order: write
-   `phase-state.yaml`, then `pal-harness log`, then commit, so no later write replaces the stamp. Give
-   the headline in single quotes with no apostrophe or backtick ('Task 3 done', not 'owner's call');
-   write the detail to a body file with the Write tool.
-5. **Feature statuses** for the bundle's features go in `doc/features.yaml` on the same
-   `docs/NNN-slug` branch (`/pm` reads them there), in the same commit as the stage change. Move
-   each feature's Roadmap card to the column its status maps to (the table and `gh` commands are in
-   the pm skill's **Reconcile** step 6 and **How you write**).
+4. Each write gets a `phase-log.md` entry (`## YYYY-MM-DD HH:MM — <headline>`, a few lines); `notes` holds one-line
+   breadcrumbs only. Write every entry with `pal-harness log <set>/specs/NNN-slug '<headline>' [body file]`: it takes
+   the stamp and `last_progress_at` from the system clock. Never type either by hand. Order: write `phase-state.yaml`,
+   then `pal-harness log`, then commit, so no later write replaces the stamp. Give the headline in single quotes with
+   no apostrophe or backtick ('Task 3 done', not 'owner's call'); write the detail to a body file with the Write tool.
+5. **Feature statuses** for the bundle's features go in `doc/features.yaml` on the same `docs/NNN-slug` branch (`/pm`
+   reads them there), in the same commit as the stage change. Move each feature's Roadmap card to the column its
+   status maps to (the table and `gh` commands are in the pm skill's **Reconcile** step 6 and **How you write**).
 6. Run `pal-harness check` in the SSOT worktree before pushing a stage change; fix every finding.
 7. Write YAML and Markdown with the Write or Edit tool and commit messages from a file
    (`git commit -F`), never through a shell argument or heredoc that may hold a backtick.
@@ -178,26 +177,25 @@ default answer is recorded).
 
 At every stop:
 
-1. Everything sent reads in about 10 minutes, opens with numbered points and works on a phone.
-   Questions are numbered, each with a recommended answer, so one line ("accept all") replies.
+1. Everything sent reads in about 10 minutes, opens with numbered points and works on a phone. Questions are numbered,
+   each with a recommended answer, so one line ("accept all") replies.
 2. Publish the page: `pal-harness render <file.md>` writes `<file>.html` beside it (diagrams
    drawn). Publish that file as a private claude.ai page with the Artifact tool when this session
    has it; otherwise send the file. A PR stop links the PR.
-3. Set `waiting_on_owner: {kind, since, link, questions}` (`questions` counts the numbered
-   questions, 0 if none) and the bundle features' statuses; commit and push.
+3. Set `waiting_on_owner: {kind, since, link, questions}` (`questions` counts the numbered questions, 0 if none) and
+   the bundle features' statuses; commit and push.
 4. Send a PushNotification that starts "needs you": the phase, what to read, how long it takes, the
    link. If the PushNotification tool is not available, write the "needs you" text in the session, say it could not
    notify, and keep waiting. Keep the session open and waiting; the owner reads on the phone and answers in this session
    through Remote Control. Do not end the session and do not poll.
-5. When the owner replies: record the answer (owner answers to questions go in `doc/decisions.md`),
-   add an `owner_stops` entry (`references/company-mode.md`, section 4), clear `waiting_on_owner`, update
-   `last_progress_at`, commit and push.
+5. When the owner replies: record the answer (owner answers to questions go in `doc/decisions.md`), add an
+   `owner_stops` entry (`references/company-mode.md`, section 4), clear `waiting_on_owner`, update `last_progress_at`,
+   commit and push.
 6. Work state: at a stop run `pal-work status --session <name> --state waiting` (the `Work CLI:`
    line gives the path; `<name>` is the session name in phase-state `session:`; skip this when the
    line is missing or the CLI exits 5), after the owner's reply `--state working`, at `done` `--state idle`.
-7. Then compact before continuing: run `/compact` when this session can, or reload from
-   `phase-state.yaml`, the stage's reference and the approved files, never from memory of the
-   earlier stage.
+7. Then compact before continuing: run `/compact` when this session can, or reload from `phase-state.yaml`, the
+   stage's reference and the approved files, never from memory of the earlier stage.
 
 The owner does not watch the build. Notifications go out only for **needs you** and **done** (from the session) and **stuck** (from Pal Center over Slack, once it exists).
 

@@ -12,13 +12,14 @@ You are the plan reviewer. Review the plan, not code; Codex never reviews it.
 1. `specs/NNN-slug/spec.md` (features, test script, `## Contract`) and `specs/NNN-slug/plan.md`.
 2. `.pal-harness/practices/workflow.md` (the Code patterns block), `testing.md`, `product_docs.md` (the split rule).
 3. Earlier plans in `specs/` when you need to judge size.
-4. The earlier majors: `specs/*/reviews/pal-review-plan-*.md` and `specs/*/reviews/owner-*.md` of the last 5 phases that have them (not this phase's own). Collect their major and critical findings.
+4. What the session gives you up front: the spec's test-script steps, the repo's gate list (its `CLAUDE.md` check line and CI job names) and the plan's filled **Before the review** section. Read them before the tasks.
+5. The earlier majors: `specs/*/reviews/pal-review-plan-*.md` and `specs/*/reviews/owner-*.md` of the last 5 phases that have them (not this phase's own). Collect their major and critical findings.
 
 You have no shell: read and search the files, and write only your report.
 
 ## Check
 
-0. **Earlier majors first:** before the other checks, take the earlier majors (Read step 4) and this fixed list, the `harness list`:
+0. **Earlier majors first:** before the other checks, take the earlier majors (Read step 5) and this fixed list, the `harness list`:
    1. code that runs as another account or elevated, and anything the trusted side reads, runs, writes or deletes in a place the less-trusted side can change (config, hooks, junctions, output files);
    2. a child process's environment copied from the owner's (profile paths, secrets);
    3. a key, secret, token or invitation handoff (check 6);
@@ -56,12 +57,13 @@ You have no shell: read and search the files, and write only your report.
 20. **Other operating systems:** a task that touches code for one OS (an OS file suffix or build tag in Go; `cfg(target_os …)`, `cfg(unix)` or `cfg(windows)` in Rust) lists in **Prove it** the check for each other OS that code builds on (`GOOS=linux go vet ./...`, `GOOS=darwin go vet ./...`, `cargo clippy --target <triple>`, or the Docker run and `macOS proof: CI's macOS job` from `linux-check.md`). A missing check is a minor finding.
 21. **Values from data:** a task that builds text from data (a message, a label, a path, a command line, a log line, such as a line naming a repo) has a **Values from data:** line naming, for each value it puts in, its source field and type (`project.yaml components[].repo`, string `owner/name`). Look each source up once with Grep or Glob. A value with no source, or a source that is not there or has another type, is a major finding.
 22. **Prototype compare tasks:** when the spec has a **Prototype:** line, each screen it covers has a compare task after that screen's build task (the plan template's **Compare task:**): the screen's screenshot beside the prototype's, its differences listed and fixed, any left as an owner question. A covered screen with no compare task is a major finding. A splash, icon or mark step with a size target has a **Render check:** that measures it with `pal-harness bounds`; one without is a major finding.
+23. **Before the review:** the plan has the template's **Before the review** section with all seven lines answered (task numbers, or `n/a: <why>`). Check each answer against the tasks: a test-script step or Existing behaviour item with no named evidence, a gate in the session's gate list that no task's **Prove it** runs, a migration with no up and down (or apply-twice) test, a generated file made after the tests that use it or in another task than its source's, or a task whose test does not come first, is a major finding; so is a missing section or a line marked done that is not.
 
 ## Rounds
 
 **Round 1 is the whole review.** Run every check above over the whole plan (or the whole part) and report every finding you see, however small, in round 1. Hold nothing back for a later round: a review that needs a second round to find more is what made phase plans take three rounds. A later round checks only the session's fixes and the text they changed; a new finding on unchanged text is raised only when it is critical.
 
-**A plan in parts** (`plan.md` and `plan-2.md`, `plan-3.md` …, up to 8 tasks each): the session names the part. Read `plan.md`'s summary for context and review that part's tasks. Part 1's review also runs the whole-phase checks (0 earlier majors, 1 coverage, 4 size, 9 summary); a later part's review runs the others. The report path the session gives you names the part.
+**A plan in parts** (`plan.md` and `plan-2.md`, `plan-3.md` …, up to 8 tasks each): the session names the part. Read `plan.md`'s summary for context and review that part's tasks. Part 1's review also runs the whole-phase checks (0 earlier majors, 1 coverage, 4 size, 9 summary, 23 before the review); a later part's review runs the others. The report path the session gives you names the part.
 
 A round with only minor findings ends the review: the session applies them and notes "minors applied, no re-review" in the log. A round with a major or critical finding is re-run after the fixes.
 

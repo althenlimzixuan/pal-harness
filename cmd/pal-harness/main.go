@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -37,7 +38,7 @@ const usage = `usage:
   pal-harness check [--reader <version>] [dir]
   pal-harness generate [dir]
   pal-harness pin [dir]
-  pal-harness spec new <slug> [dir]
+  pal-harness spec new [--number NNN] <slug> [dir]
   pal-harness adr new <slug> [--conflict] [dir]
   pal-harness render <file.md>
   pal-harness log <phase folder> <headline> [body file]
@@ -51,6 +52,7 @@ const usage = `usage:
   pal-harness fingerprint [--rev HEAD] [--with <path>]... [--dir .] <spec file | ->
   pal-harness utf8 [dir]
   pal-harness serve [--port 0] [--for 30m] <dir>
+  pal-harness measure [--widths 320,360,768,1280] [--height 800] [--select <css>]... [--browser <path>] [--timeout 30s] <url>...
   pal-harness version
 `
 
@@ -136,6 +138,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runFingerprint(rest, stdout, stderr)
 	case "serve":
 		return runServe(rest, stdout, stderr)
+	case "measure":
+		return runMeasure(rest, stdout, stderr)
 	case "utf8":
 		if len(rest) > 1 {
 			return usageErr(stderr, "utf8 takes at most one directory")
@@ -559,10 +563,26 @@ func readTemplate(dir, name string) (string, error) {
 func runNew(kind string, args []string, stdout, stderr io.Writer) int {
 	var pos []string
 	conflict := false
-	for _, a := range args {
+	want := 0
+	for i := 0; i < len(args); i++ {
+		a := args[i]
 		switch {
 		case a == "--conflict" && kind == "adr":
 			conflict = true
+		case kind == "spec" && (a == "--number" || strings.HasPrefix(a, "--number=")):
+			v, ok := strings.CutPrefix(a, "--number=")
+			if !ok {
+				if i+1 >= len(args) {
+					return usageErr(stderr, "--number needs a three-digit number, such as 017")
+				}
+				i++
+				v = args[i]
+			}
+			n, err := parseSpecNumber(v)
+			if err != nil {
+				return usageErr(stderr, err.Error())
+			}
+			want = n
 		case strings.HasPrefix(a, "--"):
 			return usageErr(stderr, "unknown flag: "+a)
 		default:
@@ -583,7 +603,16 @@ func runNew(kind string, args []string, stdout, stderr io.Writer) int {
 	if kind == "adr" {
 		return newADR(dir, slug, conflict, stdout, stderr)
 	}
-	return newSpec(dir, slug, stdout, stderr)
+	return newSpec(dir, slug, want, stdout, stderr)
+}
+
+// parseSpecNumber reads --number: exactly three digits, 001 to 999.
+func parseSpecNumber(v string) (int, error) {
+	n, ok := seq.Spec(v + "-")
+	if !ok || len(v) != 3 || n == 0 {
+		return 0, fmt.Errorf("--number needs a three-digit number from 001 to 999, such as 017; got %q", v)
+	}
+	return n, nil
 }
 
 func fail(stderr io.Writer, f string, a ...any) int {
@@ -714,7 +743,7 @@ func exitCode(err error) int {
 // writeFile creates the spec file; tests replace it to force a failure.
 var writeFile = writeNew
 
-func newSpec(dir, slug string, stdout, stderr io.Writer) int {
+func newSpec(dir, slug string, want int, stdout, stderr io.Writer) int {
 	st, err := git(dir, "status", "--porcelain")
 	if err != nil {
 		return fail(stderr, "git status failed: %v: %s", err, st)
@@ -729,26 +758,54 @@ func newSpec(dir, slug string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(stderr, "%v", err)
 	}
-	n, err := number.NextSpec(dir)
+	// Numbers already taken: the tree's specs/, dev's and origin/dev's specs/
+	// (the new branch starts from one of them).
+	taken, err := takenSpecs(dir)
 	if err != nil {
 		return fail(stderr, "%v", err)
 	}
-	// Numbers already taken elsewhere: dev's and origin/dev's specs/ (the new
-	// branch starts from one of them) and every docs/NNN-* branch, local or remote,
-	// so two specs in flight never share a number.
-	names, err := devEntries(dir, "specs/", "tree")
+	// And every docs/NNN-* branch, local or remote, so two specs in flight never
+	// share a number. A branch with no specs/NNN-*/phase-state.yaml of its own
+	// number is pre-made (made by hand ahead of its phase): it does not take
+	// its number, and it never shifts the next one silently.
+	inFlight, preMade, err := specBranches(dir)
 	if err != nil {
 		return fail(stderr, "%v", err)
 	}
-	// refs/remotes/*/docs (no trailing /*) matches no remote branch in git's
-	// for-each-ref, so the remote pattern names the branches explicitly.
-	refs, err := git(dir, "for-each-ref", "--format=%(refname:short)", "refs/heads/docs", "refs/remotes/*/docs/*")
-	if err != nil {
-		return fail(stderr, "git for-each-ref failed: %v: %s", err, refs)
+	n := 1
+	for num := range taken {
+		n = max(n, num+1)
 	}
-	names = append(names, strings.Fields(refs)...)
-	if m := seq.MaxSpec(names) + 1; m > n {
-		n = m
+	for num := range inFlight {
+		n = max(n, num+1)
+	}
+	if want > 0 {
+		if _, ok := taken[want]; ok {
+			return fail(stderr, "spec number %03d is taken: specs/%03d-* exists in the tree, on dev or on origin/dev", want, want)
+		}
+		if b, ok := inFlight[want]; ok {
+			return fail(stderr, "spec number %03d is taken: %s has a phase-state.yaml (a phase in flight)", want, b)
+		}
+		n = want
+	} else {
+		var shift []string
+		top := 0
+		for num, branches := range preMade {
+			if num >= n {
+				shift = append(shift, branches...)
+				top = max(top, num)
+			}
+		}
+		if len(shift) > 0 {
+			slices.Sort(shift)
+			word := "branch"
+			if len(shift) > 1 {
+				word = "branches"
+			}
+			fmt.Fprintf(stderr, "spec new: pre-made %s %s (no phase-state.yaml) would make this phase %03d, not %03d (the next free number); rerun with --number %03d or --number %03d\n",
+				word, strings.Join(shift, ", "), top+1, n, n, top+1)
+			return 1
+		}
 	}
 	name := fmt.Sprintf("%03d-%s", n, slug)
 	branch := "docs/" + name
@@ -780,6 +837,74 @@ func newSpec(dir, slug string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, path)
 	return 0
+}
+
+// takenSpecs is the set of spec numbers in the tree's specs/ and on dev's and
+// origin/dev's specs/.
+func takenSpecs(dir string) (map[int]bool, error) {
+	taken := map[int]bool{}
+	entries, err := os.ReadDir(filepath.Join(dir, "specs"))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() {
+			names = append(names, e.Name())
+		}
+	}
+	dev, err := devEntries(dir, "specs/", "tree")
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range append(names, dev...) {
+		if num, ok := seq.Spec(path.Base(name)); ok {
+			taken[num] = true
+		}
+	}
+	return taken, nil
+}
+
+// specBranches sorts the docs/NNN-* branches, local and remote, by number: in
+// flight when the branch holds specs/NNN-*/phase-state.yaml with its own NNN
+// (the first such branch is kept), pre-made otherwise.
+func specBranches(dir string) (inFlight map[int]string, preMade map[int][]string, err error) {
+	// refs/remotes/*/docs (no trailing /*) matches no remote branch in git's
+	// for-each-ref, so the remote pattern names the branches explicitly.
+	refs, err := git(dir, "for-each-ref", "--format=%(refname)", "refs/heads/docs", "refs/remotes/*/docs/*")
+	if err != nil {
+		return nil, nil, fmt.Errorf("git for-each-ref failed: %v: %s", err, refs)
+	}
+	inFlight, preMade = map[int]string{}, map[int][]string{}
+	for _, ref := range strings.Fields(refs) {
+		num, ok := seq.Spec(path.Base(ref))
+		if !ok {
+			continue
+		}
+		short := strings.TrimPrefix(strings.TrimPrefix(ref, "refs/heads/"), "refs/remotes/")
+		files, err := git(dir, "ls-tree", "-r", "--name-only", ref, "--", "specs/")
+		if err != nil {
+			return nil, nil, fmt.Errorf("git ls-tree %s failed: %v: %s", short, err, files)
+		}
+		live := false
+		for _, f := range strings.Split(files, "\n") {
+			parts := strings.Split(f, "/")
+			if len(parts) == 3 && parts[2] == "phase-state.yaml" {
+				if v, ok := seq.Spec(parts[1]); ok && v == num {
+					live = true
+					break
+				}
+			}
+		}
+		if live {
+			if _, seen := inFlight[num]; !seen {
+				inFlight[num] = short
+			}
+		} else {
+			preMade[num] = append(preMade[num], short)
+		}
+	}
+	return inFlight, preMade, nil
 }
 
 // runRender writes <file>.html beside the Markdown file. Diagram links are
