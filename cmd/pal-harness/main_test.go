@@ -488,14 +488,28 @@ func specNewAt(t *testing.T, dir, slug, want string) {
 
 func TestSpecNewSkipsLocalBranchNumbers(t *testing.T) {
 	dir := gitRepo(t)
-	tgit(t, dir, "branch", "docs/001-dup")
+	branchWith(t, dir, "docs/001-dup", "specs/001-dup/phase-state.yaml")
 	specNewAt(t, dir, "dup", "002-dup")
+}
+
+// branchWith makes a local branch from dev with files committed on it; the
+// repo is left on main.
+func branchWith(t *testing.T, dir, branch string, files ...string) {
+	t.Helper()
+	tgit(t, dir, "switch", "-q", "-c", branch, "dev")
+	for _, f := range files {
+		write(t, dir, f, "x\n")
+		tgit(t, dir, "add", "--", f)
+	}
+	tgit(t, dir, "commit", "-q", "--allow-empty", "-m", "branch")
+	tgit(t, dir, "switch", "-q", "main")
 }
 
 // Two specs in flight on unmerged branches must not share a number.
 func TestSpecNewInFlightBranches(t *testing.T) {
 	dir := gitRepo(t)
 	specNewAt(t, dir, "alpha", "001-alpha")
+	write(t, dir, "specs/001-alpha/phase-state.yaml", "phase: \"001\"\n")
 	tgit(t, dir, "add", "-A")
 	tgit(t, dir, "commit", "-m", "alpha")
 	tgit(t, dir, "switch", "dev")
@@ -530,7 +544,7 @@ func TestSpecNewRemoteNumbering(t *testing.T) {
 		dir := gitRepo(t)
 		withOrigin(t, dir)
 		tgit(t, dir, "push", "-q", "origin", "dev")
-		pushCommit(t, dir, "docs/004-remote")
+		pushCommit(t, dir, "docs/004-remote", "specs/004-remote/phase-state.yaml")
 		specNewAt(t, dir, "next", "005-next")
 	})
 	t.Run("origin dev specs", func(t *testing.T) {
@@ -599,6 +613,105 @@ func TestSpecNewStops(t *testing.T) {
 				t.Fatalf("left a branch: %q", b)
 			}
 		})
+	}
+}
+
+// pal-harness 1.14.0: a pre-made docs/NNN branch (no phase state) stops spec new
+// instead of shifting the number, and --number picks it (design B).
+func TestSpecNewPreMade(t *testing.T) {
+	// premade is a repo whose origin dev holds spec 016 and that has a
+	// pre-made origin/docs/017-design with no phase state.
+	premade := func(t *testing.T) string {
+		dir := specOrigin(t)
+		pushCommit(t, dir, "dev", "specs/016-source/spec.md")
+		pushCommit(t, dir, "docs/017-design", "specs/017-design/notes.md")
+		tgit(t, dir, "fetch", "-q", "origin")
+		return dir
+	}
+	t.Run("stops", func(t *testing.T) {
+		dir := premade(t)
+		before := repoState(t, dir)
+		code, _, errs := do(t, "spec", "new", "next", dir)
+		for _, want := range []string{"origin/docs/017-design", "no phase-state.yaml",
+			"018, not 017", "--number 017", "--number 018"} {
+			if !strings.Contains(errs, want) {
+				t.Errorf("err %q lacks %q", errs, want)
+			}
+		}
+		if code != 1 {
+			t.Fatalf("code %d, want 1", code)
+		}
+		if after := repoState(t, dir); after != before {
+			t.Fatalf("repo changed:\n%s\nwas:\n%s", after, before)
+		}
+		if b := tgit(t, dir, "branch", "--list", "docs/*"); b != "" {
+			t.Fatalf("left a branch: %q", b)
+		}
+	})
+	t.Run("number reuses it", func(t *testing.T) {
+		dir := premade(t)
+		code, out, errs := do(t, "spec", "new", "--number", "017", "next", dir)
+		if code != 0 || strings.TrimSpace(out) != filepath.Join(dir, "specs", "017-next", "spec.md") {
+			t.Fatalf("%d %q %s", code, out, errs)
+		}
+		if b := tgit(t, dir, "branch", "--show-current"); b != "docs/017-next" {
+			t.Fatalf("branch %q", b)
+		}
+	})
+	t.Run("number after the shift", func(t *testing.T) {
+		dir := premade(t)
+		specNewAtArgs(t, dir, "018-next", "spec", "new", "next", "--number=018", dir)
+	})
+	t.Run("taken on dev", func(t *testing.T) {
+		dir := premade(t)
+		code, _, errs := do(t, "spec", "new", "--number", "016", "next", dir)
+		if code != 2 || !strings.Contains(errs, "016 is taken") {
+			t.Fatalf("%d %s", code, errs)
+		}
+	})
+	t.Run("taken in flight", func(t *testing.T) {
+		dir := premade(t)
+		pushCommit(t, dir, "docs/019-live", "specs/019-live/phase-state.yaml")
+		tgit(t, dir, "fetch", "-q", "origin")
+		code, _, errs := do(t, "spec", "new", "--number", "019", "next", dir)
+		if code != 2 || !strings.Contains(errs, "019 is taken") || !strings.Contains(errs, "origin/docs/019-live") {
+			t.Fatalf("%d %s", code, errs)
+		}
+	})
+	t.Run("in flight raises with no stop", func(t *testing.T) {
+		dir := premade(t)
+		pushCommit(t, dir, "docs/019-live", "specs/019-live/phase-state.yaml")
+		tgit(t, dir, "fetch", "-q", "origin")
+		specNewAt(t, dir, "next", "020-next")
+	})
+	t.Run("pre-made below the next number", func(t *testing.T) {
+		dir := specOrigin(t)
+		pushCommit(t, dir, "dev", "specs/016-source/spec.md")
+		pushCommit(t, dir, "docs/003-old")
+		tgit(t, dir, "fetch", "-q", "origin")
+		specNewAt(t, dir, "next", "017-next")
+	})
+	t.Run("bad number", func(t *testing.T) {
+		dir := premade(t)
+		for _, n := range []string{"abc", "0", "1000", "17"} {
+			if code, _, errs := do(t, "spec", "new", "--number", n, "next", dir); code != 2 || !strings.Contains(errs, "--number") {
+				t.Errorf("%s: %d %s", n, code, errs)
+			}
+		}
+		if code, _, errs := do(t, "spec", "new", "next", dir, "--number"); code != 2 || !strings.Contains(errs, "--number") {
+			t.Errorf("missing value: %d %s", code, errs)
+		}
+		if code, _, _ := do(t, "adr", "new", "--number", "017", "x", dir); code != 2 {
+			t.Errorf("adr accepted --number")
+		}
+	})
+}
+
+func specNewAtArgs(t *testing.T, dir, want string, args ...string) {
+	t.Helper()
+	code, out, errs := do(t, args...)
+	if code != 0 || strings.TrimSpace(out) != filepath.Join(dir, "specs", want, "spec.md") {
+		t.Fatalf("%v: %d %q %s", args, code, out, errs)
 	}
 }
 
