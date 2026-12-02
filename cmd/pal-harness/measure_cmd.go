@@ -41,6 +41,7 @@ type measureConfig struct {
 	Widths  []int    `json:"widths"`
 	Height  int      `json:"height"`
 	Selects []string `json:"selects"`
+	Texts   []string `json:"texts"`
 }
 
 type measureOut struct {
@@ -66,6 +67,7 @@ type measureResult struct {
 	ClientWidth int          `json:"clientWidth"`
 	Out         []measureOut `json:"out"`
 	Boxes       []measureBox `json:"boxes"`
+	Missing     []string     `json:"missing"` // --text words the page does not show
 	Error       string       `json:"error"`
 }
 
@@ -133,6 +135,8 @@ func runMeasure(args []string, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", 30*time.Second, "")
 	var selects stringList
 	fs.Var(&selects, "select", "")
+	var texts stringList
+	fs.Var(&texts, "text", "")
 	if err := fs.Parse(args); err != nil {
 		return usageErr(stderr, "measure: "+err.Error())
 	}
@@ -154,7 +158,7 @@ func runMeasure(args []string, stdout, stderr io.Writer) int {
 		return usageErr(stderr, "measure: --timeout must be above 0 and at most 10m")
 	}
 	var target *url.URL
-	cfg := measureConfig{Widths: widths, Height: *height, Selects: selects}
+	cfg := measureConfig{Widths: widths, Height: *height, Selects: selects, Texts: texts}
 	for _, raw := range fs.Args() {
 		u, err := url.Parse(raw)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -169,6 +173,9 @@ func runMeasure(args []string, stdout, stderr io.Writer) int {
 	}
 	if cfg.Selects == nil {
 		cfg.Selects = []string{}
+	}
+	if cfg.Texts == nil {
+		cfg.Texts = []string{}
 	}
 
 	client := &http.Client{Timeout: 15 * time.Second}
@@ -329,8 +336,8 @@ func measureHandler(target *url.URL, cfg measureConfig, results chan<- []byte) h
 	return mux
 }
 
-// reportMeasure prints the results: 0 no overflow, 1 overflow or a --select
-// not found or invalid, 2 a page that could not be measured.
+// reportMeasure prints the results: 0 no overflow, 1 overflow, a --select
+// not found or invalid, or --text words not shown, 2 a page that could not be measured.
 func reportMeasure(res []measureResult, w io.Writer) int {
 	overflow, missing, broken := 0, 0, 0
 	for _, r := range res {
@@ -366,6 +373,10 @@ func reportMeasure(res []measureResult, w io.Writer) int {
 				}
 				fmt.Fprintf(w, "  %s: x %d y %d w %d h %d, right gap %d%s\n", b.Sel, b.X, b.Y, b.W, b.H, b.Gap, more)
 			}
+		}
+		for _, m := range r.Missing {
+			fmt.Fprintf(w, "  text not shown: %q\n", m)
+			missing++
 		}
 	}
 	switch {
@@ -438,8 +449,12 @@ const measureHTML = `<!doctype html>
       return { sel: sel, n: list.length, x: Math.round(r.left + win.scrollX), y: Math.round(r.top + win.scrollY),
         w: Math.round(r.width), h: Math.round(r.height), gap: Math.round(cw - r.right) };
     });
+    function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+    var shown = norm(body ? body.innerText : '');
+    var missing = cfg.texts.filter(function (t) { return shown.indexOf(norm(t)) < 0; });
     return { path: p, width: w, scrollWidth: sw, clientWidth: cw,
-      out: over.slice(0, 5).map(function (o) { return { sel: path(o.el, body), right: o.right }; }), boxes: boxes };
+      out: over.slice(0, 5).map(function (o) { return { sel: path(o.el, body), right: o.right }; }), boxes: boxes,
+      missing: missing };
   }
   function one(p, w) {
     var f = document.createElement('iframe');
