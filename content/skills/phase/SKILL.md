@@ -77,12 +77,9 @@ A project is single-repo when every component's `repo` equals `ssot.repo`.
    component worktrees, no `feature/NNN-slug`. Where a reference names them, use `docs/NNN-slug` and the set's root;
    `pal-review` runs with no `--repo`.
 2. **The code PR** `docs/NNN-slug` → `dev` opens when the build is done and merges once CI and the reviews pass. It
-   replaces the component PRs and the sign-off docs PR. Keep the branch: later stages keep pushing `phase-state.yaml`
-   to it.
-3. **The close-out** is a second PR from the same branch. Promotions are the SSOT repo's own; there are no component
-   promotions.
-4. **The final commit** is the last commit that changes code; report, review and state commits after it
-   do not make a report stale.
+   replaces the component PRs and the sign-off docs PR. Keep the branch: later stages keep pushing `phase-state.yaml` to it.
+3. **The close-out** is a second PR from the same branch. Promotions are the SSOT repo's own; there are no component promotions.
+4. **The final commit** is the last commit that changes code; report, review and state commits after it do not make a report stale.
 
 ## Start
 
@@ -119,8 +116,7 @@ A project is single-repo when every component's `repo` equals `ssot.repo`.
    `git -C <project root> worktree add <set> docs/NNN-slug` (git makes the local branch from the
    remote one), then each component's `feature/NNN-slug` the same way. A local branch that already exists
    (`docs/NNN-slug`, `feature/NNN-slug`) is reattached, then `git -C <path> pull --ff-only` in that worktree.
-3. Read `phase-state.yaml`, the last entries of `phase-log.md` and the stage's reference. They and
-   `git log` win over anything you remember.
+3. Read `phase-state.yaml`, the last entries of `phase-log.md` and the stage's reference. They and `git log` win over anything you remember.
 4. Set `session:` to this session's name if known, write a "resumed" log entry, push.
 5. `waiting_on_owner` set → send its link again and wait (**Owner stops** step 4). Exception: at
    `stage: signoff` waiting for another phase's staging test, check that phase; once it is `done`,
@@ -135,6 +131,10 @@ a new session, the phase continues from it and `git log` alone.
    branch (from `dev` once the phase is `done`). Write only the template's keys; `pal-harness check`
    rejects unknown ones. Quote `phase: "NNN"` and gate dates (`"YYYY-MM-DD"`). Write an optional key
    (`qa`, `owner_stops`) only when it holds a non-default value, so an older Pal Center can still read the file.
+   `stage:` is one of `spec`, `spec-review`, `planning`, `plan-review`, `building`, `code-review`, `signoff`,
+   `staging-test`, `shipping`, `done`: it is `signoff`, never `sign-off`, and QA is not a stage but the `qa:` key
+   (`none`, `running`, `passed`, `failed`). `waiting_on_owner.kind` is one of `spec-review`, `plan-review`,
+   `questions`, `findings`, `signoff`, `staging-test`. `pal-harness check` rejects any other value.
 2. Update `last_progress_at` (RFC 3339 with offset; `pal-harness log` writes it) at every task and
    every stage change; `tasks` as tasks finish; `ci` as CI changes; `stage` on entering a stage; a gate's date when it passes.
 3. **Commit and push `docs/NNN-slug` after every `phase-state.yaml` write.** Pal Center reads the pushed branch, and its

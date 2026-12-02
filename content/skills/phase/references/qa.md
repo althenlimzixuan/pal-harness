@@ -16,7 +16,8 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
 ## 2. Run it
 
 1. Set `qa: running` in `phase-state.yaml`, write the log entry, commit and push.
-2. Free memory first (`devops_cicd.md`, **Free memory before heavy runs**). Start the environment
+2. Free memory first: `pal-harness mem --wait 9m` in the foreground before every QA run (it returns at
+   once when memory is fine; `devops_cicd.md`, **Free memory before heavy runs**). Start the environment
    with `harness.qa_command` from the SSOT worktree, from `origin/staging` of each repo (as
    `references/staging-test.md` section 1 step 2 checks it out). It runs with fakes, so it never
    needs the owner's accounts or real data. It never writes to the owner's folders: every user folder
@@ -24,7 +25,8 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    environment's own temp folder (an env var or the QA config), and the task review checks it
    (`references/subagents.md` section 3). A run cut short by low memory re-runs its unfinished steps
    once, at once (`devops_cicd.md`, **Free memory before heavy runs** step 4), logged
-   `low memory: QA re-run N steps`.
+   `low memory: QA re-run N steps`; a run Claude Code stops for low memory is such a run, never an
+   owner stop.
 3. **The warm-up.** Before the first step, load the app's first page once and wait for its landmark to
    be visible (its main heading, or a named element from the spec's UX outline), with no screenshot:
    never a fixed delay or network idle. A dev server (Vite, Next.js, Metro) compiles on its first
@@ -36,6 +38,12 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    changed screen is screenshotted in its seeded state (the spec's **QA seeds**), and its
    `summary.md` row names the seed it showed. A screen that comes up empty when its seed exists is a
    failed step.
+   **A stale frame.** The browser tool's first screenshot after a page load can show a stale frame
+   (a Loading state). A step is judged only on a screenshot that shows its landmark: take another
+   after the landmark wait or the next action. A Loading frame alone never passes or fails a step.
+   **Owner test only.** A step the spec marks `QA: owner test only (<reason>)` (the QA copy's fakes
+   cannot produce its result) is recorded `owner test only` with the reason: not a pass, not a
+   failure. It stays in the owner's staging test.
    **First message steps.** A step whose expected result is what a started session receives first
    (its first message, the notes it is handed) passes on the session's seed file when the QA copy
    cannot open the session (its folders are untrusted, or Claude Code is not signed in there). Read
@@ -47,6 +55,11 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    - `summary.md`: one row per step (feature, step, pass or fail, a one-line note, the screenshot);
      the date, the commit of each repo and the command used at the top;
    - `screens/`: one PNG per step, named `F-012-step-3.png`.
+
+   **An agent running the steps writes no file** (the screenshots its tools save are kept): its brief
+   says so, and it returns the `summary.md` table in its answer, header lines and one row per step.
+   The session writes `qa/summary.md` from that table and logs `QA summary written from the agent's
+   table`, since a subagent's Write is refused.
 6. **Evidence pages.** To look at a page in the browser tools (`summary.md` rendered by
    `pal-harness render`, the `screens/` folder), serve its folder with `pal-harness serve <folder>`
    and open the URL it prints: the browser tools refuse `file:` URLs. It is the one command started

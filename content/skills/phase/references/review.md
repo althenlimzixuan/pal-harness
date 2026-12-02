@@ -1,15 +1,14 @@
 # Stage: review (`code-review`)
 
-One whole-branch review over every `feature/NNN-slug` branch (base `origin/dev`) and the
-`docs/NNN-slug` branch, then the test reports from the final commit. **Merge check first:** before the
-reviewers, `pal-harness merge-check` in every repo. On a conflict (exit 1) merge `origin/dev` in now,
-a bookkeeping file (`doc/decisions.md`, `doc/later.md`, `doc/features.yaml`) keeping both sides'
-entries, run the full check and push; not a fix round. Exit 2: log the reason and go on.
+One whole-branch review over every `feature/NNN-slug` branch (base `origin/dev`) and the `docs/NNN-slug` branch, then
+the test reports from the final commit. **Merge check first:** before the reviewers, `pal-harness merge-check` in every
+repo. On a conflict (exit 1) merge `origin/dev` in now, a bookkeeping file (`doc/decisions.md`, `doc/later.md`,
+`doc/features.yaml`) keeping both sides' entries, run the full check and push; not a fix round. Exit 2: log it, go on.
 
 ## 1. The test reports
 
-Make them once, on the final commit after the last review fix (section 4 step 4), not per reviewer;
-`pal-review-tests` then checks them (`testing.md` has the files, the thresholds and the tools).
+Make them once, on the final commit after the last review fix (section 4 step 4), not per reviewer; `pal-review-tests`
+then checks them (`testing.md` has the files, the thresholds and the tools).
 
 1. Until CI has report jobs, run `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**), then the one
    report command (`make reports`, or `npm run reports` in a Node-only repo) once, locally, on each branch's head (the
@@ -21,11 +20,10 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
    others until the project has staging; once it has staging, regression (and the load test when `load_test: true`)
    runs on staging after the sign-off PR merges (`.pal-harness/skills/phase/references/staging-test.md`).
 3. A report that does not apply is "n/a" with the reason; one with no tooling is a recorded skip.
-4. Blocking: coverage under 80%; a failing test; an API call's p95 more than 20% slower, or a web page's
-   Lighthouse performance score 5 points or more lower, than the previous code, measured by the
-   paired speed check in `testing.md` (the median of the pair ratios, at least 5 pairs, a flagged call re-run alone;
-   the first phase sets the baseline). Fix it, up to 3 rounds, then ask the owner ("needs you"). After each fix,
-   make the reports again on the new final commit.
+4. Blocking: coverage under 80%; a failing test; an API call's p95 more than 20% slower, or a web page's Lighthouse
+   performance score 5 points or more lower, than the previous code, measured by the paired speed check in `testing.md`
+   (the median of the pair ratios, at least 5 pairs, a flagged call re-run alone; the first phase sets the baseline).
+   Fix it, up to 3 rounds, then ask the owner ("needs you"). After each fix, make the reports again on the new final commit.
 5. Under `ci-test-summary` (SKILL.md, **Flow overrides**) make no report files. Once CI is green on the final commit,
    take its test summary (tests passed and failed, and coverage, per component; the contract drift check) from the run
    (`gh run view <id> -R <owner/repo>`) and save it as `specs/NNN-slug/reviews/ci-summary-YYYY-MM-DD-HHmm.md`. The
@@ -41,10 +39,9 @@ Make them once, on the final commit after the last review fix (section 4 step 4)
 
 Run them in parallel.
 
-1. **Codex** (`pal-review` by the path in the session-start context, Bash timeout 600000 ms, from the
-   set's root, `--repo <component path>` per repo, `--spec specs/NNN-slug` for `--kind code` and `uiux`):
-   `run --kind code` every phase; `run --kind uiux` only when the phase changed something on screen
-   (the spec folder holds `screens/`). **Before each code and uiux run**, end spec.md's `## Out of scope` with
+1. **Codex** (`pal-review` by the path in the session-start context, Bash timeout 600000 ms, from the set's root,
+   `--repo <component path>` per repo, `--spec specs/NNN-slug` for `--kind code` and `uiux`): `run --kind code` every
+   phase; `run --kind uiux` only when the phase changed something on screen (the spec folder holds `screens/`). **Before each code and uiux run**, end spec.md's `## Out of scope` with
    `### Settled by the owner`: the phase's `doc/decisions.md` entries and older ones the spec cites, one line each,
    `Decision N: <question> → <answer>`, led by "Decided by the owner (`doc/decisions.md`): not findings unless the
    code breaks one"; then `### Changed in this phase`: each repo's changed files (`git diff --name-only
@@ -84,14 +81,14 @@ Run them in parallel.
 
 ## 3. Severity
 
-The severity table in `workflow.md` applies to every finding, Codex's and Claude's alike. **Outside this phase:** a
-finding in a file the phase did not change, and not caused by its change (its code does not reach it; its screen
-shows it unchanged), is not fixed here: it goes to section 5 and the sign-off PR's **Outside this phase** line.
+The severity table in `workflow.md` applies to every finding, Codex's and Claude's alike. **Outside this phase:** a finding
+in a file the phase did not change, and not caused by its change (its code does not reach it; its screen shows it
+unchanged), is not fixed here: it goes to section 5 and the sign-off PR's **Outside this phase** line.
 
 - **none:** nothing to do. **minor:** Claude decides: fix it, or dismiss it with a one-line reason.
 - **major** and **critical:** one numbered batch to the owner (an owner stop, `kind: findings`,
-  `reviews/owner-YYYY-MM-DD-HHmm.md` by `.pal-harness/templates/owner-stop.md`), critical first,
-  each with its reason, impact, options with what else each stops or hides, and a recommended one.
+  `reviews/owner-YYYY-MM-DD-HHmm.md` by `.pal-harness/templates/owner-stop.md`), critical first, each with its reason,
+  impact, options with what else each stops or hides, and a recommended one.
 
 Each Codex major or critical carries `precondition:` and `likelihood:`; a sub-second race in a command-only tool is
 never critical (`workflow.md`, severity). A downgrade from major or critical is written in the report with the reason,
@@ -118,33 +115,36 @@ fact keeps its level and cites it.
      partly fixed, with that link. The re-check treats owner-facing change beyond the finding as a new finding. A fix
      that changes what the owner sees re-reads the affected features' test scripts (spec, `doc/features.yaml`) and
      updates a step that no longer holds in both; the sign-off PR lists it in Calls I made.
+   - A fixer's report lists **Findings fixed**: each finding with the test that proves it (RED, then GREEN), or
+     `no test: <why>`. The re-review is given the list and checks each finding against its test first; a finding
+     missing from it goes back to the fixer. A **layout fix** (overflow, wrapping, clipping, alignment, a box's size or
+     position) attaches screenshots after the fix at the narrowest supported width, at 1280 px and at the width the
+     finding names (on web, with `pal-harness measure` lines); without them it goes back to the fixer.
    - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed: the fix fails
      part-way, then the owner tries again (a failed Stop then Start, a failed restore then a second restore).
 2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds. A round whose
    only new findings are outside this phase does not count and ends the review.
 3. Still unfixed after the limit → "needs you" with what was tried (`kind: findings`).
-4. After the last code change, make the reports (section 1; under `ci-test-summary`, take the CI summary), so every
-   report comes from the final commit (single-repo: the last commit that changes code; SKILL.md, **Single-repo
-   projects**). Then run `pal-review-tests` on them. A missing, empty or stale report is a finding.
+4. After the last code change, make the reports (section 1; under `ci-test-summary`, take the CI summary), so every report
+   comes from the final commit (single-repo: the last commit that changes code; SKILL.md, **Single-repo projects**).
+   Then run `pal-review-tests` on them. A missing, empty or stale report is a finding.
 
 ## 5. Leftover findings
 
 Each finding not fixed (outside-this-phase ones too) goes to one place, recorded for the sign-off PR's review table:
 
-1. **Backlog**, only when it is a real bug, or tied to a `need` feature: an issue in the repo that owns it, body
-   starting `Feature: F-012. Why: …`, added to the backlog board.
+1. **Backlog**, only when it is a real bug, or tied to a `need` feature: an issue in the repo that owns it, body starting
+   `Feature: F-012. Why: …`, added to the backlog board.
 2. Otherwise one line in `doc/later.md` on `docs/NNN-slug`: `- YYYY-MM-DD — <finding> (source: <reviewer>, phase NNN)`.
 
 ## 6. Merge the component PRs
 
-1. Each `feature/NNN-slug` PR body carries the Codex report summary: the verdict, every major and critical finding
-   with the owner's decision, the minor ones with what Claude did (`workflow.md`).
-2. Each PR into `dev` merges on its own once CI is green and the reviews pass: watch CI in the foreground
-   (`devops_cicd.md`, **Waiting on CI and merging**), then `gh pr merge <n> -R <owner/repo> --merge` (a merge commit,
-   never squash). Do not pass `--delete-branch` from inside a worktree; branches go when the set is removed. A PR
-   whose CI was blocked by the spending limit merges on its green local run instead (`devops_cicd.md`, **CI runs and
-   minutes**); its body links `reviews/local-ci-*.md`.
-3. Single-repo: the code PR `docs/NNN-slug` → `dev` merges here the same way, with the reviews and the reports on
-   it. Keep the branch.
+1. Each `feature/NNN-slug` PR body carries the Codex report summary: the verdict, every major and critical finding with
+   the owner's decision, the minor ones with what Claude did (`workflow.md`).
+2. Each PR into `dev` merges on its own once CI is green and the reviews pass: watch CI in the foreground (`devops_cicd.md`,
+   **Waiting on CI and merging**), then `gh pr merge <n> -R <owner/repo> --merge` (a merge commit, never squash). Do not
+   pass `--delete-branch` from inside a worktree; branches go when the set is removed. A PR whose CI was blocked by the
+   spending limit merges on its green local run instead (`devops_cicd.md`, **CI runs and minutes**); its body links `reviews/local-ci-*.md`.
+3. Single-repo: the code PR `docs/NNN-slug` → `dev` merges here the same way, with the reviews and reports on it. Keep the branch.
 4. `stage: signoff`. Commit and push `docs/NNN-slug`.
 5. Go to `.pal-harness/skills/phase/references/signoff.md`.
