@@ -7,6 +7,8 @@ stage: spec                    # spec | spec-review | planning | plan-review | b
                                # | signoff | staging-test | shipping | done
 waiting_on_owner: null         # or {kind: spec-review|plan-review|questions|findings|signoff|staging-test,
                                #      since: <RFC3339>, link: <phone page or PR URL>, questions: 2}
+# parked:                      # optional (harness 1.21.0): the owner parked the phase; waiting_on_owner
+#   {since: <RFC3339>, reason: "<one line>", until: "<optional: what it waits for, e.g. F-028 done>"}
 approach: inline               # inline | subagent
 session: ""                    # name of the Claude session running this phase
 tasks: {done: 0, total: 0}

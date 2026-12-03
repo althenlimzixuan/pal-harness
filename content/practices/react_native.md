@@ -243,6 +243,9 @@ eas update --branch production               # OTA JS-only update (no store revi
   (`testing.md`, Next.js / React-Specific)
 - Lint and format through the repo's scripts (`npm run lint`, `npm run format`), never a bare
   `npx prettier` (`workflow.md`, **Check before every push**)
+- Type check through `npm run typecheck`, never a bare `tsc --noEmit` or `npx tsc`: with project
+  references (an app and a test `tsconfig`) the script is `"typecheck": "tsc -b"`, else
+  `"typecheck": "tsc --noEmit"`, so the test files are checked as CI checks them
 
 ```yaml
 # tests/e2e/create_trip.yaml — Maestro flow

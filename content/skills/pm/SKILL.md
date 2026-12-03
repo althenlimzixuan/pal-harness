@@ -114,7 +114,7 @@ Run it before your first status line. Never report what you have not reconciled.
 Numbered, about ten lines, phone-readable, after the automation lines (**Mode first**):
 
 1. In flight: each live phase — `NNN-slug`, stage, tasks done/total, CI.
-2. Waiting on you: the count, then one line each (what to do, and the link from `waiting_on_owner`).
+2. Waiting on you: the count, then one line each (what to do, and the link from `waiting_on_owner`). A phase with `parked:` is listed apart, `Parked: NNN-slug — <reason> (until <until>)`, never here.
 3. Retest: the count. Deferred: the count. These never take a recommended slot.
 4. Recommended next, with the proposed bundle and vehicle (below).
 5. Needs Approved to run: the items pickup cannot take on its own (a phase card, or one that needs
@@ -166,11 +166,11 @@ and no `feature/` or `fix/` branches (phase skill, **Single-repo projects**). No
 ## One card at a time
 
 - A project runs one card at a time. A phase blocks new work while its stage is not `staging-test`,
-  `shipping` or `done`; so does a card in `In flight`.
+  `shipping` or `done` and it has no `parked:` line (the owner parked it, maybe for the very card next); so does a card in `In flight`.
+  Starting a parked phase again removes its `parked:` line first (phase skill, **Saved state**), logged `unparked`.
 - The next phase may build while the previous one waits for the owner's staging test; its sign-off
-  PR waits until that test is done (one staging at a time). Under `uat-queue` (phase skill, **Flow
-  overrides**), a phase parked awaiting UAT does not block: pickup may start the next card, and up
-  to 3 phases wait on `staging` together; under `uat-at-end` (Company mode on) held phases never block, with no cap.
+  PR waits until that test is done (one staging at a time). Under `uat-queue` (phase skill, **Flow overrides**), a phase parked
+  awaiting UAT does not block: pickup may start the next card, and up to 3 phases wait on `staging` together; under `uat-at-end` (Company mode on) held phases never block, with no cap.
 
 ## Reviewer findings and the later list
 

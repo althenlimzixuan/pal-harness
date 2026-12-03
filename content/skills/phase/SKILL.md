@@ -117,7 +117,7 @@ A project is single-repo when every component's `repo` equals `ssot.repo`.
    remote one), then each component's `feature/NNN-slug` the same way. A local branch that already exists
    (`docs/NNN-slug`, `feature/NNN-slug`) is reattached, then `git -C <path> pull --ff-only` in that worktree.
 3. Read `phase-state.yaml`, the last entries of `phase-log.md` and the stage's reference. They and `git log` win over anything you remember.
-4. Set `session:` to this session's name if known, write a "resumed" log entry, push.
+4. Set `session:` to this session's name if known, remove `parked:` if set (log `unparked`), write a "resumed" log entry, push.
 5. `waiting_on_owner` set → send its link again and wait (**Owner stops** step 4). Exception: at
    `stage: signoff` waiting for another phase's staging test, check that phase; once it is `done`,
    clear `waiting_on_owner`, push and carry on (`references/signoff.md` section 1). Otherwise carry on with the stage.
@@ -130,7 +130,10 @@ a new session, the phase continues from it and `git log` alone.
 1. **The session is its only writer.** Pal Center and `/pm` read it from the pushed `docs/NNN-slug`
    branch (from `dev` once the phase is `done`). Write only the template's keys; `pal-harness check`
    rejects unknown ones. Quote `phase: "NNN"` and gate dates (`"YYYY-MM-DD"`). Write an optional key
-   (`qa`, `owner_stops`) only when it holds a non-default value, so an older Pal Center can still read the file.
+   (`qa`, `owner_stops`) only when it holds a non-default value (`parked` too), so an older Pal Center can still read the file.
+   **Parked.** When the owner parks the phase, write `parked: {since: <RFC3339>, reason: "<the owner's reason, one line>",
+   until: "<what it waits for, when said>"}`, keep `waiting_on_owner` as it was, log `parked: <reason>`, push and stop.
+   Resume and a `/pm` start remove `parked:` and log `unparked`. The Reader check applies (it needs harness 1.21.0).
    `stage:` is one of `spec`, `spec-review`, `planning`, `plan-review`, `building`, `code-review`, `signoff`,
    `staging-test`, `shipping`, `done`: it is `signoff`, never `sign-off`, and QA is not a stage but the `qa:` key
    (`none`, `running`, `passed`, `failed`). `waiting_on_owner.kind` is one of `spec-review`, `plan-review`,
@@ -231,20 +234,17 @@ after a resume (`references/staging-test.md` section 4).
 | Pal Center reading an older harness | **Reader check** at Start, Resume and ship: read the pal-harness version in Pal Center's `daemon/go.mod` at tag `vX` (X from `Pal Center version:`; `gh api "repos/althenlimzixuan/pal-center/contents/daemon/go.mod?ref=vX" -H "Accept: application/vnd.github.raw"`) and run `pal-harness check --reader <version>` with it. On a warning, leave the newer optional keys out of `phase-state.yaml` and tell the owner in one line: `Pal Center X reads harness Y; update Pal Center to see <field>` (at ship, in the done message). A step that fails: log `reader check: not available (<why>)` and go on |
 | On-demand staging | The owner tests on the local stack before `staging` → `main`, so the order of sign-off, test and ship holds. A project whose Workflow Overrides say "test on production" merges to `main` first and tests after |
 
-Session PRs (phase build PRs, fix-now PRs, quick-fix PRs) merge with `gh pr merge --merge` after the merge guard
-(`devops_cicd.md`, **Waiting on CI and merging**), never squash: Pal Center tells a session folder's work is safely
-on GitHub from the merge commit after the branch is deleted.
+Session PRs (phase build PRs, fix-now PRs, quick-fix PRs) merge with `gh pr merge --merge` after the merge guard (`devops_cicd.md`,
+**Waiting on CI and merging**), never squash: Pal Center tells a session folder's work is safely on GitHub from the merge commit after the branch is deleted.
 
 ## Rules for every stage
 
-- One card at a time per project (pm skill, **One card at a time**). The next phase may build while
-  this one waits for the staging test; its sign-off PR waits until this test is done (under
-  `uat-queue`, up to 3 phases wait on `staging` together: `references/signoff.md`, section 1).
+- One card at a time per project (pm skill, **One card at a time**). The next phase may build while this one waits for the staging
+  test; its sign-off PR waits until this test is done (under `uat-queue`, up to 3 phases wait on `staging` together: `references/signoff.md`, section 1).
 - Never force-push. On a rejected push, fetch and merge (or `git -C <path> pull --ff-only`), then push.
 - Never merge a `[HUMAN GATE]` PR and never turn on auto-merge for one.
 - Secrets come from the environment only. Never open `.env` or credential files.
 - Read a build or test result from the command's own exit code, unpiped.
 - The process itself changes only through retro ideas, never by editing `.pal-harness/`.
-- Remove the set when the phase is `done` and nothing in it is unpushed (`git status` clean and
-  `git log '@{u}..'` empty in every worktree; run git through Bash, and on a detached HEAD compare with
-  `git -C <path> log origin/<branch>..<branch>`): `git worktree remove` each component worktree, then the SSOT one (`references/ship.md`).
+- Remove the set when the phase is `done` and nothing in it is unpushed (`git status` clean and `git log '@{u}..'` empty in every worktree;
+  run git through Bash, and on a detached HEAD compare with `git -C <path> log origin/<branch>..<branch>`): `git worktree remove` each component worktree, then the SSOT one (`references/ship.md`).

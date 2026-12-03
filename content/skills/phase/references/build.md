@@ -121,9 +121,9 @@ stuck (section 6 step 4).
 `references/subagents.md`, section 2 step 5). Tag any untagged line, then: `carry` and `final` to the one fixer; `issue` to backlog issues (`references/review.md`, section 5);
 `later` and `parked` to `doc/later.md` lines on `docs/NNN-slug`: `- YYYY-MM-DD — <finding> (source: task review, Task K, phase NNN)`. Commit, push, log the counts per tag.
 
-1. **Full check.** After `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**), in
-   each repo, the full lint, typecheck and tests pass (`workflow.md`, **Check before every push**),
-   each read from its own exit code.
+1. **Full check.** After `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**), in each repo, the full lint,
+   typecheck (`npm run typecheck`) and tests pass (`workflow.md`, **Check before every push**; Go: each heavy package alone,
+   `testing.md`), each read from its own exit code. Before the first push that starts CI, `pal-harness runner check` (`devops_cicd.md`, **One runner, one queue** step 3).
 2. **Session-0 run.** When the plan says the phase touches Windows security (`references/plan.md`,
    section 1), run those tests once as the self-hosted runner's account in session 0, on the branch
    head, before the PR (`testing.md`, **Windows security tests**):
