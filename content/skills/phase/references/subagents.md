@@ -9,7 +9,7 @@ Hand each fresh agent its task text, its worktree path, and the paths of `testin
 practice. The brief says TDD is required for the task: commit the failing test alone (`Add failing test for <behaviour>`,
 tests and fixtures only), run it before any code, and report, for each new test, the RED output by name. A test the plan
 lists under **Guard tests:** passes on its first run; its RED is a mutation run (break the code, see it fail, restore),
-`RED by mutation: <test>`. Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). The brief also tells implementers:
+`RED by mutation: <test>`. Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`); the type check is the repo's script, named in the brief (`npm run typecheck`, never a bare `tsc --noEmit`: `workflow.md`). The brief also tells implementers:
 
 1. **One report, once,** by `.pal-harness/templates/implementer-report.md`: its three gates (test
    first, green and lint, full test run), at most 60 lines, ending `End of report.`, with nothing
@@ -87,11 +87,11 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
    `Task N: parked — … — Ruling: …` lines stay as they are.
 6. **A finished task.** A report from a task already marked done is ignored: not acted on and not answered. A second
    one from the same agent gets TaskStop.
-7. **The full Go suite** is the controller's: after `pal-harness mem`, in package groups with
-   `GOFLAGS=-p=1`, each run as `timeout 580 <command>` in the foreground, Bash timeout 600000 ms
-   (`testing.md`, Go-Specific; the groups of `devops_cicd.md` step 4). It runs before the whole-branch
-   review (`build.md` section 6 step 1) and for a fix round's check. A group cut by low memory is
-   re-run alone; a group that exits 124 (the 10-minute limit) is split in two.
+7. **The full Go suite** is the controller's: in package groups with `GOFLAGS=-p=1`, each heavy package alone
+   (`testing.md`, **One heavy package at a time**), `pal-harness mem` before each group and each heavy package, each
+   run as `timeout 580 <command>` in the foreground, Bash timeout 600000 ms (the groups of `devops_cicd.md` step 4). It
+   runs before the whole-branch review (`build.md` section 6 step 1) and for a fix round's check. A group cut by low
+   memory is re-run alone; a group that exits 124 (the 10-minute limit) is split in two.
 
 ## 3. The task reviewer's checks
 
@@ -128,15 +128,15 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 11. **Render check.** For a UI task with a **Render check:** (`templates/plan.md`), open its screenshot. A missing
     screenshot, or one where something overlaps, is clipped or is cut off, is a finding. Inline, the session does it;
 12. **Saves per item** (section 1, item 9): the test is there, and no save sends or overwrites another item's value;
-13. **The QA copy's folders:** for a task whose code writes to a user folder (Downloads, Documents,
-    Desktop, Pictures, the home folder, or a folder picker that defaults there), ask where the QA copy
-    writes and name the line that redirects it (an env var or the QA config the QA environment sets).
-    A write the QA copy would make to the owner's real folder is major (`references/qa.md` section 2).
+13. **The QA copy's folders:** for a task whose code writes to a user folder (Downloads, Documents, Desktop, Pictures,
+    the home folder, or a folder picker that defaults there), ask where the QA copy writes and name the line that
+    redirects it (an env var or the QA config). A write to the owner's real folder is major (`references/qa.md` section 2);
+14. **A re-review** (after a task's fix round) is briefed with the paths of the prior review report and the fixer's
+    report; a claim that something is missing or wrong quotes the line it disputes (`review.md` section 4).
 
 ## 4. Stale editor warnings
 
-Language-server diagnostics after an edit can be stale: `workflow.md` **Editor warnings can be stale.** applies to every
-agent, and the brief says so.
+Language-server diagnostics after an edit can be stale: `workflow.md` **Editor warnings can be stale.** applies to every agent, and the brief says so.
 
 ## 5. Agent types missing
 

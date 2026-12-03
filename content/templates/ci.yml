@@ -46,6 +46,14 @@ jobs:
   # A heavy Windows job may run on the self-hosted runner: set the repository variable
   # WINDOWS_RUNNER to its label (devops_cicd.md, **Self-hosted runners**), with
   #   runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-latest' }}
+  # and, as its first step, so a runner without Git Bash first on PATH fails at once and plainly
+  # (devops_cicd.md, **One runner, one queue** step 3, pal-harness runner check):
+  #   - name: Git Bash check
+  #     shell: bash
+  #     run: |
+  #       case "$(uname -s)" in MINGW*|MSYS*) echo "bash: Git Bash ($(uname -s))" ;;
+  #         *) echo "::error::bash is not Git Bash: put Git Bash first on the runner's PATH (pal-harness runner check)"; exit 1 ;;
+  #       esac
   # Records each job that passed, so the same files are not tested again.
   mark:
     needs: [gate, api]
