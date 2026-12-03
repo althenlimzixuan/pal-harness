@@ -39,6 +39,8 @@ func TestSecretCheckPasses(t *testing.T) {
 			[]string{"--url", "--scheme", "rediss,redis", "--port"}, "secret: ok (41 chars, rediss://10.0.0.5:6380)"},
 		{"repeated scheme flag", "redis://h.example:6379", []string{"--url", "--scheme", "rediss", "--scheme", "redis", "--port"},
 			"secret: ok (22 chars, redis://h.example:6379)"},
+		{"ipv6 host", "rediss://default:S3cretPw@[fd00::5]:6380", []string{"--url", "--port"},
+			"secret: ok (40 chars, rediss://[fd00::5]:6380)"},
 		{"url without port", "https://api.example.com/S3cretPath?k=S3cretQuery", []string{"--url"},
 			"secret: ok (48 chars, https://api.example.com)"},
 	} {
@@ -77,6 +79,11 @@ func TestSecretCheckRefuses(t *testing.T) {
 		{"no port", "rediss://S3cretHost", url, "secret: no port (scheme://host:port)"},
 		{"port out of range", "rediss://S3cretHost:70000", url, "secret: port out of range (1 to 65535)"},
 		{"stray text after the url", "rediss://S3cretHost:6380rediss://S3cretOther:6380", url,
+			"secret: not a valid URL (look for stray text)"},
+		// Go 1.26 patch releases differ on rejecting these hosts; the command decides itself.
+		{"stray text after the port", "rediss://S3cretHost:6380rediss:", url,
+			"secret: not a valid URL (look for stray text)"},
+		{"stray character in the host", "rediss://S3cret,Host:6380", url,
 			"secret: not a valid URL (look for stray text)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

@@ -103,6 +103,11 @@ func checkSecret(b []byte, isURL bool, schemes []string, needPort bool) (string,
 	if u.Scheme == "" || u.Hostname() == "" {
 		return "not a URL with a scheme and a host (scheme://host)", false
 	}
+	// Go versions differ on how much of a host they reject, so the host's characters are
+	// checked here: stray text after a port leaves a colon or a slash in the host.
+	if !validHost(u.Hostname(), strings.HasPrefix(u.Host, "[")) {
+		return "not a valid URL (look for stray text)", false
+	}
 	if len(schemes) > 0 && !slices.Contains(schemes, u.Scheme) {
 		return fmt.Sprintf("scheme %q is not one of %s", u.Scheme, strings.Join(schemes, ", ")), false
 	}
@@ -120,4 +125,18 @@ func checkSecret(b []byte, isURL bool, schemes []string, needPort bool) (string,
 		return "no port (scheme://host:port)", false
 	}
 	return fmt.Sprintf("ok (%d chars, %s)", n, shown), true
+}
+
+// validHost reports whether host is a DNS name or an IPv4 address (letters, digits, dots,
+// hyphens, underscores), or, written in brackets, an IPv6 address.
+func validHost(host string, bracketed bool) bool {
+	for _, r := range host {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '-', r == '_':
+		case bracketed && (r == ':' || r == '%'):
+		default:
+			return false
+		}
+	}
+	return true
 }
