@@ -24,7 +24,7 @@ A count now over 11, with no approved split covering it → one owner question (
    `doc/API.md`. Contract tasks come before the tasks that call them.
 4. Cover every spec feature, every test-script step, every endpoint in the spec's `## Contract` and
    every behaviour in its Appendix with at least one task.
-5. Each task's prove-it commands include the repo's lint and typecheck through its own scripts (`npm run lint`, `npm run typecheck`; `workflow.md`), and each mock or typecheck command is copied as the practice writes it (`make mock`, or `go_api.md` **Mocks.**' one-interface line with `--all=false --dir`; harness-list item 21).
+5. Each task's prove-it commands include the repo's lint and typecheck through its own scripts (`npm run lint`, `npm run typecheck`; `workflow.md`), and each mock or typecheck command is copied as the practice writes it (`make mock`, or `go_api.md` **Mocks.**' one-interface line with `--all=false --dir`; harness-list item 21). A task that adds or changes a migration runs its migrations package whole, its up and down tests and every package whose tests read the migration list, never `-run` only (`testing.md`; harness-list item 22).
 6. A task that hands over a key, a secret, a token or an invitation says who may receive it and how the sender verifies the recipient.
 7. Under `installer-ready` (SKILL.md, **Flow overrides**), the last task bumps the version in the project's version files, in the phase's PR; ship tags that version.
 8. A phase **touches Windows security** when it adds or changes code or tests that use ACLs, accounts, tokens or
