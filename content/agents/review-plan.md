@@ -39,6 +39,7 @@ You have no shell: read and search the files, and write only your report.
    17. a task that writes a file other code also writes (`.env`, `project.yaml`) without listing every writer and using the one checked writer (check 26).
    18. a task's test command for a package over 2 minutes last time (CI's `ok <package> <N>s` lines) without `timeout 580`, or for one over 6 minutes without the up-front split (`-run '<its tests>'`; the whole package left to the controller's group run): an agent's run moved to the background or cut (check 5).
    19. a session task that changes a production secret (add, disable, destroy or rotate a version, set a new secret): it is an owner-run step with the session's check after it (check 6).
+   20. an owner-run block with no shell named, with a Git Bash-only command (`tr`, `tail`, `od`, `base64`, `$HOME`) where the owner's default is Command Prompt, or that stores a secret value without `pal-harness secret check` first (check 6).
 
    Check each item that fits this plan's kind of work. An item that applies and is not covered is a finding at its original severity. This round-1 sweep is what keeps a plan from needing three rounds that each find a major.
 1. **Coverage:** every spec feature, every step of the spec's test script, every endpoint in the spec's `## Contract` and every behaviour in its Appendix has at least one task; list the ones that have none (no exceptions).

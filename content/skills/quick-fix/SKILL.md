@@ -46,6 +46,8 @@ Write the owner's one test step for what the fix changes (do → expect), concre
    (as the phase's `references/build.md` section 2 shows, with `fix/` for `feature/`).
 2. Test first from a JSON fixture (`testing.md`): run it red. The log entry shows RED then GREEN:
    the failing output before the code, then the passing output after it.
+   No test reproduces the fault (its cause not found): the fix is unconfirmed, logged `fix: unconfirmed (<why>)`,
+   with `Refs #N` in its PR and a **First real use** test step (`workflow.md`, **Unconfirmed fixes**).
    Then the code, by the build rules in `workflow.md`, and the repo's lint through its own script.
    Code that only builds on Linux, on a Windows host: the phase's `references/linux-check.md`.
    Commit, push, update `tasks`, write the log entry (`pal-harness log`), push `docs/NNN-slug`.

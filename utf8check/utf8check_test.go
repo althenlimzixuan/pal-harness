@@ -55,7 +55,34 @@ func TestCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Finding{{Path: "docs/cp1252.md", Line: 3}, {Path: "late-nul.txt", Line: 2}}
+	// pal-harness 1.20.0: a NUL anywhere makes a file binary, as late-nul.txt's does (design G).
+	want := []Finding{{Path: "docs/cp1252.md", Line: 3}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Check = %+v, want %+v", got, want)
+	}
+}
+
+// pal-harness 1.20.0: binary files are told like git does, by NUL, extension or attribute (design G).
+func TestBinaryFiles(t *testing.T) {
+	notUTF8 := []byte{'t', 'e', 'x', 't', '\n', 0x93, 'x', 0x94, '\n'}
+	rng := "R='[" + string(rune(0x1F600)) + "-" + string(rune(0x1F64F)) + "]'\n"
+	dir := repo(t, map[string][]byte{
+		".gitattributes":      []byte("*.dat binary\nlegacy.txt -text\nscripts/*.sh binary\n"),
+		"testdata/pages.pdf":  append([]byte("%PDF-1.4\n%"), 0xe2, 0xe3, 0xcf, 0xd3, '\n'),
+		"assets/LOGO.PNG":     append([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, 0x93, 0xff),
+		"fonts/a.woff2":       notUTF8,
+		"blob.dat":            notUTF8,
+		"legacy.txt":          notUTF8,
+		"late.txt":            append(append(append([]byte{}, notUTF8...), bytes.Repeat([]byte("a"), 9000)...), 0),
+		"scripts/range.sh":    []byte(rng),
+		"docs/still-text.md":  notUTF8,
+		"tools/still-text.go": append([]byte("package tools\n// "), 0x93, '\n'),
+	}, nil)
+	got, err := Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Finding{{Path: "docs/still-text.md", Line: 2}, {Path: "tools/still-text.go", Line: 2}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Check = %+v, want %+v", got, want)
 	}

@@ -207,8 +207,7 @@ The owner does not watch the build. Notifications go out only for **needs you** 
 - A larger build runs with `superpowers:subagent-driven-development`. Once the plan is approved,
   tasks and the whole-branch review run as workflows (ultracode): `references/workflows.md`.
 - The spec is drafted here, not by `superpowers:brainstorming` (it asks one question at a time).
-- Without superpowers installed, say so in the plan and the log, write the plan by
-  `.pal-harness/templates/plan.md` yourself, and build inline.
+- Without superpowers installed, say so in the plan and the log, write the plan by `.pal-harness/templates/plan.md` yourself, and build inline.
 
 ## Until Pal Center and CI catch up
 
@@ -228,6 +227,7 @@ after a resume (`references/staging-test.md` section 4).
 | A Pal Center CLI that Windows Defender blocks ("the file contains a virus or potentially unwanted software", or the `.exe` gone after quarantine) | Treat it as exit 5 for that CLI and go on. Tell the owner once, in the session and in the next owner-stop message, with the command for an admin PowerShell: `Add-MpPreference -ExclusionPath "<the exact .exe path>"`. Exclude the exact file, never a folder or a process |
 | Scheduled pickup, stuck alerts | `/pm pickup` runs the ladder by hand; there is no stuck alert, so send "needs you" yourself when stuck |
 | CI report jobs, fingerprint skip | Run the reports once, locally, on the final commit |
+| A merge GitHub lost in a GitHub outage (the PR still open and dirty after `gh pr merge` failed or timed out) | Check the base branch for the merge, then close the PR and its issues with a comment, never merge again (`devops_cicd.md`, **A merge that landed during a GitHub outage**) |
 | Pal Center reading an older harness | **Reader check** at Start, Resume and ship: read the pal-harness version in Pal Center's `daemon/go.mod` at tag `vX` (X from `Pal Center version:`; `gh api "repos/althenlimzixuan/pal-center/contents/daemon/go.mod?ref=vX" -H "Accept: application/vnd.github.raw"`) and run `pal-harness check --reader <version>` with it. On a warning, leave the newer optional keys out of `phase-state.yaml` and tell the owner in one line: `Pal Center X reads harness Y; update Pal Center to see <field>` (at ship, in the done message). A step that fails: log `reader check: not available (<why>)` and go on |
 | On-demand staging | The owner tests on the local stack before `staging` → `main`, so the order of sign-off, test and ship holds. A project whose Workflow Overrides say "test on production" merges to `main` first and tests after |
 

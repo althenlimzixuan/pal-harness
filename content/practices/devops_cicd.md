@@ -48,6 +48,15 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      code: `0` every check passed or was skipped → merge; `8` still running → back to step 1; `1` a
      check failed → read the run (**Read a red run before fixing it**). The spending-limit case below
      keeps its local-evidence rule.
+     **A merge that landed during a GitHub outage.** A `gh pr merge` that failed or timed out while
+     GitHub was down, leaving the PR open and dirty (`mergeStateStatus` `DIRTY`, `mergeable`
+     `CONFLICTING`): `git -C <repo> fetch origin`, then
+     `git -C <repo> merge-base --is-ancestor <PR head sha> origin/<base>`. Exit 0: the merge landed;
+     find it (`git -C <repo> log --merges --ancestry-path <head>..origin/<base> --format=%H -1`), close
+     the PR with `gh pr close <n> -R <owner/repo> --comment "Merged as <sha> during the GitHub outage
+     on <date>; GitHub left this PR open."` and each issue it closes with the same comment, and log
+     `outage merge: PR <n> closed, merged as <sha>`. Never merge it again or push to it. Exit 1: not
+     merged, a real conflict (the phase's `references/review.md`, **Merge check first**).
   4. **`ci:` values.** `phase-state.yaml` `ci:` is only `green`, `red`, `running` or `none`
      (`pal-harness check` rejects anything else). Exit 8 is written `running`; never `pending`.
   5. **One runner, one queue.** When a repo's heavy jobs run on the self-hosted runner
@@ -66,7 +75,10 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
 - **The CI gate:** every repo with a code CI starts its `.github/workflows/ci.yml` from
   `.pal-harness/templates/ci.yml`. Its `gate` job calls the harness's reusable `ci-gate.yml`, which
   first runs `pal-harness utf8` (a tracked text file that is not UTF-8 makes the gate, and so the
-  run, red; save the file as UTF-8; a script with a literal non-ASCII range turns it red too, below), then runs `pal-harness fingerprint` over the paths each job reads; a job whose fingerprint already
+  run, red; save the file as UTF-8; a script with a literal non-ASCII range turns it red too, below;
+  a binary file is never read as text: a NUL byte anywhere in it, a binary extension such as `.pdf`,
+  `.png`, `.woff2`, `.apk` or `.sqlite`, or `.gitattributes` marking it `binary` or `-text`, so a
+  test PDF needs no forced NUL byte), then runs `pal-harness fingerprint` over the paths each job reads; a job whose fingerprint already
   passed (recorded by `ci-mark.yml` as `refs/ci-passed/<job>/<fingerprint>`) is skipped. So
   docs-only and `specs/**` changes, the push after a merge and promotions do not run the suite
   again. The concurrency group (`cancel-in-progress: true`) cancels the older run when a newer push
@@ -103,8 +115,14 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   below; it needs `pal-harness mem --min 4GiB`):
   1. run `pal-harness mem` (exit 0: at least 2 GiB available);
   2. under the minimum (exit 1): stop what the session started and no longer needs (an emulator, an
-     old dev server, Metro from another checkout), then run `pal-harness mem --wait 9m` in the
-     foreground (Bash timeout 600000 ms); it re-checks every 30 seconds;
+     old dev server, Metro from another checkout), never a protected one, then run
+     `pal-harness mem --wait 9m` in the foreground (Bash timeout 600000 ms); it re-checks every 30
+     seconds. During a staging test (`stage: staging-test`), or whenever the owner says they are
+     testing, the servers the owner tests on (the local stack, runserver, Metro, the emulator or the
+     phone link) are **protected**, named in the log when the test starts (the phase's
+     `references/staging-test.md`, section 3). Still short after freeing the rest: ask the owner in one
+     line (`Memory is at <free>. May I stop <name>? It is the one you are testing on.`), or go on to
+     step 3. Never stop a protected server unasked;
   3. still under: run anyway and write `low memory: <free> free before <run>` in the log. It is not
      an owner stop. Exit 2 (a platform it cannot read) is noted in the log, and the run goes on.
   4. **A run cut short by low memory** (killed, or no exit code of its own) is run again, never pushed over:
@@ -190,8 +208,10 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   no workflow for it. So `ci.yml` has `workflow_dispatch:`, and the bot workflow (with
   `actions: write`) runs `gh workflow run ci.yml --ref <branch>` after opening the PR;
   `workflow_dispatch` is the one event `GITHUB_TOKEN` may start. A dispatched run skips the
-  `pull_request`-only Windows and macOS jobs; a session that finds such a PR closes and reopens it
-  (`build.md`, section 2), which runs them all.
+  `pull_request`-only Windows and macOS jobs; a session that finds such a PR (no checks, or a latest
+  run ending `action_required`) closes and reopens it (`build.md`, section 2), which runs them all,
+  and adds the dispatch step to the bot workflow when it lacks one. `templates/ci.yml` ends with the
+  step to copy.
 
 ## Branch & Merge Strategy
 
@@ -256,15 +276,27 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
 - **Owner handovers for cloud set-ups** (Terraform, Firebase, gcloud, a console):
   1. **a branch check first:** `git -C <folder> switch <branch>`, `git -C <folder> pull`, then
      `git -C <folder> branch --show-current` printing `<branch>`;
-  2. **the shell named** above each command block: `Git Bash` by default (`base64`, `$HOME`, forward
-     slashes), `admin PowerShell` only for a step that needs it (the runner set-up). A block never
-     mixes them: no `%USERPROFILE%` or `$env:` in a Git Bash block;
+  2. **the shell named** above each owner-run block. The default is `Command Prompt`, the owner's
+     shell: `%TEMP%`, `%USERPROFILE%`, backslash paths, `type`, `findstr`, `del`, `^` to continue a
+     line, `&&` to chain. `admin PowerShell` only for a step that needs it (the runner set-up). A block
+     never mixes shells and never uses a Git Bash-only command (`tr`, `tail`, `head`, `od`, `base64`,
+     `sed`, `grep`, `$HOME`, `export`). The session's own commands stay in Git Bash;
   3. **Production secrets** are the owner's: every change to a production secret (add a version,
      disable, destroy or rotate one, set a new secret, in Secret Manager, GitHub, EAS or a store) is an
      owner-run step in the plan's **Owner-run commands**, never a session task, since auto mode refuses
      it. The step names the shell and the exact command with a placeholder for the value (never the
      value itself), and the check the session runs after the owner's "done" (`gcloud secrets versions
-     list <name> --project <id>`, `gh secret list -R <owner/repo>`);
+     list <name> --project <id>`, `gh secret list -R <owner/repo>`). **A value is checked before it
+     is stored:** the owner saves it in Notepad to a file outside every repo (`%TEMP%\secret.txt`),
+     runs `pal-harness secret check` with the value's shape (`--url --scheme rediss --port` for a
+     Redis address), and only on its success (`&&`) stores the file
+     (`gcloud secrets versions add <name> --data-file=%TEMP%\secret.txt --project <id>`,
+     `gh secret set <name> -R <owner/repo> < %TEMP%\secret.txt`), then `del %TEMP%\secret.txt`. The
+     check refuses a space, a line break, stray text, a missing scheme or port, and never prints the
+     value. The session's check after it reads `gcloud secrets versions list <name> --project <id>
+     --limit 3` and confirms the newest enabled version is the one expected (one above the latest
+     before the step): `secret <name>: version N is latest, as expected`. Anything else is an owner
+     step to disable the wrong version;
   4. **Console prerequisites** before the first `apply`, each with its console link and how to tell it
      is done: terms to accept (Firebase, Play Console), billing linked, each API to enable, an
      organisation policy. The session checks each one it can read (`gcloud services list --enabled

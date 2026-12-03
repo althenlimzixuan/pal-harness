@@ -23,7 +23,10 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    2 GiB is a run cut short by low memory, never a failure. Start the environment
    with `harness.qa_command` from the SSOT worktree, from `origin/staging` of each repo (as
    `references/staging-test.md` section 1 step 2 checks it out). It runs with fakes, so it never
-   needs the owner's accounts or real data. An outside tool a feature drives (adb, docker, gh, a git
+   needs the owner's accounts or real data. Its seeder saves each sample through the checks real input passes
+   (the app's own validate or save function: absolute paths, trusted folders, required fields), never straight
+   to storage, so a bad sample stops the seeder with the check named and fails at seed time, not in a QA step.
+   An outside tool a feature drives (adb, docker, gh, a git
    remote) has a fake, first on the QA copy's PATH; until it has one, the steps that need it are marked
    `QA: owner test only (no fake <tool>)`. It never writes to the owner's folders: every user folder
    the app writes to (Downloads, Documents, Desktop, Pictures, the home folder) is sent to the QA

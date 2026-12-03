@@ -181,7 +181,7 @@ export const usersApi = {
 
 ## Testing
 
-- **Unit**: Jest + React Testing Library. Test behaviour, not implementation.
+- **Unit**: Jest + React Testing Library. Test behaviour, not implementation. The Jest setup file sets `asyncUtilTimeout` for CI (`testing.md`, **CI-scaled waits**).
 - **API mocking**: MSW (Mock Service Worker) — no manual `jest.mock('fetch')`.
 - **E2E**: Playwright. Test critical user journeys end-to-end against a real API.
 - Fixtures: `tests/unit_test/{use_case}.json`, `tests/e2e/{use_case}.json`

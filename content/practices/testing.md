@@ -8,10 +8,14 @@
 - **Test behaviour, not implementation**: If refactoring internals breaks tests, the tests are wrong.
 - **Coverage gate**: 80% minimum, enforced in CI. Coverage is a floor, not a target.
 - Tests are documentation. A test that requires comments to understand is a bad test.
-- **Startup waits**: a test that waits for a server's health or startup reads its limit from one
+- **CI-scaled waits**: a test that waits for a server's health or startup reads its limit from one
   CI-scaled constant per repo (longer when `CI` is set or on the self-hosted runner), never a
-  literal such as 15 seconds. golangci-lint's `--timeout` scales the same way (`LINT_TIMEOUT`,
-  `go_api.md` **golangci-lint**).
+  literal such as 15 seconds. Testing Library's async queries scale the same way: the Jest setup
+  file calls `configure({ asyncUtilTimeout: process.env.CI ? 5000 : 1000 })` once, and a `findBy*`,
+  `findAllBy*` or `waitFor` never passes its own `{ timeout: N }`. golangci-lint's `--timeout`
+  (`LINT_TIMEOUT`, `go_api.md` **golangci-lint**) and `go test -timeout` (`TEST_TIMEOUT`, `go_api.md`
+  **The test timeout scales in CI**) scale the same way, so a slow runner needs no timing fix after
+  sign-off.
 - **Link tests.** A **link fix** (a fix for a major or critical finding where a path can leave its
   root, or a link or junction is followed out of it: `review.md` section 4) adds tests that make real
   links in a temp folder (`os.Symlink`; a junction with `mklink /J` or the Windows API), never mocks,
