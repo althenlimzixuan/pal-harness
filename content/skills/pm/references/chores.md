@@ -58,5 +58,20 @@ The session follows the card's description, then ends with a final review:
    (`Chores (Active)` by default):
    `gh project item-create <n> --owner <o> --title "<title>" --body "<timing line>\n\n<description>"`,
    then moves it to that column.
-3. A pickup or `/pm` run never creates a chore on its own, and never registers a card with
-   `Action: harness notes`.
+3. A pickup or `/pm` run never creates a chore on its own, except a standard chore (section 4), and
+   never registers a card with `Action: harness notes`.
+
+## 4. Standard chores
+
+Chores every active project has. The owner approved them once for all projects (harness 1.19.0), so no
+yes is asked again: the next `/pm` or pickup that finds one missing from the Roadmap board (no card
+with its title in any column) creates its card in `Chores (Active)` with section 3 step 2's commands,
+and says so in one line (`created the Knowledge check chore (Every: month)`). It never creates it twice;
+a card the owner moved to `Chores` stays there.
+
+- **Knowledge check**, `Every: month`. List the operations the product runs today (each screen action
+  that calls the daemon or the API, each endpoint, job and CLI command; from the code and
+  `doc/features.yaml`), and compare them with `doc/diagrams/` and `doc/infra.mmd` (`product_docs.md`,
+  **Living diagrams**). Draw each missing diagram and fix each outdated one in one docs-only quick fix
+  (its PR merges on green). An operation whose flow it cannot work out from the code is filed as a
+  backlog issue. The card comment names what it drew, updated and filed.

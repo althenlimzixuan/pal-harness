@@ -18,9 +18,8 @@ Read-only, from the SSOT worktree:
 
 ## 2. Draft
 
-Write `specs/NNN-slug/spec.md` alone, in the sections `spec new` copied from `.pal-harness/templates/spec.md`. Ask the
-owner nothing while drafting. Write it in plain English for the owner (`workflow.md`, **Plain English.**): diagrams,
-test steps and reports included.
+Write `specs/NNN-slug/spec.md` alone, in the sections `spec new` copied from `.pal-harness/templates/spec.md`, asking the
+owner nothing, in plain English for the owner (`workflow.md`, **Plain English.**): diagrams, test steps and reports included.
 
 - **Hardware the owner can't reach.** A test step that needs a device, an account or a place the owner cannot reach before
   sign-off is marked `unverified: <reason>`. It still ships; the sign-off PR lists it, so it is never signed off as tested.
@@ -28,9 +27,8 @@ test steps and reports included.
   (its listing or the release runbook) into Calls I made. A new id for an app already in a store is a numbered question.
 
 1. **Summary:** the numbered points the template lists.
-2. **Questions for the owner:** only questions that change what gets built. Numbered, at the top, each with its
-   options and a recommended answer with a one-line reason, so the owner can reply `accept all` or `accept all except
-   2: B`.
+2. **Questions for the owner:** only questions that change what gets built. Numbered, at the top, each with its options
+   and a recommended answer with a one-line reason, so the owner can reply `accept all` or `accept all except 2: B`.
 3. **Calls I made:** every smaller choice, one line each with its reason.
 4. **Features:** one block per bundle feature with its why, use case and numbered test script (step: what you do →
    what you should see). Write steps the owner can run with the seeded test accounts, each with one visible result,
@@ -91,14 +89,16 @@ test steps and reports included.
 
 ## 4. Codex reviews the spec
 
-Run it before the owner sees the spec. `pal-review` is the absolute path from the session-start line
-`Codex review CLI: "<path>\pal-review.exe"`; run each command with a Bash timeout of 600000 ms.
+Run it before the owner sees the spec. `pal-review` is the absolute path from the session-start line `Codex review CLI:
+"<path>\pal-review.exe"`; run each command with a Bash timeout of 600000 ms, and never beside a mutation check (`workflow.md`).
 
 **Gap check first**, before every doc run (the first and each re-run): read the spec once against this list, fill
 what is missing, and log `gap check: N filled` (0 is fine). **numbers:** every limit, count, size, time and price
 has a value and a unit. **names:** every screen, button, field, message and notice has its exact words.
 **states:** each screen's empty, loading, error and offline state; each status's moves (from, to, who moves it).
-**empty cases:** none, one and many; a missing optional field; the first run; a second device or member.
+**empty cases:** none, one and many; a missing optional field; the first run; a second device or member. **Calls agree.** Each pair of calls in **Contract** (and their diagrams) where one refers to the other (uses its output
+or state, handles its error, runs before or after it) says the same names, fields, status codes, order and who calls
+whom; fix each mismatch, then log `calls cross-checked: N pairs, M fixed` (Pal Center phase 031: three Codex majors).
 
 1. **Not available:** no CLI path in the session-start context, or Pal Center older than 0.4.0 (the `Pal Center
    version:` line; no `doc` kind, no worktree sets). Add `doc: not available` (or `doc: not available (worktree

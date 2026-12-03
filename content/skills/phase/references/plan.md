@@ -4,9 +4,8 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
 
 ## 1. Write it
 
-**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3,
-`Size: about N tasks`). A count now over 11, with no approved split covering it → one owner question (`kind: questions`)
-proposing the split (section 4), before the plan is written. The summary gives the count.
+**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3, `Size: about N tasks`).
+A count now over 11, with no approved split covering it → one owner question (`kind: questions`) proposing the split (section 4), before the plan is written. The summary gives the count.
 
 1. Use `superpowers:writing-plans` with the approved `spec.md`, and save into `specs/NNN-slug/plan.md` (never
    `docs/superpowers/`), in the format of `.pal-harness/templates/plan.md`. Without superpowers, write it by the
@@ -16,7 +15,8 @@ proposing the split (section 4), before the plan is written. The summary gives t
    2. **the test to write first:** the test file and its JSON fixture `tests/{test_type}/{use_case}.json`
       (`testing.md`); its RED evidence is the failing test names from the run's own output, never a count;
    3. the code that makes the test pass, in a line or two;
-   4. the commands that prove it, and the result to expect;
+   4. the commands that prove it, and the result to expect: a Go package that took over 2 minutes last time runs as
+      `timeout 580 <command>`, and one over 6 minutes is split up front (`-run '<its tests>'`; `testing.md`);
    5. the commit message.
    A task without a test file and a fixture is not finished.
 3. When the API changes, follow the split rule in `product_docs.md`: the provider repo's task regenerates its
@@ -26,8 +26,7 @@ proposing the split (section 4), before the plan is written. The summary gives t
    every behaviour in its Appendix with at least one task.
 5. Each task's prove-it commands include the repo's lint, through its own script (`workflow.md`).
 6. A task that hands over a key, a secret, a token or an invitation says who may receive it and how the sender verifies the recipient.
-7. Under `installer-ready` (SKILL.md, **Flow overrides**), the last task bumps the version in the
-   project's version files, in the phase's PR; ship tags that version.
+7. Under `installer-ready` (SKILL.md, **Flow overrides**), the last task bumps the version in the project's version files, in the phase's PR; ship tags that version.
 8. A phase **touches Windows security** when it adds or changes code or tests that use ACLs, accounts, tokens or
    privileges, window stations or desktops, services or named pipes. The summary says so, and the last task before the
    PR is the session-0 run (`references/build.md`, section 6 step 2).
@@ -65,15 +64,15 @@ proposing the split (section 4), before the plan is written. The summary gives t
     name. A task that builds text from data (a line naming a repo) has a **Values from data:** line: each value's
     source field and type (`pal-review-plan` check 21).
 15. **Owner-run commands.** Every command only the owner can run (a production `terraform apply`, `gh workflow run` on
-    a protected workflow, `eas submit`, a store or console step, anything auto mode refuses) is listed under the
+    a protected workflow, `eas submit`, a store or console step, every production secret change (add, disable, destroy
+    or rotate a version; never a session task), anything auto mode refuses) is listed under the
     plan's **Owner-run commands**, with its exact text and where to run it, in the order ship needs them, and the
     exact format of every value it asks for, with an example (`user:<email>`, a project ID, not its name). A Terraform
     step lists the login, `init` and apply in order, with the GCP project ID; a cloud set-up starts with a branch check,
     names the shell (Git Bash by default) and lists its Console prerequisites (`devops_cicd.md`, **Owner handovers**). A first store release copies `.pal-harness/templates/runbook-android-release.md` (or the project's
     runbook) in a task.
-16. **Look up every command and path** a task names, once, before the review: each existing file or folder; the folder
-    and naming of each new file (a fixture beside the real fixtures); each make target, npm script and generator flag;
-    each file the spec names as a behaviour's origin. Fix the task when one is not there.
+16. **Look up every command and path** a task names, once, before the review: each existing file or folder; the folder and naming of each new file
+    (a fixture beside the real fixtures); each make target, npm script and generator flag; each file the spec names as a behaviour's origin. Fix the task when one is not there.
 17. **QA seeds and checks.** A QA seed in the spec's UX outline that the project's QA sample data lacks gets a task
     that adds it, with a test that the seeder loads it. A task that changes QA sample data or a screen lists the QA
     checks in **Prove it** (the `CLAUDE.md` line `QA checks: <command>`). With `harness.qa_command` set and no line,
@@ -91,10 +90,11 @@ proposing the split (section 4), before the plan is written. The summary gives t
     **Prototype:** line gets a compare task after each covered screen's build task (the template's **Compare task:**).
     A screen with several independent save buttons says "saves per item" in its **Code:** line, and its test saves
     two items close together.
-20. **Before the review.** Fill the plan's **Before the review** section (the template's ten lines: test-script
+20. **Before the review.** Fill the plan's **Before the review** section (the template's thirteen lines: test-script
     steps and Existing behaviour items with their evidence, the repo's gates by name, migrations, generated files,
     test first, the earlier majors and the harness list, each spec feature's tasks, where the spec fixes each
-    owner-facing name, the QA copy's own task), each answered with task numbers or `n/a: <why>`.
+    owner-facing name, the QA copy's own task, then the self-check: each generator's files read from the generator,
+    each value from data looked up, each gate's hits on the current tree), each answered with task numbers or `n/a: <why>`.
 
 ## 2. The summary
 
