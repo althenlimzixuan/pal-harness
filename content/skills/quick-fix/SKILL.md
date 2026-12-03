@@ -86,8 +86,8 @@ close-out PR at ship comes from it.
      `<kind>: not available (worktree set)` to `codex.skipped` and go on. Never run `pal-review`
      from the owner's checkout for a quick fix.
 2. Severity, 3 fix rounds and leftover findings as in `references/review.md` sections 3–5. Each
-   fix round is done only when the repo's full lint, typecheck and test commands pass
-   (`references/review.md`, section 4).
+   fix round is done only when the repo's full lint, typecheck and test commands pass (`npm run typecheck`,
+   never a bare `tsc`; Go's heavy packages each alone) (`references/review.md`, section 4).
 3. After the last review fix, make the reports once, as the phase's `references/review.md` section 1
    says, after `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**).
 4. A fix that touches Windows security (the phase's `references/plan.md`, section 1) gets the

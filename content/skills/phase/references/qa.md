@@ -28,7 +28,10 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    to storage, so a bad sample stops the seeder with the check named and fails at seed time, not in a QA step.
    An outside tool a feature drives (adb, docker, gh, a git
    remote) has a fake, first on the QA copy's PATH; until it has one, the steps that need it are marked
-   `QA: owner test only (no fake <tool>)`. It never writes to the owner's folders: every user folder
+   `QA: owner test only (no fake <tool>)`. A missing fake (a tool, an endpoint, a trust check) that would
+   leave more than half of one feature's QA steps `owner test only` is extended in the plan's QA-copy task
+   instead (`references/plan.md` item 17); a smaller gap is filed once as an issue in the repo that owns
+   the QA copy (Pal Center phase 028 walked 3 of 8 QA lines). It never writes to the owner's folders: every user folder
    the app writes to (Downloads, Documents, Desktop, Pictures, the home folder) is sent to the QA
    environment's own temp folder (an env var or the QA config), and the task review checks it
    (`references/subagents.md` section 3). A run cut short by low memory re-runs its unfinished steps

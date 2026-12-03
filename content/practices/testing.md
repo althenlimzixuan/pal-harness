@@ -81,6 +81,12 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
     6 minutes (Pal Center's `internal/usecase`, about 7) is split in the plan up front: the task runs its
     own tests (`go test -run '<their names>' <package>`), and the whole package is left to the
     controller's group run, where it runs alone;
+  - **One heavy package at a time.** A **heavy** package took over 2 minutes last time (CI's
+    `ok <package> <N>s` lines, or the last log) or was cut by low memory before. Every controller Go
+    run (the full check, a fix round's check, a package group) runs each heavy package alone, as
+    `timeout 580 <command>` with `pal-harness mem` before it (`--wait 9m` on exit 1), then the light
+    packages together, so low memory never kills a run with two heavy packages in it (Pal Center
+    phase 028 lost a fix-round run that way). The log says `go heavy: <package> alone (<N>s)`;
   - Exit 124 splits the run the same way, then re-runs the groups. It is not a failure and not a fix
     round. A group that exits 124 again is split in two.
   - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache)

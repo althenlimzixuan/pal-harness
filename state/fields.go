@@ -48,6 +48,7 @@ var FieldSince = map[string]string{
 	"features.results.check":  "1.8.0",
 	"phase-state.qa":          "1.8.0",
 	"phase-state.owner_stops": "1.9.0",
+	"phase-state.parked":      "1.21.0",
 }
 
 // Newer is a field a file uses that a reader on an older release cannot read.

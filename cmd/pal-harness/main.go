@@ -60,6 +60,7 @@ const usage = `usage:
   pal-harness job wait [--for 9m] [--tail 20] <file>
   pal-harness stack up [--file <compose>]... [--keep <port>]... [--devices <path>] [dir]
   pal-harness secret check --file <path> [--url] [--scheme <s>[,<s>]]... [--port]
+  pal-harness runner check [--dir <runner folder>]...
   pal-harness version
 `
 
@@ -153,6 +154,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runStack(rest, stdout, stderr)
 	case "secret":
 		return runSecret(rest, stdout, stderr)
+	case "runner":
+		return runRunner(rest, stdout, stderr)
 	case "job":
 		return runJob(rest, stdout, stderr)
 	case "utf8":
