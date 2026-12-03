@@ -76,11 +76,19 @@ Every 5 phases Pal walks the north star, the feature list and the later list wit
   (`npm run lint`, `make lint`), never a bare `npx prettier` or `npx eslint`, which can pick another
   version or config than CI. Lint also runs in each task, not only before the push. If they cannot run, wait and run them again; never push
   unchecked and leave it to CI. On Windows, a formatter that flags every file means CRLF endings:
-  lint in a checkout with `core.autocrlf input`.
+  lint in a temporary LF worktree (`go_api.md`, **On a Windows PC**), logged `lint in LF worktree`.
 - **Editor warnings can be stale.** Editor and language-server diagnostics after an edit can lag the
   files. `go build ./...`, `go vet ./...`, `tsc --noEmit`, `cargo check` and the tests are the truth:
   a warning is acted on only when one of them reproduces it, and no time goes into chasing the rest.
   This holds for the session and every subagent.
+- **Unconfirmed fixes.** A bug fix is confirmed when a test reproduced the reported fault (red)
+  before the fix and passes after it. Without one (the cause was not found, the fault would not
+  reproduce), the fix is unconfirmed: the log says `fix: unconfirmed (<why>)`; its PR says `Refs #N`,
+  never `Closes #N`; the issue gets the label `unconfirmed` (made once with
+  `gh label create unconfirmed -R <owner/repo>` when missing) and a comment naming what changed, what
+  was ruled out and what to watch. The owner's test list (the feature's `test_script`, or the
+  sign-off PR's "Your test scripts") gets a step `First real use: the next time you <do X> for real,
+  check <Y>`. The owner closes the issue once it passes; a failure is a new card.
 
 ## Plain English
 

@@ -16,9 +16,9 @@ permissions:
   contents: read
 jobs:
   gate:
-    uses: althenlimzixuan/pal-harness/.github/workflows/ci-gate.yml@v1.19.0
+    uses: althenlimzixuan/pal-harness/.github/workflows/ci-gate.yml@v1.20.0
     with:
-      version: 1.19.0
+      version: 1.20.0
       # One line per job: "<job>: <every path it reads>" (code, build files, lint config, a
       # contract copy its drift check compares). .github/workflows/ci.yml is always included.
       jobs: |
@@ -37,6 +37,7 @@ jobs:
       # make lint reads LINT_TIMEOUT, 15m when CI is set (go_api.md, golangci-lint).
       - run: make lint
       - run: go build ./...
+      # make test passes -timeout $(TEST_TIMEOUT), 20m when CI is set (go_api.md, make targets).
       - run: make test
       - name: Generated code drift
         run: |
@@ -51,7 +52,19 @@ jobs:
     if: ${{ !cancelled() && needs.gate.result == 'success' }}
     permissions:
       contents: write
-    uses: althenlimzixuan/pal-harness/.github/workflows/ci-mark.yml@v1.19.0
+    uses: althenlimzixuan/pal-harness/.github/workflows/ci-mark.yml@v1.20.0
     with:
       fingerprints: ${{ needs.gate.outputs.fingerprints }}
       results: ${{ toJSON(needs) }}
+# A workflow that opens or updates a PR with GITHUB_TOKEN (an Expo drift or dependency bot) starts
+# no CI for it, so it starts this file by hand (devops_cicd.md, **Bot PRs get CI**). In that
+# workflow, give the job
+#   permissions:
+#     actions: write
+#     contents: write
+#     pull-requests: write
+# and, after the step that opens or updates the PR:
+#   - name: Start CI on the PR
+#     run: gh workflow run ci.yml --ref <the PR's branch>
+#     env:
+#       GH_TOKEN: ${{ github.token }}

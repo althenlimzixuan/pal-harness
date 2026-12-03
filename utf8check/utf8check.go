@@ -20,9 +20,19 @@ import (
 // ErrNotRepo is returned when the folder is not inside a git work tree.
 var ErrNotRepo = errors.New("not a git repository")
 
-// binarySniff is how many leading bytes are searched for a NUL, as git does
-// to tell a binary file from a text file.
-const binarySniff = 8000
+// binaryExts are extensions that always mean a binary file, whatever bytes it
+// starts with (a PDF's first lines are often plain text).
+var binaryExts = map[string]bool{}
+
+func init() {
+	for _, e := range strings.Fields(`.pdf .png .jpg .jpeg .gif .webp .bmp .ico .icns .tif .tiff
+		.avif .heic .psd .zip .gz .tgz .bz2 .xz .7z .rar .tar .jar .war .apk .aab .ipa .keystore .jks
+		.p12 .pfx .der .woff .woff2 .ttf .otf .eot .mp3 .mp4 .m4a .wav .ogg .webm .mov .avi .flac .exe
+		.dll .so .dylib .a .lib .o .obj .wasm .class .pyc .db .sqlite .sqlite3 .xls .xlsx .doc .docx
+		.ppt .pptx .bin`) {
+		binaryExts[e] = true
+	}
+}
 
 // Finding is one tracked text file that is not UTF-8, or a script with a
 // literal non-ASCII range, with the first bad line.
@@ -53,8 +63,9 @@ var scriptExts = map[string]bool{".js": true, ".ts": true, ".tsx": true, ".mjs":
 var literalRange = regexp.MustCompile(`\[[^\]\n]*[^\x00-\x7F]-[^\x00-\x7F][^\]\n]*\]`)
 
 // Check reads every file git tracks under dir and returns the text files that
-// are not valid UTF-8, in git's order. Binary files (a NUL in the first 8000
-// bytes), symlinks, submodules and tracked files missing from disk are skipped.
+// are not valid UTF-8, in git's order. Binary files (a NUL anywhere, a binary
+// extension, or .gitattributes binary or -text), symlinks, submodules and
+// tracked files missing from disk are skipped.
 func Check(dir string) ([]Finding, error) {
 	cmd := exec.Command("git", "-C", dir, "ls-files", "-z")
 	var stderr bytes.Buffer
@@ -66,9 +77,19 @@ func Check(dir string) ([]Finding, error) {
 		}
 		return nil, fmt.Errorf("git ls-files: %v: %s", err, strings.TrimSpace(stderr.String()))
 	}
-	var found []Finding
+	var paths []string
 	for _, p := range strings.Split(string(out), "\x00") {
-		if p == "" {
+		if p != "" {
+			paths = append(paths, p)
+		}
+	}
+	notText, err := binaryByAttr(dir, paths)
+	if err != nil {
+		return nil, err
+	}
+	var found []Finding
+	for _, p := range paths {
+		if notText[p] || binaryExts[strings.ToLower(path.Ext(p))] {
 			continue
 		}
 		full := filepath.Join(dir, filepath.FromSlash(p))
@@ -86,6 +107,9 @@ func Check(dir string) ([]Finding, error) {
 		if err != nil {
 			return nil, err
 		}
+		if bytes.IndexByte(b, 0) >= 0 {
+			continue // a NUL anywhere: binary
+		}
 		if line, bad := firstBadLine(b); bad {
 			found = append(found, Finding{Path: p, Line: line})
 		} else if line, bad := firstRangeLine(p, b); bad {
@@ -95,10 +119,34 @@ func Check(dir string) ([]Finding, error) {
 	return found, nil
 }
 
-// firstBadLine reports the 1-based line of the first invalid UTF-8 byte; a
-// binary file is never bad.
+// binaryByAttr returns the paths .gitattributes marks binary or -text (the
+// binary macro unsets text), read for all paths at once with git check-attr.
+func binaryByAttr(dir string, paths []string) (map[string]bool, error) {
+	marked := map[string]bool{}
+	if len(paths) == 0 {
+		return marked, nil
+	}
+	cmd := exec.Command("git", "-C", dir, "check-attr", "-z", "--stdin", "text")
+	cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git check-attr: %v: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	// With -z each path gives three fields: <path> NUL <attribute> NUL <value> NUL.
+	f := strings.Split(string(out), "\x00")
+	for i := 0; i+2 < len(f); i += 3 {
+		if f[i+2] == "unset" {
+			marked[f[i]] = true
+		}
+	}
+	return marked, nil
+}
+
+// firstBadLine reports the 1-based line of the first invalid UTF-8 byte.
 func firstBadLine(b []byte) (int, bool) {
-	if bytes.IndexByte(b[:min(len(b), binarySniff)], 0) >= 0 || utf8.Valid(b) {
+	if utf8.Valid(b) {
 		return 0, false
 	}
 	line := 1
@@ -116,9 +164,10 @@ func firstBadLine(b []byte) (int, bool) {
 }
 
 // firstRangeLine reports the 1-based line of the first literal non-ASCII range
-// in a script file (by extension); other files, and binary ones, are never bad.
+// in a script file (by extension); other files are never bad. Check has
+// already skipped binary files.
 func firstRangeLine(p string, b []byte) (int, bool) {
-	if !scriptExts[strings.ToLower(path.Ext(p))] || bytes.IndexByte(b[:min(len(b), binarySniff)], 0) >= 0 {
+	if !scriptExts[strings.ToLower(path.Ext(p))] {
 		return 0, false
 	}
 	for i, l := range strings.Split(string(b), "\n") {
