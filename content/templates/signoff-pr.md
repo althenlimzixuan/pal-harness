@@ -67,4 +67,7 @@ test: say what ships next and where the What to expect now list is.)
 Not tested before sign-off (`unverified` steps, hardware you can't reach yet): (each step and its
 reason, or "none").
 
+Unconfirmed fixes (no test reproduced the fault; the issue stays open): (one line each, `First real
+use: the next time you <do X> for real, check <Y>` with its issue, or "none").
+
 (With the `no-owner-test` override, link each feature's What to expect now list instead.)

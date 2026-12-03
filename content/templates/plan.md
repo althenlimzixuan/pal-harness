@@ -68,11 +68,21 @@ backend file) when the folder has no `.terraform/` yet; the `plan` and the `appl
 Every production secret change (add, disable, destroy or rotate a version, set a new secret) is a step
 here, never a session task: the shell, the command with a placeholder for the value (never the value),
 and the check the session runs after your "done" (`gcloud secrets versions list <name> --project <id>`).
+A step that stores a value checks it first with `pal-harness secret check`, in Command Prompt:
+
+```bat
+notepad %TEMP%\secret.txt
+go run github.com/althenlimzixuan/pal-harness/cmd/pal-harness@v<VERSION> secret check --file %TEMP%\secret.txt --url --scheme rediss --port && gcloud secrets versions add <name> --data-file=%TEMP%\secret.txt --project <id>
+del %TEMP%\secret.txt
+```
+
+(paste the value in Notepad, save, close it; the check's flags fit the value's shape, none for a token)
 
 A cloud set-up handover (Terraform, Firebase, gcloud, a console) starts with a branch check
 (`git -C <folder> switch <branch>`, `git -C <folder> pull`, `git -C <folder> branch --show-current`
-printing it), names the shell above each block (`Git Bash` by default, `admin PowerShell` only where
-needed, never mixed), and lists before the first `apply`:
+printing it), names the shell above each block (`Command Prompt` by default, `admin PowerShell` only
+where needed, never mixed, never a Git Bash-only command such as `tr`, `tail` or `$HOME`), and lists
+before the first `apply`:
 
 **Console prerequisites** (each with its console link and how to tell it is done: terms to accept,
 billing linked, APIs to enable; "none" when there are none)

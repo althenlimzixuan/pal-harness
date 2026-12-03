@@ -19,9 +19,9 @@ Without superpowers installed, say so in the log and build a larger phase inline
 
 1. **Bot PRs first.** Before cutting a branch in a repo, list its open bot PRs into `dev`
    (`gh pr list -R <owner/repo> --base dev --author app/github-actions`):
-   1. no checks → `gh pr close <n> -R <owner/repo>`, then `gh pr reopen <n> -R <owner/repo>`: a
-      reopen by the session fires `pull_request`, so the full CI runs, in every repo, with or
-      without `workflow_dispatch:`. Watch it in the foreground (`devops_cicd.md`, **Waiting on CI and merging**);
+   0. the workflow that opened it, without `gh workflow run ci.yml`, gets that step (`templates/ci.yml`, last lines) in the phase's branch: `bot workflow: dispatch step added`;
+   1. no checks, or a latest run ending `action_required` → `gh pr close <n> -R <owner/repo>`, then `gh pr reopen <n> -R <owner/repo>`:
+      a reopen by the session fires `pull_request`, so the full CI runs, in every repo, with or without `workflow_dispatch:`. Watch it in the foreground (`devops_cicd.md`, **Waiting on CI and merging**);
    2. green → `gh pr merge <n> -R <owner/repo> --merge`, then branch from the new `origin/dev`;
    3. red → leave it and note it in the log. If the phase's CI then fails on the same check, merge
       the bot's branch into the phase branch instead of fixing it by hand; that is not a fix round.

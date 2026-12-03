@@ -234,7 +234,7 @@ eas update --branch production               # OTA JS-only update (no store revi
 
 ## Testing
 
-- **Unit**: Jest + React Native Testing Library. Same fixture pattern: `tests/unit_test/{use_case}.json`
+- **Unit**: Jest + React Native Testing Library, its setup file setting `asyncUtilTimeout` for CI (`testing.md`, **CI-scaled waits**). Same fixture pattern: `tests/unit_test/{use_case}.json`
 - **API mocking**: MSW with `msw/native` adapter — same mocks as web where API surface is shared
 - **E2E**: Maestro — YAML flow files in `tests/e2e/`. Test critical journeys on simulator + real device
 - Never test navigation internals — test that the correct screen content appears
