@@ -1989,3 +1989,70 @@ func TestHarness1200Rules(t *testing.T) {
 	has("skills/phase/references/plan.md", "a bad sample fails the seeder")
 	has("skills/phase/references/qa.md", "the checks real input passes")
 }
+
+// TestHarness1210Rules pins the rule text of pal-harness 1.21.0
+// (doc/specs/2026-12-03-harness-1.21.0-design.md, ai-workshop#186 to #195).
+func TestHarness1210Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	read := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. A missing fake that would leave most QA steps to the owner is extended.
+	has("skills/phase/references/qa.md", "more than half of one feature's QA steps")
+	has("skills/phase/references/plan.md", "extends the fake")
+
+	// B. The repo's own typecheck, never a bare tsc.
+	has("practices/devops_cicd.md", "| Type check | `go build ./...` | `npm run typecheck` | `npm run typecheck` |")
+	has("practices/workflow.md", "`npm run typecheck`", "never a bare `tsc --noEmit` or `npx tsc`", `"typecheck": "tsc -b"`)
+	has("practices/nextjs_web.md", `"typecheck": "tsc -b"`)
+	has("practices/react_native.md", `"typecheck": "tsc -b"`)
+	has("skills/phase/references/subagents.md", "`npm run typecheck`")
+	has("templates/plan.md", "`npm run typecheck`")
+	for _, p := range []string{"practices/devops_cicd.md", "practices/workflow.md", "skills/phase/references/build.md",
+		"skills/phase/references/review.md", "skills/quick-fix/SKILL.md"} {
+		s := read(p)
+		if i := strings.Index(s, "tsc --noEmit"); i >= 0 && !strings.Contains(s, "never a bare `tsc --noEmit`") {
+			t.Errorf("%s names a bare tsc --noEmit as a check", p)
+		}
+	}
+
+	// C. Runners put Git Bash first, checked by pal-harness runner check.
+	has("practices/devops_cicd.md", "`pal-harness runner check`", `C:\actions-runner-2\.env`, "Restart-Service",
+		"`runner check: N runners, Git Bash first`")
+	has("templates/ci.yml", "Git Bash check", "bash is not Git Bash")
+	has("skills/phase/references/build.md", "`pal-harness runner check`")
+
+	// D. A phase the owner parks.
+	has("templates/phase-state.yaml", "# parked:")
+	has("skills/phase/SKILL.md", "`parked:`", "`unparked`")
+	has("skills/pm/SKILL.md", "`parked:`")
+
+	// E. One heavy Go package at a time.
+	has("practices/testing.md", "`go heavy: <package> alone (<N>s)`", "**heavy**")
+	has("skills/phase/references/subagents.md", "heavy package")
+	has("practices/devops_cicd.md", "heavy package")
+
+	// F. Mock and typecheck commands copied as the practice writes them.
+	has("templates/plan.md", "--all=false --dir")
+	has("skills/phase/references/plan.md", "as the practice writes")
+	has("agents/review-plan.md", "21. a task's typecheck or mock command")
+
+	// G. Re-reviewers are given the prior report and quote what they dispute.
+	has("skills/phase/references/review.md", "prior review report", "`re-review claim dropped: no quote`")
+	has("skills/phase/references/subagents.md", "prior review report")
+}

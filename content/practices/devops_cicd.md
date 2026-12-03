@@ -7,7 +7,7 @@ Every repository must pass all stages on a PR's final commit before it merges:
 | Stage | Go API | Next.js Web | React Native |
 |---|---|---|---|
 | Lint | `golangci-lint` | ESLint + Prettier check | ESLint |
-| Type check | `go build ./...` | `tsc --noEmit` | `tsc --noEmit` |
+| Type check | `go build ./...` | `npm run typecheck` | `npm run typecheck` |
 | Unit tests + coverage | `make test` (80% gate) | `jest` (80% gate) | `jest` (80% gate) |
 | Integration tests | `make test-int` | — | — |
 | Generated code | `make wire` then `git diff --exit-code` (a stale `wire_gen.go` fails) | — | — |
@@ -71,7 +71,14 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
         M = 20 × N / R;
      2. a branch with an open PR gets one push per round: all of the round's fixes, in every repo,
         committed locally and pushed together (step 0 already holds state and log pushes). Pushes
-        before a PR opens start no CI (the `pull_request` trigger) and go on as usual.
+        before a PR opens start no CI (the `pull_request` trigger) and go on as usual;
+     3. **Runner preflight.** Before a phase's first push that starts CI, the session runs
+        `pal-harness runner check` once and logs its last line (`runner check: N runners, Git Bash
+        first`). It reads each runner service's folder on this PC and checks that its `.env` puts
+        Git Bash first on `PATH`, with no byte-order mark; without it, every `shell: bash` step runs
+        `C:\Windows\System32\bash.exe`, the WSL launcher. Exit 1 prints the fix for each runner:
+        an owner handover in an admin PowerShell, never a session task, and the push waits for the
+        owner's "done" and a passing re-check. Exit 2 is logged `runner check: not available (<why>)`.
 - **The CI gate:** every repo with a code CI starts its `.github/workflows/ci.yml` from
   `.pal-harness/templates/ci.yml`. Its `gate` job calls the harness's reusable `ci-gate.yml`, which
   first runs `pal-harness utf8` (a tracked text file that is not UTF-8 makes the gate, and so the
@@ -127,7 +134,8 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      an owner stop. Exit 2 (a platform it cannot read) is noted in the log, and the run goes on.
   4. **A run cut short by low memory** (killed, or no exit code of its own) is run again, never pushed over:
      lint is run again; `make test` is re-run one package group at a time with `GOFLAGS=-p=1`,
-     retrying only the group that was cut; a stopped `make mock` falls back to
+     retrying only the group that was cut, and a heavy package (`testing.md`, **heavy**) always runs
+     alone with `pal-harness mem` before it; a stopped `make mock` falls back to
      one mock per changed interface (`--name <Interface>` with `--all=false` and `--dir <its package folder>`),
      as `go_api.md` (**Mocks.**) says. A QA run cut short (killed, no exit code of its own, or a
      crashed browser or worker) runs `pal-harness mem --wait 9m`, then re-runs once, at once and
@@ -199,9 +207,16 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
     $a = (Get-CimInstance Win32_Service -Filter "Name like 'actions.runner.%'" | Select-Object -First 1).StartName
     $p = [Net.NetworkCredential]::new('', (Read-Host "Password for $a" -AsSecureString)).Password
     .\config.cmd --unattended --url https://github.com/<owner/repo> --token $t --name pal-pc-2 --labels pal-pc --work _work --runasservice --windowslogonaccount $a --windowslogonpassword $p
+    $m = [Environment]::GetEnvironmentVariable('Path','Machine')
+    [IO.File]::WriteAllText('C:\actions-runner-2\.env', "PATH=C:\Program Files\Git\bin;C:\Program Files\PowerShell\7;$m`n", (New-Object Text.UTF8Encoding $false))
+    Restart-Service (Get-Service "actions.runner.*.pal-pc-2").Name
     ```
 
-    `gh api repos/<owner/repo>/actions/runners` then lists both online. Two jobs share the PC's
+    The last three lines put Git Bash first on the new runner's `PATH` (the `.env` file, written
+    without a byte-order mark, is read when its service starts): without them its bash steps run
+    the WSL launcher and fail before the build (Pal Center PR #254). After the owner's "done", the
+    session runs `pal-harness runner check`, which must print `runner check: N runners, Git Bash
+    first`, and `gh api repos/<owner/repo>/actions/runners` lists both online. Two jobs share the PC's
     memory: a run that fails on low memory while both runners are busy is re-run once; a second such
     failure means the owner stops the `pal-pc-2` service, and the queue goes back to one runner.
 - **Bot PRs get CI:** a workflow that opens a PR with `GITHUB_TOKEN` gets no CI, since GitHub starts

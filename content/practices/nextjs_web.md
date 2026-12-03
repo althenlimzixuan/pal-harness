@@ -15,6 +15,7 @@
 | E2E testing | Playwright |
 | Unit testing | Jest + React Testing Library + MSW |
 | Linting | ESLint (`eslint-config-next`) + Prettier + Tailwind plugin |
+| Type check | `npm run typecheck`: `"typecheck": "tsc -b"` with project references, else `"typecheck": "tsc --noEmit"`; never a bare `npx tsc` (`workflow.md`, **Check before every push**) |
 
 ## Project Structure
 

@@ -74,11 +74,16 @@ Every 5 phases Pal walks the north star, the feature list and the later list wit
 - **Check before every push and PR**: run the repo's own lint and tests at the tool versions CI pins
   (CI never installs a linter `@latest`). Lint and format run through the repo's own scripts
   (`npm run lint`, `make lint`), never a bare `npx prettier` or `npx eslint`, which can pick another
-  version or config than CI. Lint also runs in each task, not only before the push. If they cannot run, wait and run them again; never push
+  version or config than CI. The type check is the repo's own script too: `npm run typecheck`
+  (`make typecheck` in Django; `go build ./...` and `go vet ./...` in Go), never a bare `tsc --noEmit` or `npx tsc`,
+  which reads only the root `tsconfig.json` and skips the test project (Pal Center found a test type
+  error only in CI). A TypeScript repo without the script adds it in the phase's first task:
+  `"typecheck": "tsc -b"` when `tsconfig.json` has `references`, else `"typecheck": "tsc --noEmit"`.
+  Every brief and plan names the script. Lint also runs in each task, not only before the push. If they cannot run, wait and run them again; never push
   unchecked and leave it to CI. On Windows, a formatter that flags every file means CRLF endings:
   lint in a temporary LF worktree (`go_api.md`, **On a Windows PC**), logged `lint in LF worktree`.
 - **Editor warnings can be stale.** Editor and language-server diagnostics after an edit can lag the
-  files. `go build ./...`, `go vet ./...`, `tsc --noEmit`, `cargo check` and the tests are the truth:
+  files. `go build ./...`, `go vet ./...`, `npm run typecheck`, `cargo check` and the tests are the truth:
   a warning is acted on only when one of them reproduces it, and no time goes into chasing the rest.
   This holds for the session and every subagent.
 - **Unconfirmed fixes.** A bug fix is confirmed when a test reproduced the reported fault (red)

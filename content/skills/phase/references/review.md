@@ -101,29 +101,29 @@ fact keeps its level and cites it.
 1. A round fixes every open finding, then re-runs only the reviewers that raised them.
    - The round is done only when the repo's full lint, typecheck and test commands (`workflow.md`, **Check before
      every push**) pass in every repo it changed, each read from its own exit code. A single-file or single-package run does not count.
-     Local Go runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`). Then the spec's test-script commands run word for word (`build.md`
+     Local Go runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` and run each heavy package alone, `pal-harness mem` before it (`testing.md`,
+     **One heavy package at a time**); TypeScript runs `npm run typecheck`. Then the spec's test-script commands run word for word (`build.md`
      section 3, **After a fix wave**). Stale language-server diagnostics are ignored when those commands pass (`references/subagents.md`, section 4).
-   - A fix for a bug finding starts with a test that reproduces the bug, run red; a fixer's report
-     without that red run goes back to the fixer, and that counts as a fix round (build.md, section 3).
+   - A fix for a bug finding starts with a test that reproduces the bug, run red; a fixer's report without that red run goes back to the fixer, and that counts as a fix round (build.md, section 3).
    - A contrast fix is measured again with `pal-harness contrast '<foreground>' '<background>'` (or the rendered colours),
      the new ratio in the fix's log entry. An estimate is not evidence. A **link fix** (a major or critical, any reviewer, where a path can leave its
      root or a link or junction is followed out) adds `testing.md` **Link tests.**' five real-link cases, and is done only
      after a scoped re-review of its diff by the raising reviewer and `pal-review-security`: `scoped re-review: <reviewers>: <verdict>`.
-   - A fix changes behaviour the owner sees or reaches only as far as its finding says (`subagents.md` section 1 item
-     6). A fixer's **New question** joins a coming findings stop, or else becomes a backlog issue with a recommended
-     answer and `Why: a fix needs an owner-facing change`, listed in the sign-off PR's review table; the finding is
-     partly fixed, with that link. The re-check treats owner-facing change beyond the finding as a new finding. A fix
-     that changes what the owner sees re-reads the affected features' test scripts (spec, `doc/features.yaml`) and
-     updates a step that no longer holds in both; the sign-off PR lists it in Calls I made.
+   - A fix changes behaviour the owner sees or reaches only as far as its finding says (`subagents.md` section 1 item 6). A fixer's
+     **New question** joins a coming findings stop, or else becomes a backlog issue with a recommended answer and `Why: a fix needs an
+     owner-facing change`, listed in the sign-off PR's review table; the finding is partly fixed, with that link. The re-check treats
+     owner-facing change beyond the finding as a new finding. A fix that changes what the owner sees
+     re-reads the affected features' test scripts (spec, `doc/features.yaml`) and updates a step that no longer holds in both; the sign-off PR lists it in Calls I made.
    - A fixer's report lists **Findings fixed**: each finding with the test that proves it (RED, then GREEN), or
      `no test: <why>`. The re-review is given the list and checks each finding against its test first; a finding
-     missing from it goes back to the fixer. A **layout fix** (overflow, wrapping, clipping, alignment, a box's size or
+     missing from it goes back to the fixer. **Every re-review** (a fix round, a scoped re-review) is briefed with the
+     paths of the prior review report(s) and the fixer's report: a claim that something is missing or wrong (a RED, a
+     contract drift) quotes the report line it disputes, or the `file:line` that shows it. The session drops a claim with
+     no quote and logs `re-review claim dropped: no quote`; it is not a finding and not a fix round. A **layout fix** (overflow, wrapping, clipping, alignment, a box's size or
      position) attaches screenshots after the fix at the narrowest supported width, at 1280 px and at the width the
      finding names (on web, with `pal-harness measure` lines); without them it goes back to the fixer.
-   - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed: the fix fails
-     part-way, then the owner tries again (a failed Stop then Start, a failed restore then a second restore).
-2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds. A round whose
-   only new findings are outside this phase does not count and ends the review.
+   - After each fix round, the reviewer re-checks the failure path and the retry of what was fixed: the fix fails part-way, then the owner tries again (a failed Stop then Start, a failed restore then a second restore).
+2. This whole-branch review gets 3 rounds; the per-task reviews inside a larger build get 5 rounds. A round whose only new findings are outside this phase does not count and ends the review.
 3. Still unfixed after the limit → "needs you" with what was tried (`kind: findings`).
 4. After the last code change, make the reports (section 1; under `ci-test-summary`, take the CI summary), so every report
    comes from the final commit (single-repo: the last commit that changes code; SKILL.md, **Single-repo projects**).

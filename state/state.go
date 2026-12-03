@@ -66,6 +66,7 @@ type PhaseState struct {
 	Bundle         Bundle      `yaml:"bundle"`
 	Stage          string      `yaml:"stage"`
 	WaitingOnOwner *Waiting    `yaml:"waiting_on_owner"`
+	Parked         *Parked     `yaml:"parked"`
 	Approach       string      `yaml:"approach"`
 	Session        string      `yaml:"session"`
 	Tasks          Tasks       `yaml:"tasks"`
@@ -100,6 +101,14 @@ type Waiting struct {
 	Questions int       `yaml:"questions"`
 }
 
+// Parked is a phase the owner parked: Pal Center shows it as Parked with its
+// reason instead of under Waiting on you, while waiting_on_owner stays as it was.
+type Parked struct {
+	Since  time.Time `yaml:"since"`
+	Reason string    `yaml:"reason"`
+	Until  string    `yaml:"until"`
+}
+
 type Tasks struct {
 	Done  int `yaml:"done"`
 	Total int `yaml:"total"`
@@ -131,7 +140,7 @@ var (
 // allowed maps each decoded type to its YAML field names, for the unknown-field hint.
 var allowed = func() map[string]string {
 	m := map[string]string{}
-	for _, v := range []any{Feature{}, Step{}, Result{}, PhaseState{}, Bundle{}, Waiting{}, Tasks{}, Codex{}, Gates{}, OwnerStop{}, retroFront{}, Expected{}} {
+	for _, v := range []any{Feature{}, Step{}, Result{}, PhaseState{}, Bundle{}, Waiting{}, Parked{}, Tasks{}, Codex{}, Gates{}, OwnerStop{}, retroFront{}, Expected{}} {
 		t := reflect.TypeOf(v)
 		var names []string
 		for i := 0; i < t.NumField(); i++ {
@@ -345,6 +354,19 @@ func ParsePhaseState(b []byte) (*PhaseState, []string) {
 		}
 		if w.Questions < 0 {
 			add("waiting_on_owner.questions must not be negative")
+		}
+	}
+	if p := ps.Parked; p != nil {
+		if p.Since.IsZero() {
+			add("parked.since is required")
+		}
+		if strings.TrimSpace(p.Reason) == "" {
+			add("parked.reason is required")
+		} else if strings.ContainsAny(p.Reason, "\r\n") {
+			add("parked.reason must be one line")
+		}
+		if strings.ContainsAny(p.Until, "\r\n") {
+			add("parked.until must be one line")
 		}
 	}
 	if ps.Tasks.Done < 0 || ps.Tasks.Total < 0 {

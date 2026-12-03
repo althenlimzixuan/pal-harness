@@ -24,7 +24,7 @@ A count now over 11, with no approved split covering it → one owner question (
    `doc/API.md`. Contract tasks come before the tasks that call them.
 4. Cover every spec feature, every test-script step, every endpoint in the spec's `## Contract` and
    every behaviour in its Appendix with at least one task.
-5. Each task's prove-it commands include the repo's lint, through its own script (`workflow.md`).
+5. Each task's prove-it commands include the repo's lint and typecheck through its own scripts (`npm run lint`, `npm run typecheck`; `workflow.md`), and each mock or typecheck command is copied as the practice writes it (`make mock`, or `go_api.md` **Mocks.**' one-interface line with `--all=false --dir`; harness-list item 21).
 6. A task that hands over a key, a secret, a token or an invitation says who may receive it and how the sender verifies the recipient.
 7. Under `installer-ready` (SKILL.md, **Flow overrides**), the last task bumps the version in the project's version files, in the phase's PR; ship tags that version.
 8. A phase **touches Windows security** when it adds or changes code or tests that use ACLs, accounts, tokens or
@@ -77,6 +77,7 @@ A count now over 11, with no approved split covering it → one owner question (
     that adds it, with a test that the seeder loads it through the checks real input passes, and that a bad sample fails the seeder. A task that changes QA sample data or a screen lists the QA
     checks in **Prove it** (the `CLAUDE.md` line `QA checks: <command>`). With `harness.qa_command` set and no line,
     find the command (the `qa` script beside its folder), add the line on `docs/NNN-slug` and list it in Calls I made.
+    A missing fake (a tool, an endpoint, a trust check) that would leave more than half of one feature's QA steps `QA: owner test only`: the QA copy's task extends the fake to cover them (`qa.md` section 2).
 18. **Other operating systems.** A task that touches code for one OS (an OS file suffix or build tag
     in Go; `cfg(target_os …)`, `cfg(unix)` or `cfg(windows)` in Rust) adds to **Prove it** the check
     for each other OS it builds on: `GOOS=linux go vet ./...` and `GOOS=darwin go vet ./...` for Go;
@@ -143,8 +144,7 @@ The owner does not approve the plan. Write it, review it, fix it, save it, then 
 1. A major or critical finding that changes what gets built (a feature, the test script, the contract or the size) becomes
    one owner question: an owner stop with `kind: questions` (SKILL.md, **Owner stops**), with the reason, the impact and
    a recommended answer. Record the answer in `doc/decisions.md`, revise the plan and re-run `pal-review-plan`.
-2. Otherwise set the plan's `Status:` to `Auto-approved (YYYY-MM-DD) — no plan stop`, with the date the plan was saved.
-   The sign-off PR links the plan.
+2. Otherwise set the plan's `Status:` to `Auto-approved (YYYY-MM-DD) — no plan stop`, with the date the plan was saved. The sign-off PR links the plan.
 3. `gates.plan_approved` that date (`load_test` stays as the spec stage set it); `stage: building`; bundle features
    `building`. Commit and push.
 4. Go to `.pal-harness/skills/phase/references/build.md`.
