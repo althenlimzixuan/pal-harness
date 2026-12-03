@@ -41,6 +41,7 @@ You have no shell: read and search the files, and write only your report.
    19. a session task that changes a production secret (add, disable, destroy or rotate a version, set a new secret): it is an owner-run step with the session's check after it (check 6).
    20. an owner-run block with no shell named, with a Git Bash-only command (`tr`, `tail`, `od`, `base64`, `$HOME`) where the owner's default is Command Prompt, or that stores a secret value without `pal-harness secret check` first (check 6).
    21. a task's typecheck or mock command not as the practice writes it: a bare `tsc --noEmit` or `npx tsc` where the repo's `npm run typecheck` is the check, or `mockery --name <Interface>` without `--all=false --dir <its package folder>` (check 5).
+   22. a task that adds or changes a migration whose **Prove it** runs only `-run` filtered tests for it, has no up and down (or apply-twice) test, or leaves out the migrations package's whole run or the packages whose tests read the migration list or schema version (check 5).
 
    Check each item that fits this plan's kind of work. An item that applies and is not covered is a finding at its original severity. This round-1 sweep is what keeps a plan from needing three rounds that each find a major.
 1. **Coverage:** every spec feature, every step of the spec's test script, every endpoint in the spec's `## Contract` and every behaviour in its Appendix has at least one task; list the ones that have none (no exceptions).
