@@ -100,7 +100,8 @@ that is not is a major finding.
 2. Each **Existing behaviour** item: its test, named screenshot or measured value.
 3. The repo's gates, by name (its `CLAUDE.md` check line and each CI job): the task whose **Prove it** runs
    each. (`npm run check`: Tasks 1–4; CI `quality`: Task 4 …)
-4. Each migration: its up and down test (or an apply-twice test).
+4. Each migration: its up and down test (or an apply-twice test), and the task that runs its package whole
+   and every package whose tests read the migration list.
 5. Each generated file (mocks, `wire_gen.go`, `openapi.yaml`, sqlc, generated clients): made again in the
    task that changes its source, before the tests that use it.
 6. Every task writes its test first: the failing-test commit comes before the code.
@@ -143,7 +144,10 @@ One block per task.
   changes QA sample data or a screen adds the project's QA checks command, from its `CLAUDE.md`
   line `QA checks: <command>`, expected green. A Go package that took over 2 minutes last time runs
   as `timeout 580` (`timeout 580 go test ./internal/usecase/...`); one over 6 minutes runs only the
-  task's own tests, `-run '<their names>'`)
+  task's own tests, `-run '<their names>'`. A task that adds or changes a migration runs the whole migrations
+  package, each migration's up and down test and every package whose tests read the migration list
+  (`git grep -l "<migrations folder>" -- '*_test.go'`), never `-run` filtered tests only (`testing.md`, **A
+  migration task runs its package whole**))
 - **Render check:** (UI tasks whose spec gives pixel values, such as a grid size, a row height or a
   width: the values; the sample data that fills them (the longest real label, the most rows); and
   the screenshot `specs/NNN-slug/screens/task-K-<name>.png`, taken once with that data and looked at

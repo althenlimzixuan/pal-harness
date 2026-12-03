@@ -2056,3 +2056,52 @@ func TestHarness1210Rules(t *testing.T) {
 	has("skills/phase/references/review.md", "prior review report", "`re-review claim dropped: no quote`")
 	has("skills/phase/references/subagents.md", "prior review report")
 }
+
+// TestHarness1220Rules pins the rule text of pal-harness 1.22.0
+// (doc/specs/2026-12-03-harness-1.22.0-design.md, ai-workshop#196 and #197).
+func TestHarness1220Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	read := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. A task that adds or changes a migration runs its package whole and the migration tests.
+	has("practices/testing.md", "**A migration task runs its package whole.**", "never `-run` filtered tests only",
+		"`migration check: <package> whole, green`", "reads the migration list or the schema version")
+	has("skills/phase/references/subagents.md", "adds or changes a migration", "the migrations package whole")
+	has("skills/phase/references/plan.md", "adds or changes a migration", "harness-list item 22")
+	has("templates/plan.md", "A task that adds or changes a migration", "never `-run` filtered tests only",
+		"4. Each migration: its up and down test (or an apply-twice test), and the task that runs its package whole")
+	has("agents/review-plan.md", "22. a task that adds or changes a migration")
+
+	// B. A new feature that extends the running card is proposed with pal-work extend.
+	has("skills/phase/SKILL.md", "**New work found.**",
+		`pal-work extend --project <key> --phase NNN --feature F-NNN --reason "<your own one line>"`,
+		"`extension: F-NNN approved (round R of 3)`", "`extension: F-NNN waits for you: <reason>`",
+		"never an owner stop")
+	has("skills/pm/SKILL.md", "`pal-work extend`", "**New work found**")
+
+	// C. The owner's own words are filed with --owner-words; the session's own ideas go without it.
+	for _, p := range []string{"skills/phase/SKILL.md", "skills/pm/SKILL.md", "skills/quick-fix/SKILL.md"} {
+		has(p, "--owner-words")
+	}
+	has("skills/phase/SKILL.md", "pal-capture --kind product --project <key> --owner-words",
+		"your own ideas go without it")
+
+	// D. Pal Center older than 0.30.0: no extend, no --owner-words.
+	has("skills/phase/SKILL.md", "older than 0.30.0")
+}

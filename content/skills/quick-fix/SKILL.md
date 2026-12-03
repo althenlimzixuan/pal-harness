@@ -16,6 +16,10 @@ owner. Everything else (saved state, the worktree set, owner stops, the interim 
 needs an API change, a product decision, a second repo or more than a few tasks, stop: tell the
 owner (an owner stop, `kind: questions`) and recommend running it as a phase.
 
+A product change the owner asks for during the fix that it will not make is filed at once with
+`pal-capture --kind product --project <key> --owner-words "<the owner's words, quoted> — <one context line>"`; your own
+ideas go without the flag (the phase skill's **The owner's words**).
+
 ## 1. Start
 
 Run `pal-work mode --project <key>` first and keep its output: a findings stop follows the phase's
