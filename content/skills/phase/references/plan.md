@@ -65,16 +65,16 @@ A count now over 11, with no approved split covering it → one owner question (
     source field and type (`pal-review-plan` check 21).
 15. **Owner-run commands.** Every command only the owner can run (a production `terraform apply`, `gh workflow run` on
     a protected workflow, `eas submit`, a store or console step, every production secret change (add, disable, destroy
-    or rotate a version; never a session task), anything auto mode refuses) is listed under the
+    or rotate a version; never a session task; a stored value checked first with `pal-harness secret check`), anything auto mode refuses) is listed under the
     plan's **Owner-run commands**, with its exact text and where to run it, in the order ship needs them, and the
     exact format of every value it asks for, with an example (`user:<email>`, a project ID, not its name). A Terraform
     step lists the login, `init` and apply in order, with the GCP project ID; a cloud set-up starts with a branch check,
-    names the shell (Git Bash by default) and lists its Console prerequisites (`devops_cicd.md`, **Owner handovers**). A first store release copies `.pal-harness/templates/runbook-android-release.md` (or the project's
+    names the shell (Command Prompt by default for every owner-run block, never a Git Bash-only command) and lists its Console prerequisites (`devops_cicd.md`, **Owner handovers**). A first store release copies `.pal-harness/templates/runbook-android-release.md` (or the project's
     runbook) in a task.
 16. **Look up every command and path** a task names, once, before the review: each existing file or folder; the folder and naming of each new file
     (a fixture beside the real fixtures); each make target, npm script and generator flag; each file the spec names as a behaviour's origin. Fix the task when one is not there.
 17. **QA seeds and checks.** A QA seed in the spec's UX outline that the project's QA sample data lacks gets a task
-    that adds it, with a test that the seeder loads it. A task that changes QA sample data or a screen lists the QA
+    that adds it, with a test that the seeder loads it through the checks real input passes, and that a bad sample fails the seeder. A task that changes QA sample data or a screen lists the QA
     checks in **Prove it** (the `CLAUDE.md` line `QA checks: <command>`). With `harness.qa_command` set and no line,
     find the command (the `qa` script beside its folder), add the line on `docs/NNN-slug` and list it in Calls I made.
 18. **Other operating systems.** A task that touches code for one OS (an OS file suffix or build tag

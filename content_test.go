@@ -1923,3 +1923,69 @@ func TestHarness1190Rules(t *testing.T) {
 	has("templates/plan.md", "production secret")
 	has("agents/review-plan.md", "19. a session task that changes a production secret")
 }
+
+// TestHarness1200Rules pins the rule text of pal-harness 1.20.0
+// (doc/specs/2026-12-03-harness-1.20.0-design.md, ai-workshop#176 to #185).
+func TestHarness1200Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	has := func(p string, subs ...string) {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := flat(string(b))
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+
+	// A. A secret is checked before it is stored.
+	has("practices/devops_cicd.md", "`pal-harness secret check`", "`secret <name>: version N is latest, as expected`")
+	has("skills/phase/references/plan.md", "`pal-harness secret check`")
+	has("templates/plan.md", "`pal-harness secret check`", `--data-file=%TEMP%\secret.txt`)
+
+	// B. Owner steps name their shell, Command Prompt by default.
+	has("practices/devops_cicd.md", "The default is `Command Prompt`", "never uses a Git Bash-only command")
+	has("skills/phase/references/plan.md", "Command Prompt by default")
+	has("templates/plan.md", "`Command Prompt` by default")
+	has("agents/review-plan.md", "20. an owner-run block with no shell named")
+
+	// C. Bot PRs start their own CI.
+	has("templates/ci.yml", "gh workflow run ci.yml --ref", "actions: write")
+	has("skills/phase/references/build.md", "`action_required`", "`bot workflow: dispatch step added`")
+	has("practices/devops_cicd.md", "`action_required`")
+
+	// D. The owner's test servers are protected.
+	has("practices/devops_cicd.md", "**protected**", "never a protected one")
+	has("skills/phase/references/staging-test.md", "`protected: <name> <port or container>`")
+
+	// E. Windows without cgo; gofumpt on a CRLF checkout.
+	has("practices/go_api.md", "`race: CI only (no cgo here)`", "`lint in LF worktree`", "core.autocrlf=input")
+	has("practices/workflow.md", "`lint in LF worktree`")
+
+	// F. A merge that landed during a GitHub outage.
+	has("practices/devops_cicd.md", "merge-base --is-ancestor", "`outage merge: PR <n> closed, merged as <sha>`")
+	has("skills/phase/SKILL.md", "GitHub outage")
+
+	// G. utf8 detects binary files like git.
+	has("practices/devops_cicd.md", "a NUL byte anywhere", "`binary` or `-text`")
+
+	// H. A fix whose cause was not found stays open.
+	has("practices/workflow.md", "`fix: unconfirmed (<why>)`", "`Refs #N`", "`unconfirmed`", "First real use:")
+	has("skills/quick-fix/SKILL.md", "`fix: unconfirmed (<why>)`")
+	has("templates/signoff-pr.md", "First real use:")
+
+	// I. CI-scaled waits for Testing Library and go test.
+	has("practices/testing.md", "**CI-scaled waits**", "asyncUtilTimeout")
+	has("practices/go_api.md", "TEST_TIMEOUT ?= $(if $(CI),20m,10m)")
+	has("templates/ci.yml", "TEST_TIMEOUT")
+	has("practices/nextjs_web.md", "asyncUtilTimeout")
+	has("practices/react_native.md", "asyncUtilTimeout")
+
+	// J. The QA seeder saves samples through the real checks.
+	has("skills/phase/references/plan.md", "a bad sample fails the seeder")
+	has("skills/phase/references/qa.md", "the checks real input passes")
+}

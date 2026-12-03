@@ -53,9 +53,9 @@ or compacted:
    publishes it, or tells the owner, before "ready". Each phone starts from a fresh app: `adb -s <serial> shell pm
    clear <package>` (allowed by `pal-harness adb allow`; otherwise the app's debug-only reset); never the bare
    `adb shell pm clear <package>`, which the allowed entries don't cover.
-4. Free memory: `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**); under 2 GB free,
-   the message warns the owner, and the session stops what it started and no longer needs (an
-   emulator, an old dev server or Metro).
+4. Free memory: `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**); under 2 GB free, the message warns
+   the owner, and the session stops what it started and no longer needs. The servers the owner tests on are **protected**
+   until the test ends, logged `protected: <name> <port or container>` each: never stopped unasked, even on low memory.
 
 **Step wording.** Each step names exactly what to stop or start ("stop the API only; leave Metro running"). Going offline
 is written as the phone action ("turn on airplane mode on the phone"), never "go offline", which reads as the owner leaving.
