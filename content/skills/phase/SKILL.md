@@ -6,9 +6,9 @@ description: Use to run an approved card through the phase flow (spec, plan, bui
 # /phase — running one phase
 
 You run one phase: from a card the owner approved to features the owner tested and shipped. Pal's
-`/pm` (`.pal-harness/skills/pm/SKILL.md`) chose the work, owns the pickup ladder and writes
-`todo`, `recommended` and `picked`; every later feature status is yours. A quick fix runs by
-`.pal-harness/skills/quick-fix/SKILL.md` instead. `pal-harness` runs as `ssot_standard.md` says.
+`/pm` (`.pal-harness/skills/pm/SKILL.md`) chose the work, owns the pickup ladder and writes `todo`, `recommended` and
+`picked` (a new feature you propose, **New work found**, starts `todo`); every later feature status is yours. A quick fix
+runs by `.pal-harness/skills/quick-fix/SKILL.md` instead. `pal-harness` runs as `ssot_standard.md` says.
 
 ## Invocations
 
@@ -62,11 +62,9 @@ whose folder is under `.pal-worktrees/` is in a set; a session the owner starts 
 `<KEY>-<NNN>`. Use absolute paths or `git -C <path>` for every command and never `cd` into the set, so the
 owner's checkouts never move. `/pm` uses `<KEY>-pm-<YYYYMMDD-HHmm>` for its own bookkeeping, never a phase's set.
 
-A script that writes files gets its target as an absolute path inside the set. A script that
-resolves its target from the current folder (which may be the owner's checkout) is never run from
-the session's own folder: run it in a subshell started in the set, `(cd <path in the set> && <script> …)`.
-The subshell ends with the command, so this is not the `cd` forbidden above. Before running a
-writing script, check that its target starts with the set's path; if it does not, stop.
+A script that writes files gets its target as an absolute path inside the set. A script that resolves its target from the
+current folder (which may be the owner's checkout) is never run from the session's own folder:
+run it in a subshell started in the set, `(cd <path in the set> && <script> …)`. The subshell ends with the command, so this is not the `cd` forbidden above. Before running a writing script, check that its target starts with the set's path; if it does not, stop.
 `pal-harness log` refuses a folder outside `.pal-worktrees/`.
 
 ## Single-repo projects
@@ -99,13 +97,10 @@ A project is single-repo when every component's `repo` equals `ssot.repo`.
       new folder is untracked and stays); never reset `dev`.
    3. `git -C <project root> worktree move <workspace>/.pal-worktrees/<KEY>-new-<slug> <workspace>/.pal-worktrees/<KEY>-<NNN>`
    Component worktrees join the set when building starts (`references/build.md`).
-3. Write `specs/NNN-slug/phase-state.yaml` from `.pal-harness/templates/phase-state.yaml`: phase,
-   slug, title, `vehicle: phase`, the bundle, `stage: spec`, `session:` (this session's name, if
-   known; otherwise `""`), every count zero, every gate `null`.
-4. Start `specs/NNN-slug/phase-log.md` with its first entry, by `pal-harness log` (**Saved state** step 4). Set
-   the bundle features' `phase:` to `"NNN"` and their status to `brainstorming`. Commit, then `git push -u origin docs/NNN-slug`.
-5. Add the line `Spec: specs/NNN-slug/` to the lead card's body, under the bundle line, and move the
-   feature cards to `In flight`.
+3. Write `specs/NNN-slug/phase-state.yaml` from `.pal-harness/templates/phase-state.yaml`: phase, slug, title,
+   `vehicle: phase`, the bundle, `stage: spec`, `session:` (this session's name, if known; otherwise `""`), every count zero, every gate `null`.
+4. Start `specs/NNN-slug/phase-log.md` with its first entry, by `pal-harness log` (**Saved state** step 4). Set the bundle features' `phase:` to `"NNN"` and their status to `brainstorming`. Commit, then `git push -u origin docs/NNN-slug`.
+5. Add the line `Spec: specs/NNN-slug/` to the lead card's body, under the bundle line, and move the feature cards to `In flight`.
 6. Go to `references/spec.md`.
 
 ## Resume (`/phase resume NNN`)
@@ -138,8 +133,7 @@ a new session, the phase continues from it and `git log` alone.
    `staging-test`, `shipping`, `done`: it is `signoff`, never `sign-off`, and QA is not a stage but the `qa:` key
    (`none`, `running`, `passed`, `failed`). `waiting_on_owner.kind` is one of `spec-review`, `plan-review`,
    `questions`, `findings`, `signoff`, `staging-test`. `pal-harness check` rejects any other value.
-2. Update `last_progress_at` (RFC 3339 with offset; `pal-harness log` writes it) at every task and
-   every stage change; `tasks` as tasks finish; `ci` as CI changes; `stage` on entering a stage; a gate's date when it passes.
+2. Update `last_progress_at` (RFC 3339 with offset; `pal-harness log` writes it) at every task and every stage change; `tasks` as tasks finish; `ci` as CI changes; `stage` on entering a stage; a gate's date when it passes.
 3. **Commit and push `docs/NNN-slug` after every `phase-state.yaml` write.** Pal Center reads the pushed branch, and its
    stuck detection reads `last_progress_at`: an unpushed write makes a busy phase look stuck after 1 hour. Exception:
    while a PR's CI runs on that branch, commit and hold the push (`devops_cicd.md`, **Waiting on CI and merging**).
@@ -152,8 +146,7 @@ a new session, the phase continues from it and `git log` alone.
    reads them there), in the same commit as the stage change. Move each feature's Roadmap card to the column its
    status maps to (the table and `gh` commands are in the pm skill's **Reconcile** step 6 and **How you write**).
 6. Run `pal-harness check` in the SSOT worktree before pushing a stage change; fix every finding.
-7. Write YAML and Markdown with the Write or Edit tool and commit messages from a file
-   (`git commit -F`), never through a shell argument or heredoc that may hold a backtick.
+7. Write YAML and Markdown with the Write or Edit tool and commit messages from a file (`git commit -F`), never through a shell argument or heredoc that may hold a backtick.
 
 ## Owner stops
 
@@ -162,6 +155,11 @@ the **Flow overrides**); the plan has none. Besides those, ask the owner only fo
 finding, an exhausted fix-round limit (3; 5 for per-task reviews in a larger build), a stuck build,
 or a question that would change the approved spec or what the plan builds — always with a "needs you"
 notification. Everything else is decided by you and listed under "Calls I made".
+
+**New work found.** Work inside a bundle feature's scope stays in the phase; a bug goes to the backlog as before. A new
+feature outside the bundle that extends the running card is proposed, never built here and never an owner stop: add it to `doc/features.yaml` on `docs/NNN-slug` (`todo`) and its Roadmap card (`F-NNN — <name>`, in `Planned`, with its bundle line), then run `pal-work extend --project <key> --phase NNN --feature F-NNN --reason "<your own one line>"` (never card, note or secret text).
+Exit 0: log `extension: F-NNN approved (round R of 3)`; the work queue runs it as its own card and this phase does not grow. Exit 6: log `extension: F-NNN waits for you: <reason>` and list it in the done message; the phase goes on. Exit 4 with "try again": once more at the next stage boundary. Exit 5, no `Work CLI:` line or an older Pal Center: the card waits in `Planned` for `/pm`, said once.
+**The owner's words.** A product change the owner asks for here that this phase will not make now is filed at once with the `Capture CLI:` path: `pal-capture --kind product --project <key> --owner-words "<the owner's words, quoted> — <one context line>"`, never secret text; Pal Center files it on its own. Work done here is not captured; your own ideas go without it (they wait for the owner); a process or harness ask goes `--kind harness` without the flag, which a harness note refuses.
 
 | Stop | `waiting_on_owner.kind` | `link` |
 |---|---|---|
@@ -227,6 +225,7 @@ after a resume (`references/staging-test.md` section 4).
 | Pal Center older than 0.4.0 (no `doc` kind, no worktree-set reviews) | Record "Codex spec review: not available" and `<kind>: not available (worktree set)` in `codex.skipped` and go on; never run `pal-review` from the owner's checkout for a phase |
 | Features tab and `pal-work` (older than 0.4.0, or exit 5) | Walk the owner through the test script step by step through Remote Control and record the results in `doc/features.yaml` (`env: local` until the project has staging) |
 | Capture command (no `Capture CLI:` line, or exit 5) | Retro ideas go to `_feedbacks/YYYY-MM-DD-HHmm.md` |
+| Extensions and owner's-words marks (Pal Center older than 0.30.0, or `extend` exiting 2) | No `pal-work extend`: the new card waits in `Planned` for `/pm`; captures go without `--owner-words`; say it once |
 | A Pal Center CLI that Windows Defender blocks ("the file contains a virus or potentially unwanted software", or the `.exe` gone after quarantine) | Treat it as exit 5 for that CLI and go on. Tell the owner once, in the session and in the next owner-stop message, with the command for an admin PowerShell: `Add-MpPreference -ExclusionPath "<the exact .exe path>"`. Exclude the exact file, never a folder or a process |
 | Scheduled pickup, stuck alerts | `/pm pickup` runs the ladder by hand; there is no stuck alert, so send "needs you" yourself when stuck |
 | CI report jobs, fingerprint skip | Run the reports once, locally, on the final commit |

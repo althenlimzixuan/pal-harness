@@ -35,7 +35,7 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 8. **Own packages only.** A Go task runs only the Go packages its task changed, plus the packages that import them
    when it changed an exported name (`go test <its packages>`, with `GOFLAGS=-p=1 GOMEMLIMIT=2GiB`). It never runs
    `./...` or `make test`: a full run is cut by low memory or the 10-minute tool limit. The controller runs the full
-   suite (section 2, step 7);
+   suite (section 2, step 7). A task that adds or changes a migration also runs the migrations package whole, its up and down tests and every package whose tests read the migration list, never `-run` only (`testing.md`, **A migration task runs its package whole**);
 9. **Saves per item.** For a screen with several independent save buttons (switches, forms): each save sends only its
    own item, and a save that answers after a newer one never overwrites another item's value, or a newer value of its
    own item. A test saves two items close together, with the first answer arriving last, and checks both values;

@@ -65,6 +65,15 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
 - **A subagent runs only the Go packages its task changed** (and their importers when it changed an
   exported name), never `./...` or `make test`. The session runs the full suite in package groups
   (`.pal-harness/skills/phase/references/subagents.md`, section 2).
+- **A migration task runs its package whole.** A task that adds or changes a migration runs, in its
+  **Prove it** and before it reports done, never `-run` filtered tests only: (1) the whole migrations
+  package (`go test <migrations package>`, no `-run`); (2) each migration's up and down test, or its
+  apply-twice test; (3) every other package with a test that reads the migration list or the schema
+  version, found with `git grep -l "<migrations folder or embed name>" -- '*_test.go'`. It is the
+  exception to the line above. A migrations package over 6 minutes last time is run whole by the
+  controller right after the task, before the next task is dispatched, never only at the end. The log
+  says `migration check: <package> whole, green` (Pal Center phase 028: Task 1's new migration broke
+  the company migration test in its own package, found only in Task 2).
 - **Long runs stay in the foreground.** The Bash tool moves a command that passes 600 s to the
   background, and its result is lost or read late. So:
   - every full local Go run (the full check, a fix round's check, a package group) runs as
