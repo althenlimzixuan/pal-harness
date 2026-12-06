@@ -172,7 +172,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return usageErr(stderr, "unknown command: "+args[0])
 }
 
-// runLog appends a clock-stamped phase-log.md entry and stamps last_progress_at.
+// runLog appends a clock-stamped phase-log.md entry and stamps last_progress_at,
+// then, in an SSOT root, prints each doc/features.yaml and phase-state.yaml
+// finding after the stamp and exits 1; the entry stays written.
 func runLog(args []string, stdout, stderr io.Writer) int {
 	body := ""
 	if len(args) == 3 {
@@ -187,6 +189,16 @@ func runLog(args []string, stdout, stderr io.Writer) int {
 		return fail(stderr, "%v", err)
 	}
 	fmt.Fprintln(stdout, stamp)
+	findings, err := logFindings(args[0])
+	if err != nil {
+		return fail(stderr, "check: %v", err)
+	}
+	for _, f := range findings {
+		fmt.Fprintln(stdout, "check: "+f)
+	}
+	if len(findings) > 0 {
+		return 1
+	}
 	return 0
 }
 
@@ -383,23 +395,17 @@ func runCheck(dir string, reader *state.Version, stdout, stderr io.Writer) int {
 // newer than the reader (state.NewerFields).
 func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]string, []string, error) {
 	legacyBefore := ""
-	features := func(b []byte) []string { _, f := state.ParseFeatures(b); return f }
 	if p != nil {
 		legacyBefore = p.Harness.LegacySpecsBefore
-		features = func(b []byte) []string { _, f := state.ValidateFeaturesFor(b, p.Harness.FlowOverrides); return f }
 	}
+	features := featuresCheck(p)
 	var out, warnings []string
 	check := func(rel, kind string, parse func([]byte) []string) error {
-		b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
+		f, b, err := fileFindings(dir, rel, parse)
+		if err != nil || b == nil {
+			return err
 		}
-		if err != nil {
-			return fmt.Errorf("%s: %w", rel, err)
-		}
-		for _, f := range parse(b) {
-			out = append(out, rel+": "+f)
-		}
+		out = append(out, f...)
 		if reader != nil && kind != "retro" { // Pal Center does not read retro.md
 			for _, n := range state.NewerFields(kind, b, *reader) {
 				warnings = append(warnings, fmt.Sprintf("%s: %s needs harness %s; a reader on %s calls this file unreadable",
@@ -456,6 +462,71 @@ func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]st
 		}
 	}
 	return out, warnings, nil
+}
+
+// featuresCheck returns the doc/features.yaml validator: with p's flow
+// overrides, or, with no valid manifest (p == nil), without the shipped rule.
+func featuresCheck(p *manifest.Project) func([]byte) []string {
+	if p == nil {
+		return func(b []byte) []string { _, f := state.ParseFeatures(b); return f }
+	}
+	return func(b []byte) []string { _, f := state.ValidateFeaturesFor(b, p.Harness.FlowOverrides); return f }
+}
+
+// fileFindings reads dir/rel (a slash path) and returns parse's findings, each
+// prefixed "rel: ", and the bytes read. A missing file has no findings and nil
+// bytes; a file that exists but cannot be read is an error.
+func fileFindings(dir, rel string, parse func([]byte) []string) ([]string, []byte, error) {
+	b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", rel, err)
+	}
+	if b == nil {
+		b = []byte{}
+	}
+	var out []string
+	for _, f := range parse(b) {
+		out = append(out, rel+": "+f)
+	}
+	return out, b, nil
+}
+
+// logFindings validates doc/features.yaml (with the project's flow overrides)
+// and folder's phase-state.yaml when folder (specs/NNN-slug) sits in an SSOT
+// root, the folder two levels up that holds project.yaml. Each finding starts
+// with its slash path from the root. No project.yaml there means no check.
+func logFindings(folder string) ([]string, error) {
+	abs, err := filepath.Abs(folder)
+	if err != nil {
+		return nil, err
+	}
+	root := filepath.Dir(filepath.Dir(abs))
+	if !isRoot(root) {
+		return nil, nil
+	}
+	p, perr := parseProject(root)
+	if perr != nil {
+		p = nil // the flow overrides are unknown, so the shipped rule is skipped, as in check
+	}
+	out, _, err := fileFindings(root, "doc/features.yaml", featuresCheck(p))
+	if err != nil {
+		return nil, err
+	}
+	if p != nil && isLegacySpec(filepath.Base(abs), p.Harness.LegacySpecsBefore) {
+		return out, nil
+	}
+	rel, err := filepath.Rel(root, filepath.Join(abs, "phase-state.yaml"))
+	if err != nil {
+		return nil, err
+	}
+	ps, _, err := fileFindings(root, filepath.ToSlash(rel), func(b []byte) []string { _, f := state.ParsePhaseState(b); return f })
+	if err != nil {
+		return nil, err
+	}
+	return append(out, ps...), nil
 }
 
 // isLegacySpec reports whether a spec folder "NNN-slug" is numbered below the
