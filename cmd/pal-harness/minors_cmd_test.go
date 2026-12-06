@@ -104,3 +104,108 @@ func TestMinorsUsage(t *testing.T) {
 		}
 	}
 }
+
+// pc037 is Pal Center phase 037's ledger: its open carries and the close lines
+// appended at the next task, verbatim and in the order they were written. The
+// four in-place [fixed] lines stand in for the real ones, whose text was lost.
+const pc037 = `# SDD ledger — plan: specs/037-x/plan.md
+Task 1: minor (deferred) [carry]: TestIsModeReason lacks rows ...
+Task 1: complete
+Task 1: minor (deferred) [carry] [fixed] in 27bb01ed
+Task 2: minor (deferred) [carry]: no usecase test for Store.SetMode failing ...
+Task 2: minor (deferred) [fixed]: in-place fix one
+Task 2: minor (deferred) [carry] [fixed] in bf72fe1a
+Task 3: minor (deferred) [carry]: work_queue_service.go:1049 switchBlock comment out of date
+Task 3: minor (deferred) [carry] [fixed] in b483f5ba
+Task 4: minor (deferred) [fixed]: in-place fix two
+Task 5: minor (deferred) [carry]: runChores starts the Harness notes chore ...
+Task 5: minor (deferred) [carry] [fixed] in 1aae055c
+Task 6: minor (deferred) [carry]: dropModeNote ...
+Task 6: minor (deferred) [carry] [fixed] in d65617ce, df45af93
+Task 7: minor (deferred) [fixed]: in-place fix three
+Task 8: minor (deferred) [carry]: workcli projectOfCWD ...
+Task 9: minor (deferred) [carry]: settable mode type ...
+Task 9: minor (deferred) [carry]: Company Pal card: the 'quiet' note ...
+Task 8: minor (deferred) [carry] [fixed] in 633204a1
+Task 9: minor (deferred) [carry] [fixed] in 3ed54027 (blue note was LCD text smoothing in the PNG, not CSS; screenshots retaken)
+Task 10: minor (deferred) [fixed]: in-place fix four
+Task 10: complete
+`
+
+func TestMinorsCloseLines(t *testing.T) {
+	code, out, errs := do(t, "minors", ledgerFile(t, pc037))
+	if code != 0 || out != "fixed (12)\n" || errs != "" {
+		t.Fatalf("code %d out %q err %q (want 0, \"fixed (12)\\n\")", code, out, errs)
+	}
+}
+
+func TestMinorsCloseLineClosesEveryMinorOfTheTask(t *testing.T) {
+	text := `Task 9: minor (deferred) [carry]: settable mode type ...
+Task 9: minor (deferred) [carry]: Company Pal card: the 'quiet' note ...
+Task 9: minor (deferred) [carry] [fixed] in 3ed54027 (blue note was LCD text smoothing in the PNG, not CSS; screenshots retaken)
+`
+	code, out, errs := do(t, "minors", ledgerFile(t, text))
+	if code != 0 || out != "fixed (2)\n" || errs != "" {
+		t.Fatalf("code %d out %q err %q", code, out, errs)
+	}
+}
+
+func TestMinorsCarryAfterCloseStaysOpen(t *testing.T) {
+	text := `Task 1: minor (deferred) [carry]: TestIsModeReason lacks rows ...
+Task 1: minor (deferred) [carry] [fixed] in 27bb01ed
+Task 1: minor (deferred) [carry]: a carry written after the close
+`
+	code, out, errs := do(t, "minors", ledgerFile(t, text))
+	want := "carry (1)\n  Task 1: a carry written after the close\nfixed (1)\n"
+	if code != 0 || out != want || errs != "" {
+		t.Fatalf("code %d out %q err %q\nwant %q", code, out, errs, want)
+	}
+}
+
+func TestMinorsCloseLineClosingNothingIsUntagged(t *testing.T) {
+	text := `Task 1: minor (deferred) [carry]: TestIsModeReason lacks rows ...
+- Task 2: minor (deferred) [carry] [fixed] in bf72fe1a
+`
+	code, out, errs := do(t, "minors", ledgerFile(t, text))
+	want := `carry (1)
+  Task 1: TestIsModeReason lacks rows ...
+untagged (1)
+  Task 2: minor (deferred) [carry] [fixed] in bf72fe1a
+`
+	if code != 1 || out != want || !strings.Contains(errs, "1 minor has") {
+		t.Fatalf("code %d out %q err %q\nwant %q", code, out, errs, want)
+	}
+}
+
+func TestMinorsFinalCloseLeavesCarry(t *testing.T) {
+	text := `Task 4: minor (deferred) [final]: three safety notes in exit_all
+Task 4: minor (deferred) [carry]: stale comment in tray.rs
+* Task 4: minor (deferred) [final] [fixed] in abc
+`
+	code, out, errs := do(t, "minors", ledgerFile(t, text))
+	want := "carry (1)\n  Task 4: stale comment in tray.rs\nfixed (1)\n"
+	if code != 0 || out != want || errs != "" {
+		t.Fatalf("code %d out %q err %q\nwant %q", code, out, errs, want)
+	}
+}
+
+func TestMinorsTaskFilterAfterClose(t *testing.T) {
+	f := ledgerFile(t, pc037)
+	code, out, _ := do(t, "minors", "--task", "1", "--tag", "carry", f)
+	if code != 0 || out != "no deferred minors\n" {
+		t.Fatalf("task 1 carry: code %d out %q", code, out)
+	}
+	code, out, _ = do(t, "minors", "--task", "9", "--tag", "fixed", f)
+	if code != 0 || out != "fixed (2)\n" {
+		t.Fatalf("task 9 fixed: code %d out %q", code, out)
+	}
+}
+
+func TestMinorsGarbledLineIsUntagged(t *testing.T) {
+	text := "Task 1: minor (deferred) [fixed] (carried to the next task, fixed there): x\n"
+	code, out, errs := do(t, "minors", ledgerFile(t, text))
+	want := "untagged (1)\n  Task 1: minor (deferred) [fixed] (carried to the next task, fixed there): x\n"
+	if code != 1 || out != want || !strings.Contains(errs, "1 minor has") {
+		t.Fatalf("code %d out %q err %q\nwant %q", code, out, errs, want)
+	}
+}
