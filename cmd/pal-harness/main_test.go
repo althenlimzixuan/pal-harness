@@ -415,6 +415,19 @@ func TestUsageErrors(t *testing.T) {
 	}
 }
 
+// pal-harness 1.24.0 (#208): the usage text lists both gotest forms.
+func TestUsageListsGotest(t *testing.T) {
+	_, _, errs := do(t)
+	for _, l := range []string{
+		"  pal-harness gotest groups [--times <file>] [--budget 400s] [--heavy 2m] [--unknown 20s] [--alone <pkg>]... [--dir .] [pattern]\n",
+		"  pal-harness gotest run [--times <file>] [--for 570s] [--dir .] -- <go test flags and packages>\n",
+	} {
+		if !strings.Contains(errs, l) {
+			t.Errorf("usage lacks %q", l)
+		}
+	}
+}
+
 func tgit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
