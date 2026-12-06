@@ -10,9 +10,11 @@ import (
 
 // fakeDocker answers the docker commands stack up runs and records each call.
 type fakeDocker struct {
-	config  string // docker compose config --format json
-	ps      string // docker compose ps --format json
-	others  string // docker ps --format "{{.Names}}\t{{.Ports}}"
+	config  string            // docker compose config --format json
+	ps      string            // docker compose ps --format json
+	others  string            // docker ps --format "{{.Names}}\t{{.Ports}}"
+	images  map[string]string // docker image inspect: image -> its .Config.Volumes JSON ("null" when absent)
+	imgErr  error             // docker image inspect fails (an image not pulled yet)
 	upErr   error
 	calls   [][]string
 	calledD []string
@@ -25,6 +27,14 @@ func (f *fakeDocker) run(dir string, args ...string) (string, error) {
 	switch {
 	case args[0] == "ps":
 		return f.others, nil
+	case args[0] == "image" && len(args) == 5 && args[1] == "inspect" && args[2] == "--format" && args[3] == "{{json .Config.Volumes}}":
+		if f.imgErr != nil {
+			return "Error response from daemon: No such image: " + last, f.imgErr
+		}
+		if v, ok := f.images[last]; ok {
+			return v + "\n", nil
+		}
+		return "null\n", nil
 	case strings.Contains(strings.Join(args, " "), "config --format json"):
 		return f.config, nil
 	case strings.Contains(strings.Join(args, " "), "ps --format json"):
@@ -36,6 +46,16 @@ func (f *fakeDocker) run(dir string, args ...string) (string, error) {
 		return "", nil
 	}
 	return "", errors.New("unexpected docker call: " + strings.Join(args, " "))
+}
+
+// inspected says whether stack up ran `docker image inspect` for image.
+func (f *fakeDocker) inspected(image string) bool {
+	for _, c := range f.calls {
+		if c[0] == "image" && c[len(c)-1] == image {
+			return true
+		}
+	}
+	return false
 }
 
 // upCall is the `up -d` call, or nil when stack up started nothing.
@@ -254,5 +274,74 @@ func TestStackUsage(t *testing.T) {
 		if code, _, _ := do(t, args...); code != 2 {
 			t.Errorf("%v: code %d, want 2", args, code)
 		}
+	}
+}
+
+const postgresStack = `{"name":"lfpv-api","services":{
+ "postgres":{"image":"postgres:17","volumes":%s},
+ "redis":{"image":"redis"}}}`
+
+const postgresVolumes = `{"/var/lib/postgresql/data":{}}`
+
+func TestStackUpPrintsProject(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	i, j := strings.Index(out, "stack: project lfpv-api\n"), strings.Index(out, "stack: up (2 services)\n")
+	if i < 0 || j < 0 || i > j {
+		t.Fatalf("project line missing or after up: %q", out)
+	}
+}
+
+func TestStackUpWarnsAnonymousDBVolume(t *testing.T) {
+	f := &fakeDocker{config: strings.Replace(postgresStack, "%s", "[]", 1),
+		images: map[string]string{"postgres:17": postgresVolumes}}
+	dir := stackFixture(t, f)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	want := "stack: postgres keeps /var/lib/postgresql/data in an anonymous volume, so down then up loses its data: " +
+		"give it a named volume (devops_cicd.md, One stack per folder)\n"
+	if !strings.Contains(out, want) {
+		t.Fatalf("no anonymous volume warning: %q", out)
+	}
+	if strings.Contains(out, "stack: redis keeps") {
+		t.Fatalf("warned for an image with no VOLUME: %q", out)
+	}
+	if f.upCall() == nil {
+		t.Fatal("docker compose up was not run")
+	}
+}
+
+func TestStackUpNamedVolumeNoWarning(t *testing.T) {
+	vols := `[{"type":"volume","source":"pgdata","target":"/var/lib/postgresql/data"}]`
+	f := &fakeDocker{config: strings.Replace(postgresStack, "%s", vols, 1),
+		images: map[string]string{"postgres:17": postgresVolumes}}
+	dir := stackFixture(t, f)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 || strings.Contains(out, "anonymous volume") {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if !f.inspected("postgres:17") {
+		t.Fatalf("image postgres:17 was not inspected: %v", f.calls)
+	}
+}
+
+func TestStackUpImageNotPulledSkips(t *testing.T) {
+	f := &fakeDocker{config: strings.Replace(postgresStack, "%s", "[]", 1), imgErr: errors.New("exit status 1")}
+	dir := stackFixture(t, f)
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 || strings.Contains(out, "anonymous volume") || errs != "" {
+		t.Fatalf("code %d out %q err %q", code, out, errs)
+	}
+	if !f.inspected("postgres:17") {
+		t.Fatalf("image postgres:17 was not inspected: %v", f.calls)
+	}
+	if !strings.Contains(out, "stack: up (2 services)\n") {
+		t.Fatalf("no up line: %q", out)
 	}
 }
