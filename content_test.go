@@ -2129,7 +2129,7 @@ func TestHarness1230Rules(t *testing.T) {
 	// A. make coverage runs as a job past 6 minutes, and is then the full Go run.
 	has("practices/go_api.md", "**Coverage locally.**",
 		`GOFLAGS=-p=1 GOMEMLIMIT=2GiB pal-harness job start --log "$TEMP/<NNN>-coverage.log" --dir <module folder> -- make coverage`,
-		`pal-harness job wait --for 9m "$TEMP/<NNN>-coverage.log"`, "Exit 3 (still running)", "go tool cover -func",
+		`pal-harness job wait --for 9m "$TEMP/<NNN>-coverage.log"`, "Exit 3 (still running)", "tool cover -func=coverage.out",
 		"`make coverage: <N>% (gate 80%), job, <K> waits`", "no separate full `go test` before it")
 	has("practices/devops_cicd.md", "`make coverage` whose full run passes 6 minutes")
 	has("practices/testing.md", "or `make coverage` once the full Go run passes 6 minutes", "that job is its full run")
