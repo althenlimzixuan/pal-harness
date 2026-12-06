@@ -41,9 +41,11 @@ func ParseResult(line string) (Result, bool) {
 		if len(f) < 3 {
 			return Result{}, false
 		}
-		if f[2] == "(cached)" {
+		// go test adds " [no tests to run]" or " [no fuzz tests to fuzz]" after a space.
+		t, _, _ := strings.Cut(f[2], " ")
+		if t == "(cached)" {
 			r.Cached = true
-		} else if s, ok := seconds(f[2]); ok {
+		} else if s, ok := seconds(t); ok {
 			r.TestSecs = s
 		} else {
 			return Result{}, false
@@ -55,6 +57,12 @@ func ParseResult(line string) (Result, bool) {
 			r.TestSecs, _ = seconds(f[2])
 		}
 	case "?":
+	case "":
+		// Under -cover a package with no test files prints "	<pkg>		coverage: ...".
+		if len(f) < 4 || f[2] != "" || !strings.HasPrefix(f[3], "coverage:") {
+			return Result{}, false
+		}
+		r.Status = "?"
 	default:
 		return Result{}, false
 	}

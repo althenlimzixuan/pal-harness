@@ -41,7 +41,7 @@ var (
 )
 
 // gotestGrace is how long gotest waits for output and exit after the process tree is ended.
-const gotestGrace = 5 * time.Second
+var gotestGrace = 5 * time.Second
 
 // runGotest runs `gotest groups` and `gotest run`.
 func runGotest(args []string, stdout, stderr io.Writer) int {
@@ -336,7 +336,8 @@ func runGotestRun(args []string, stdout, stderr io.Writer) int {
 }
 
 // follow copies and records go test's output until its output ends and it exits (true), or stop
-// fires first (false). Output still open gotestGrace after the exit is left.
+// fires first (false). Output still open gotestGrace after the exit is left, and once go test has
+// exited stop is no longer watched, so its own exit code stands.
 func (r *gotestRun) follow(stop <-chan time.Time) bool {
 	var grace <-chan time.Time
 	for r.lines != nil || !r.exited {
@@ -350,10 +351,18 @@ func (r *gotestRun) follow(stop <-chan time.Time) bool {
 		case r.waitErr = <-r.waited:
 			r.exited = true
 			grace = time.After(gotestGrace)
+			stop = nil
 		case <-grace:
 			r.lines = nil
 		case <-stop:
-			return false
+			select {
+			case r.waitErr = <-r.waited: // it exited as stop fired: not a cut
+				r.exited = true
+				grace = time.After(gotestGrace)
+				stop = nil
+			default:
+				return false
+			}
 		}
 	}
 	return true

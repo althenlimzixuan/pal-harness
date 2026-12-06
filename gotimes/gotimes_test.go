@@ -23,6 +23,13 @@ func TestParseResult(t *testing.T) {
 		{"ok  \tex/a\t0.5s\tcoverage: 80.0% of statements", Result{Pkg: "ex/a", Status: "ok", TestSecs: 0.5}},
 		{"ok  \tex/a\t(cached)\tcoverage: 80.0% of statements", Result{Pkg: "ex/a", Status: "ok", Cached: true}},
 		{"ok  \tex/a\t0.012s\t[no tests to run]", Result{Pkg: "ex/a", Status: "ok", TestSecs: 0.012}},
+		// go test prints these suffixes after a space, not a tab (cmd/go/internal/test).
+		{"ok  \tex/a\t0.624s [no tests to run]", Result{Pkg: "ex/a", Status: "ok", TestSecs: 0.624}},
+		{"ok  \tex/a\t(cached) [no tests to run]", Result{Pkg: "ex/a", Status: "ok", Cached: true}},
+		{"ok  \tex/a\t0.5s [no fuzz tests to fuzz]", Result{Pkg: "ex/a", Status: "ok", TestSecs: 0.5}},
+		{"ok  \tex/a\t0.7s\tcoverage: 0.0% of statements [no tests to run]", Result{Pkg: "ex/a", Status: "ok", TestSecs: 0.7}},
+		// Under -cover a package with no test files prints its coverage line instead of "?".
+		{"\tex/c\t\tcoverage: 0.0% of statements", Result{Pkg: "ex/c", Status: "?"}},
 		{"FAIL\tex/b\t1.2s", Result{Pkg: "ex/b", Status: "FAIL", TestSecs: 1.2}},
 		{"FAIL\tex/b [build failed]", Result{Pkg: "ex/b", Status: "FAIL"}},
 		{"FAIL\tex/b [setup failed]", Result{Pkg: "ex/b", Status: "FAIL"}},

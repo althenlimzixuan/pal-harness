@@ -405,3 +405,21 @@ func TestGotestUsage(t *testing.T) {
 		}
 	}
 }
+
+// A go test that already exited is never turned into a cut by --for firing during the output grace:
+// its own exit code stands (review of 1.24.0).
+func TestGotestFollowExitBeatsLateStop(t *testing.T) {
+	old := gotestGrace
+	gotestGrace = 20 * time.Millisecond
+	defer func() { gotestGrace = old }()
+	for i := 0; i < 50; i++ {
+		waited := make(chan error, 1)
+		waited <- nil
+		stop := make(chan time.Time, 1)
+		stop <- time.Now()
+		r := &gotestRun{lines: make(chan string), waited: waited}
+		if !r.follow(stop) {
+			t.Fatalf("try %d: follow = false (a cut) after go test exited", i)
+		}
+	}
+}
