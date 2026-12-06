@@ -1,7 +1,7 @@
 // Package adb brings a mobile project's test phones back after a gap: it
 // reconnects each device listed in doc/devices.yaml (at its saved wireless
-// address, else at the address mDNS finds now) and sets the reverse ports.
-// It never disconnects a device or restarts the adb server.
+// address, else at the address mDNS finds now) and sets the reverse ports; a
+// wireless device no mDNS service advertises is reported as off. It never disconnects a device or restarts the adb server.
 package adb
 
 import (
@@ -81,19 +81,40 @@ type Result struct {
 	Ready      bool
 	NewAddress string // set when the wireless address differs from the saved one
 	Problem    string
+	Off        bool // a wireless device no mDNS service advertises: Wireless debugging is off
 }
+
+// notAdvertising is the problem of a wireless device that refuses and no mDNS service advertises.
+const notAdvertising = "not advertising wireless debugging (it is off, or the phone is asleep or off this Wi-Fi)"
 
 // Up connects every device and sets its reverse ports.
 func Up(c *Config, run Runner) []Result {
 	res := make([]Result, 0, len(c.Devices))
 	for _, d := range c.Devices {
 		r := up(d, c.Ports, run)
-		if r.Ready && d.Wireless != "" && isAddr(r.ID) && r.ID != d.Wireless {
-			r.NewAddress = r.ID
+		if r.Ready && d.Wireless != "" {
+			r.NewAddress = newAddress(d, r.ID, run)
 		}
 		res = append(res, r)
 	}
 	return res
+}
+
+// newAddress is the wireless address of d, ready as id, when it differs from
+// the saved one: id itself, or for an mDNS name the ip:port mDNS advertises.
+func newAddress(d Device, id string, run Runner) string {
+	addr := id
+	if isMDNSName(id) {
+		addr, _ = lookup(d, run)
+	}
+	if !isAddr(addr) || addr == d.Wireless {
+		return ""
+	}
+	return addr
+}
+
+func isMDNSName(id string) bool {
+	return strings.HasSuffix(id, "._adb-tls-connect._tcp")
 }
 
 func up(d Device, ports []int, run Runner) Result {
@@ -103,20 +124,15 @@ func up(d Device, ports []int, run Runner) Result {
 		r.Problem = "adb devices failed: " + err.Error()
 		return r
 	}
-	if id == "" && d.Wireless != "" {
-		if connect(d.Wireless, run) {
-			id = d.Wireless
-		} else if addr := lookup(d, run); addr != "" && connect(addr, run) {
-			id = addr
-		}
+	if id == "" && d.Wireless == "" {
+		r.Problem = "not connected: plug it in by USB (serial " + d.Serial + ")"
+		return r
 	}
 	if id == "" {
-		if d.Wireless == "" {
-			r.Problem = "not connected: plug it in by USB (serial " + d.Serial + ")"
-		} else {
-			r.Problem = "not connected at " + d.Wireless + " or any address mDNS found"
+		id, r.Problem, r.Off = reconnect(d, run)
+		if id == "" {
+			return r
 		}
-		return r
 	}
 	r.ID = id
 	for _, p := range ports {
@@ -128,6 +144,27 @@ func up(d Device, ports []int, run Runner) Result {
 	}
 	r.Ready = true
 	return r
+}
+
+// reconnect connects a wireless device at its saved address, else at the one
+// mDNS advertises; when neither connects it gives the problem, and off when no
+// mDNS service advertises the device at all.
+func reconnect(d Device, run Runner) (id, problem string, off bool) {
+	if connect(d.Wireless, run) {
+		return d.Wireless, "", false
+	}
+	addr, ok := lookup(d, run)
+	switch {
+	case !ok:
+		return "", "not connected at " + d.Wireless + " or any address mDNS found", false
+	case addr == "":
+		return "", notAdvertising, true
+	case addr != d.Wireless && connect(addr, run):
+		return addr, "", false
+	case addr != d.Wireless:
+		return "", "not connected at " + d.Wireless + " or " + addr + ", which mDNS advertises", false
+	}
+	return "", "not connected at " + d.Wireless + ", which mDNS advertises", false
 }
 
 // listed returns the adb id under which d is already attached and ready, or "".
@@ -162,11 +199,12 @@ func connect(addr string, run Runner) bool {
 }
 
 // lookup finds d's current wireless connect address in `adb mdns services`,
-// matched by its serial, else by the saved address's IP.
-func lookup(d Device, run Runner) string {
+// matched by its serial, else by the saved address's IP; "" when no service
+// advertises d. ok is false when adb could not list the services.
+func lookup(d Device, run Runner) (addr string, ok bool) {
 	out, err := run("mdns", "services")
 	if err != nil {
-		return ""
+		return "", false
 	}
 	byIP := ""
 	for line := range strings.SplitSeq(out, "\n") {
@@ -175,13 +213,13 @@ func lookup(d Device, run Runner) string {
 			continue
 		}
 		if d.Serial != "" && strings.HasPrefix(f[0], "adb-"+d.Serial+"-") {
-			return f[2]
+			return f[2], true
 		}
 		if byIP == "" && host(f[2]) == host(d.Wireless) {
 			byIP = f[2]
 		}
 	}
-	return byIP
+	return byIP, true
 }
 
 func isAddr(s string) bool {
@@ -200,6 +238,12 @@ func host(addr string) string {
 // PairingMessage is what the session asks the owner when a phone needs pairing again.
 func PairingMessage(name string) string {
 	return "on " + name + ", open Settings → Developer options → Wireless debugging → Pair device with pairing code, and send me the code and the port"
+}
+
+// WirelessOnMessage is what the session asks the owner when a phone's Wireless
+// debugging is off: one tap, no pairing code.
+func WirelessOnMessage(name string) string {
+	return "on " + name + ", turn on Settings → Developer options → Wireless debugging (same Wi-Fi as this PC); no code needed"
 }
 
 // AllowLines are the Claude Code permission entries that let a session reset and

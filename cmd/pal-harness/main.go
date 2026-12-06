@@ -48,7 +48,7 @@ const usage = `usage:
   pal-harness cpu [--max 25%] [--for 10s] [--wait 0] [--every 30s]
   pal-harness minors [--tag <tag>] [--task <N>] <ledger>
   pal-harness merge-check [--base origin/dev] [dir]
-  pal-harness adb [--package <id>] [dir]
+  pal-harness adb [--package <id>] [--wait 0] [--every 15s] [dir]
   pal-harness adb allow --package <id>... [--write] [dir]
   pal-harness fingerprint [--rev HEAD] [--with <path>]... [--dir .] <spec file | ->
   pal-harness utf8 [dir]
