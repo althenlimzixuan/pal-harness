@@ -149,10 +149,12 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      `process-start failure: re-ran N suites`; it is not a fix round. The same suites failing the
      same way again are re-run with `--maxWorkers=1`; a third time is a real failure.
 - **Long builds.** A command expected to pass 9 minutes, such as a local native build (Gradle,
-  `expo run:android`, `eas build --local`, a Tauri release build) or `npm ci` with no cache, runs as a
+  `expo run:android`, `eas build --local`, a Tauri release build), `npm ci` with no cache, or a Go
+  `make coverage` whose full run passes 6 minutes (`go_api.md`, **Coverage locally.**), runs as a
   detached job, so the 600 s foreground limit cannot cut it mid-compile. Every other heavy command
   stays `timeout 580` in the foreground.
-  1. `pal-harness mem --min 4GiB` first (the steps above when short);
+  1. `pal-harness mem --min 4GiB` first (the steps above when short); a Go coverage job runs with
+     `GOMEMLIMIT=2GiB`, so it takes `pal-harness mem --wait 9m` (2 GiB) instead;
   2. `pal-harness job start --log "$TEMP/<name>.log" --dir <folder> -- <command>` (the log outside every
      repo, so the tree stays clean) prints `job: started <pid>` at once; the job outlives the Bash call;
   3. `pal-harness job wait --for 9m <log>` in the foreground (Bash timeout 600000 ms) prints the log's
@@ -244,7 +246,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
 - Multi-stage Dockerfile: `builder` stage (Go compile) → `runner` stage (distroless or alpine)
 - Final image must not contain build tools or source code
 - Image tagged with Git SHA: `registry/api:${GITHUB_SHA}`
-- `docker-compose.yml` for local dev: API + MySQL + Redis + migration runner
+- `docker-compose.yml` for local dev: API + MySQL (in a named volume) + Redis + migration runner
 - `docker/compose/observability.yml` for local Grafana stack (optional, not required for dev)
 
 - **One stack per folder.** The owner's checkout and each session's worktree set run their stacks side
@@ -253,6 +255,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   1. The Compose project name is never fixed (no `name:` in the compose file, no `container_name:`, no
      fixed `-p`). The stack's script sets `COMPOSE_PROJECT_NAME` from the checkout: the project key and
      the checkout or set folder (`ea-ea-1-api`), so two checkouts never share containers or volumes.
+     One exception: a phone test kit's single shared stack (only one runs at a time) may fix its name.
   2. A host port comes from an env var with a default (`${API_PORT:-8080}`). A session whose port is
      taken uses another through that variable; it never stops the owner's stack.
   3. A file the code or a script writes goes inside the repo, a fresh folder in the OS temp folder, or a
@@ -262,9 +265,15 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      dropped from the host for this run (the service is still reached inside the stack's network) and
      named: `stack: dropped host port 6379 of redis (held by my-redis)`. A held port the phone needs
      (`doc/devices.yaml` `ports:`, or `--keep`) stops it with exit 1 before anything starts: free it or
-     set its port variable (item 2). Never improvise the drop by hand.
+     set its port variable (item 2). Never improvise the drop by hand. It prints `stack: project <name>`
+     (run `down` against that project) and warns about a service whose image keeps data in an anonymous volume.
+  5. **A local database keeps its data in a named volume** the compose file declares
+     (`pgdata:/var/lib/postgresql/data`, and a top-level `volumes: {pgdata: {}}`), never the image's
+     anonymous volume, so the seeded test accounts survive `docker compose down` then `pal-harness stack up`.
+     The volume lives in the checkout's Compose project (item 1). A mid-phase restart is `docker compose down`
+     or `stop`, never `-v`; only the teardown (`ship.md` section 3) removes the volume, named first.
 
-  `pal-review-code` check 13 and the task reviewer flag a breach as major.
+  `pal-review-code` check 13 and the task reviewer flag a breach of items 1 to 4 as major.
 
 ## Environment Variables
 

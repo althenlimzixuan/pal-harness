@@ -59,6 +59,7 @@ type fakeADB struct {
 	mdns    string            // `adb mdns services` output after the header
 	connect map[string]string // address → output
 	reverse error             // error for every reverse call
+	mdnsErr error             // error for `adb mdns services`
 	calls   []string
 }
 
@@ -69,6 +70,9 @@ func (f *fakeADB) run(args ...string) (string, error) {
 	case call == "devices":
 		return "List of devices attached\n" + f.devices, nil
 	case call == "mdns services":
+		if f.mdnsErr != nil {
+			return "", f.mdnsErr
+		}
 		return "List of discovered mdns services\n" + f.mdns, nil
 	case args[0] == "connect":
 		out, ok := f.connect[args[1]]
@@ -130,6 +134,18 @@ func TestUpListedOnAnotherPortOrByMDNSName(t *testing.T) {
 	if !res[1].Ready || res[1].ID != "192.168.1.40:41111" || res[1].NewAddress != "192.168.1.40:41111" {
 		t.Fatalf("%+v", res[1])
 	}
+	// pal-harness 1.23.0 (#205): ready under its mDNS name, the A26 reports the
+	// ip:port mDNS advertises when it differs from the saved one.
+	f = &fakeADB{devices: "adb-R5CX123-AbCd._adb-tls-connect._tcp\tdevice\n",
+		mdns: "adb-R5CX123-AbCd\t_adb-tls-connect._tcp\t192.168.1.23:38789\n"}
+	if res = Up(cfg(t), f.run); res[0].NewAddress != "192.168.1.23:38789" {
+		t.Fatalf("new mDNS address: %+v", res[0])
+	}
+	f = &fakeADB{devices: "adb-R5CX123-AbCd._adb-tls-connect._tcp\tdevice\n",
+		mdns: "adb-R5CX123-AbCd\t_adb-tls-connect._tcp\t192.168.1.23:41234\n"}
+	if res = Up(cfg(t), f.run); !res[0].Ready || res[0].NewAddress != "" {
+		t.Fatalf("same mDNS address: %+v", res[0])
+	}
 }
 
 func TestUpIgnoresOfflineAndUnauthorized(t *testing.T) {
@@ -180,15 +196,49 @@ func TestUpFindsNewPortByMDNS(t *testing.T) {
 }
 
 func TestUpNotReachable(t *testing.T) {
-	f := &fakeADB{}
+	// mDNS cannot be read, so whether the phones advertise is unknown.
+	f := &fakeADB{mdnsErr: errors.New("unknown command")}
 	res := Up(cfg(t), f.run)
 	for _, r := range res {
-		if r.Ready || !strings.Contains(r.Problem, "not connected") {
+		if r.Ready || r.Off || !strings.Contains(r.Problem, "not connected") {
 			t.Fatalf("%+v", r)
 		}
 	}
 	if got := f.called("-s"); len(got) != 0 {
 		t.Errorf("reversed on a missing device: %v", got)
+	}
+}
+
+// pal-harness 1.23.0 (#205): a refused phone that no mDNS service advertises has
+// Wireless debugging off; one that is advertised but refuses needs pairing.
+func TestUpNotAdvertised(t *testing.T) {
+	f := &fakeADB{mdns: "adb-ZZZ-1\t_adb-tls-connect._tcp\t192.168.1.99:40000\n" +
+		"adb-R5CX123-AbCd\t_adb-tls-pairing._tcp\t192.168.1.23:45000\n"}
+	res := Up(cfg(t), f.run)
+	want := "not advertising wireless debugging (it is off, or the phone is asleep or off this Wi-Fi)"
+	for _, r := range res {
+		if r.Ready || !r.Off || r.Problem != want {
+			t.Fatalf("%+v", r)
+		}
+	}
+	if got := f.called("-s"); len(got) != 0 {
+		t.Errorf("reversed on a missing device: %v", got)
+	}
+}
+
+func TestUpAdvertisedButRefused(t *testing.T) {
+	f := &fakeADB{mdns: "adb-R5CX123-AbCd\t_adb-tls-connect._tcp\t192.168.1.23:37000\n" +
+		"adb-PIX-9\t_adb-tls-connect._tcp\t192.168.1.40:39000\n"}
+	res := Up(cfg(t), f.run)
+	for i, addr := range []string{"192.168.1.23:37000", "192.168.1.40:39000"} {
+		r := res[i]
+		if r.Ready || r.Off || !strings.Contains(r.Problem, "not connected") ||
+			!strings.Contains(r.Problem, addr) || !strings.Contains(r.Problem, "mDNS advertises") {
+			t.Fatalf("%+v", r)
+		}
+	}
+	if got := f.called("connect 192.168.1.40:39000"); len(got) != 1 {
+		t.Errorf("connected to the same address twice: %v", got)
 	}
 }
 
@@ -230,6 +280,13 @@ func TestUpNeverDisconnects(t *testing.T) {
 func TestPairingMessage(t *testing.T) {
 	want := "on Pixel 6, open Settings → Developer options → Wireless debugging → Pair device with pairing code, and send me the code and the port"
 	if got := PairingMessage("Pixel 6"); got != want {
+		t.Errorf("%q", got)
+	}
+}
+
+func TestWirelessOnMessage(t *testing.T) {
+	want := "on Pixel 6, turn on Settings → Developer options → Wireless debugging (same Wi-Fi as this PC); no code needed"
+	if got := WirelessOnMessage("Pixel 6"); got != want {
 		t.Errorf("%q", got)
 	}
 }

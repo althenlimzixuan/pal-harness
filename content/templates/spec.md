@@ -145,6 +145,18 @@ who can write that path), and where its environment comes from.
 
 - (Something a reader might expect, and is not in this phase.)
 
+### Settled by the owner
+
+Decided by the owner (`doc/decisions.md`): not findings unless the code breaks one.
+
+- (Filled before the Codex code review: `Decision N: <question> → <answer>`, one line each.)
+
+### Changed in this phase
+
+Judge these; list problems elsewhere under Outside this phase.
+
+- (Filled before the Codex code review: each repo's `git diff --name-only origin/dev...<branch>`.)
+
 ## Appendix
 
 <details>

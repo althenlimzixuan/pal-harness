@@ -6,12 +6,19 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/althenlimzixuan/pal-harness/adb"
 )
 
 // fakeAdb replaces the adb finder with a runner answering from the given `adb devices` list.
 func fakeAdb(t *testing.T, devices string) *[]string {
+	t.Helper()
+	return fakeAdbMDNS(t, devices, "")
+}
+
+// fakeAdbMDNS is fakeAdb with an `adb mdns services` list too.
+func fakeAdbMDNS(t *testing.T, devices, mdns string) *[]string {
 	t.Helper()
 	old := adbRunner
 	var calls []string
@@ -21,6 +28,8 @@ func fakeAdb(t *testing.T, devices string) *[]string {
 			switch args[0] {
 			case "devices":
 				return "List of devices attached\n" + devices, nil
+			case "mdns":
+				return "List of discovered mdns services\n" + mdns, nil
 			case "connect":
 				return "failed to connect to " + args[1], nil
 			}
@@ -66,11 +75,124 @@ func TestAdbCommandReady(t *testing.T) {
 func TestAdbCommandNotReady(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "doc/devices.yaml", devicesYAML)
-	fakeAdb(t, "R5CX123\tdevice\n")
+	// The Pixel advertises Wireless debugging but refuses: it needs pairing.
+	fakeAdbMDNS(t, "R5CX123\tdevice\n", "adb-PIX-9\t_adb-tls-connect._tcp\t192.168.1.40:43210\n")
 	code, out, _ := do(t, "adb", dir)
 	if code != 1 || !strings.Contains(out, "Pixel 6 (second-user): not ready: not connected") ||
 		!strings.Contains(out, adb.PairingMessage("Pixel 6")) {
 		t.Fatalf("%d %q", code, out)
+	}
+}
+
+// fakeAdbSleep replaces the sleeper and the clock; each sleep runs onSleep.
+func fakeAdbSleep(t *testing.T, onSleep func()) *[]time.Duration {
+	t.Helper()
+	oldSleep, oldNow := adbSleep, now
+	clock := time.Date(2026, 12, 6, 9, 0, 0, 0, time.UTC)
+	var slept []time.Duration
+	now = func() time.Time { return clock }
+	adbSleep = func(d time.Duration) {
+		slept = append(slept, d)
+		clock = clock.Add(d)
+		if onSleep != nil {
+			onSleep()
+		}
+	}
+	t.Cleanup(func() { adbSleep, now = oldSleep, oldNow })
+	return &slept
+}
+
+// pal-harness 1.23.0 (#205): a phone that no mDNS service advertises gets the
+// one-tap Wireless debugging request, not the pairing request.
+func TestAdbCommandWirelessOff(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "doc/devices.yaml", devicesYAML)
+	fakeAdb(t, "R5CX123\tdevice\n")
+	slept := fakeAdbSleep(t, nil)
+	code, out, _ := do(t, "adb", dir)
+	if code != 1 ||
+		!strings.Contains(out, "Pixel 6 (second-user): not ready: not advertising wireless debugging (it is off, or the phone is asleep or off this Wi-Fi)\n") ||
+		!strings.Contains(out, "ask the owner: "+adb.WirelessOnMessage("Pixel 6")+"\n") ||
+		!strings.Contains(out, "no code needed") || strings.Contains(out, adb.PairingMessage("Pixel 6")) ||
+		strings.Contains(out, "waited") || len(*slept) != 0 {
+		t.Fatalf("%d %q slept %v", code, out, *slept)
+	}
+}
+
+// waitAdb fakes adb with both phones listed once ready is set, and none before.
+func waitAdb(t *testing.T, ready *bool) *[]string {
+	t.Helper()
+	old := adbRunner
+	var calls []string
+	adbRunner = func() (adb.Runner, error) {
+		return func(args ...string) (string, error) {
+			calls = append(calls, strings.Join(args, " "))
+			switch {
+			case args[0] == "devices" && *ready:
+				return "List of devices attached\nR5CX123\tdevice\n192.168.1.40:39000\tdevice\n", nil
+			case args[0] == "devices":
+				return "List of devices attached\n", nil
+			case args[0] == "connect":
+				return "failed to connect to " + args[1], nil
+			}
+			return "", nil
+		}, nil
+	}
+	t.Cleanup(func() { adbRunner = old })
+	return &calls
+}
+
+func TestAdbCommandWait(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "doc/devices.yaml", devicesYAML)
+	ready := false
+	calls := waitAdb(t, &ready)
+	slept := fakeAdbSleep(t, func() { ready = true })
+	code, out, errs := do(t, "adb", "--wait", "9m", dir)
+	want := "Samsung A26 (primary): ready as R5CX123, reverse 8081\n" +
+		"Pixel 6 (second-user): ready as 192.168.1.40:39000, reverse 8081\n" +
+		"waited 15s\n"
+	if code != 0 || out != want {
+		t.Fatalf("%d %q %q", code, out, errs)
+	}
+	if len(*slept) != 1 || (*slept)[0] != 15*time.Second {
+		t.Fatalf("slept %v", *slept)
+	}
+	if !strings.Contains(strings.Join(*calls, "|"), "-s R5CX123 reverse tcp:8081 tcp:8081") {
+		t.Fatalf("no reverse: %v", *calls)
+	}
+}
+
+func TestAdbCommandWaitEnds(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "doc/devices.yaml", devicesYAML)
+	ready := false
+	waitAdb(t, &ready)
+	slept := fakeAdbSleep(t, nil)
+	code, out, _ := do(t, "adb", "--wait", "40s", "--every", "15s", dir)
+	if code != 1 || strings.Count(out, "Samsung A26 (primary): not ready") != 1 ||
+		strings.Count(out, "ask the owner: "+adb.WirelessOnMessage("Pixel 6")) != 1 ||
+		!strings.Contains(out, "waited 40s\n") {
+		t.Fatalf("%d %q", code, out)
+	}
+	if len(*slept) != 3 || (*slept)[2] != 10*time.Second {
+		t.Fatalf("slept %v", *slept)
+	}
+}
+
+func TestAdbCommandWaitUsage(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "doc/devices.yaml", devicesYAML)
+	fakeAdb(t, "")
+	for _, args := range [][]string{{"--wait", "-1s"}, {"--every", "0"}, {"--every", "-5s"}} {
+		code, _, errs := do(t, append(append([]string{"adb"}, args...), dir)...)
+		if code != 2 || !strings.Contains(errs, "adb: --wait must be 0 or more and --every above 0") ||
+			!strings.Contains(errs, "usage") {
+			t.Errorf("%v: %d %q", args, code, errs)
+		}
+	}
+	if code, _, errs := do(t, "adb", "--wait", "soon", dir); code != 2 || !strings.Contains(errs, "usage") {
+		t.Errorf("bad duration: %d %q", code, errs)
 	}
 }
 
