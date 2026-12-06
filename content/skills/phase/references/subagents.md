@@ -7,7 +7,7 @@ task (`references/build.md`, section 3). This file is what the session, as the c
 
 Hand each fresh agent its task text, its worktree path, and the paths of `testing.md`, `workflow.md` and the stack
 practice. The brief says TDD is required for the task: commit the failing test alone (`Add failing test for <behaviour>`,
-tests and fixtures only), run it before any code, and report, for each new test, the RED output by name. A test the plan
+tests and fixtures only), run it before any code (a new name: with throwaway stubs, `testing.md`), and report, for each new test, the RED output by name. A test the plan
 lists under **Guard tests:** passes on its first run; its RED is a mutation run (break the code, see it fail, restore),
 `RED by mutation: <test>`. Local Go test runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` (`testing.md`); the type check is the repo's script, named in the brief (`npm run typecheck`, never a bare `tsc --noEmit`: `workflow.md`). The brief also tells implementers:
 
@@ -82,8 +82,8 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 5. **Tag deferred minors at triage.** Write each minor the task's review leaves open into sdd's ledger, at triage,
    with one tag: `Task K: minor (deferred) [carry]: <one line>`. The tags are `carry`, `final`, `later`, `issue`:
    `carry` for the next task's Carry-over (step 4), `final` for the one fixer before the whole-branch review, `later`
-   for a `doc/later.md` line, `issue` for a real bug that becomes a backlog issue. Write `[fixed]` over the tag once it
-   is fixed. Build task K+1's Carry-over list with `pal-harness minors <ledger> --task K --tag carry`. sdd's own
+   for a `doc/later.md` line, `issue` for a real bug that becomes a backlog issue. Once fixed, write `[fixed]` over the tag, or append `Task K: minor (deferred) [carry] [fixed] in <commit>`: it closes every `carry` (or `final`) minor of task K above it.
+   Build task K+1's Carry-over list with `pal-harness minors <ledger> --task K --tag carry`. sdd's own
    `Task N: parked — … — Ruling: …` lines stay as they are.
 6. **A finished task.** A report from a task already marked done is ignored: not acted on and not answered. A second
    one from the same agent gets TaskStop.
@@ -126,7 +126,7 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
     returns it and a test that reaches it. A documented code that no path returns, or one with no
     test, is a major finding;
 11. **Render check.** For a UI task with a **Render check:** (`templates/plan.md`), open its screenshot. A missing
-    screenshot, or one where something overlaps, is clipped or is cut off, is a finding. Inline, the session does it;
+    screenshot (on a mobile shared-parts task, a missing largest-font or other-language shot), or one where something overlaps, is clipped or is cut off, is a finding. Inline, the session does it;
 12. **Saves per item** (section 1, item 9): the test is there, and no save sends or overwrites another item's value;
 13. **The QA copy's folders:** for a task whose code writes to a user folder (Downloads, Documents, Desktop, Pictures,
     the home folder, or a folder picker that defaults there), ask where the QA copy writes and name the line that

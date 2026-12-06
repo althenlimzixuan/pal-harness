@@ -22,7 +22,7 @@ then checks them (`testing.md` has the files, the thresholds and the tools).
 3. A report that does not apply is "n/a" with the reason; one with no tooling is a recorded skip.
 4. Blocking: coverage under 80%; a failing test; an API call's p95 more than 20% slower, or a web page's Lighthouse
    performance score 5 points or more lower, than the previous code, measured by the paired speed check in `testing.md`
-   (the median of the pair ratios, at least 5 pairs, a flagged call re-run alone; the first phase sets the baseline).
+   (the median of the pair ratios, at least 5 pairs, both sides from twin copies on one drive, a flagged call re-run alone; the first phase sets the baseline).
    Fix it, up to 3 rounds, then ask the owner ("needs you"). After each fix, make the reports again on the new final commit.
 5. Under `ci-test-summary` (SKILL.md, **Flow overrides**) make no report files. Once CI is green on the final commit,
    take its test summary (tests passed and failed, and coverage, per component; the contract drift check) from the run
@@ -40,15 +40,15 @@ then checks them (`testing.md` has the files, the thresholds and the tools).
 Run them in parallel.
 
 1. **Codex** (`pal-review` by the path in the session-start context, Bash timeout 600000 ms, from the set's root,
-   `--repo <component path>` per repo, `--spec specs/NNN-slug` for `--kind code` and `uiux`): `run --kind code` every
-   phase; `run --kind uiux` only when the phase changed something on screen (the spec folder holds `screens/`). **Before each code and uiux run**, end spec.md's `## Out of scope` with
-   `### Settled by the owner`: the phase's `doc/decisions.md` entries and older ones the spec cites, one line each,
-   `Decision N: <question> → <answer>`, led by "Decided by the owner (`doc/decisions.md`): not findings unless the
-   code breaks one"; then `### Changed in this phase`: each repo's changed files (`git diff --name-only
-   origin/dev...<branch>`), led by "Judge these; list problems elsewhere under Outside this phase". Commit and push
+   `--repo <component path>` per repo, `--spec specs/NNN-slug` for `--kind code` and `uiux`; uiux ignores `--spec` until pal-center#311 ships, then add `--page <screen>` per changed screen): `run --kind code` every
+   phase; `run --kind uiux` only when the phase changed something on screen (the spec folder holds `screens/`). **Before each code and uiux run**, fill the spec template's two lists under `## Out of scope`:
+   `### Settled by the owner`, the phase's `doc/decisions.md` entries and older ones the spec cites, one line each,
+   `Decision N: <question> → <answer>`, under "Decided by the owner (`doc/decisions.md`): not findings unless the code breaks one"; and
+   `### Changed in this phase`, each repo's changed files (`git diff --name-only origin/dev...<branch>`), under "Judge these; list problems elsewhere under Outside this phase". Commit and push
    it first. Never beside a mutation check in that repo: a clean snapshot instead (`codex on snapshot <sha>`, `workflow.md` **A clean tree.**). Exit codes:
    - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`; add 1 to
-     `codex.code` or `codex.uiux`. 3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.
+     `codex.code` or `codex.uiux`. A uiux report whose Coverage names none of the changed screens (the `screens/` names) is a coverage limit, not a pass: `uiux coverage: missed <screens>` under it and in the sign-off review table; `pal-review-ui` covers them; no re-run.
+     3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.
    - 4: failed. An access failure is **Codex down** (`workflow.md`): no retry, one skip for the phase. Otherwise
      record it in the log, retry once; failed again → `<kind>: failed (<reason>)` in `codex.skipped`, and go on.
    - 5: skipped. Add `<kind>: skipped (<reason>)` to `codex.skipped`. When the reason says auto review is off, add

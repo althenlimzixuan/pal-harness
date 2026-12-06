@@ -65,6 +65,14 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
 - **A subagent runs only the Go packages its task changed** (and their importers when it changed an
   exported name), never `./...` or `make test`. The session runs the full suite in package groups
   (`.pal-harness/skills/phase/references/subagents.md`, section 2).
+- **A new name needs a stub for its RED run.** In a typed stack where a missing name stops the build (Go,
+  TypeScript with type checks, Rust), a test that uses a function, method, field or type the code does not have
+  yet cannot build, so the run names no test (`undefined: X`, `[build failed]`): a build failure is not RED
+  evidence. For the RED run, add the smallest stubs that compile: the declaration with a zero value or a
+  "not built" error (`errors.New("not built")`), a new interface method also on each hand-written fake. Commit
+  the tests and fixtures alone (the package may not build at that commit); the stubs stay uncommitted and
+  become the start of the code commit. The RED lines then name each test (`--- FAIL: TestX`), and the report
+  says `Stubs for the RED run: <names>` (Pal Center phase 037, Tasks 5 and 8).
 - **A migration task runs its package whole.** A task that adds or changes a migration runs, in its
   **Prove it** and before it reports done, never `-run` filtered tests only: (1) the whole migrations
   package (`go test <migrations package>`, no `-run`); (2) each migration's up and down test, or its
@@ -98,8 +106,8 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
     phase 028 lost a fix-round run that way). The log says `go heavy: <package> alone (<N>s)`;
   - Exit 124 splits the run the same way, then re-runs the groups. It is not a failure and not a fix
     round. A group that exits 124 again is split in two.
-  - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache)
-    runs as `pal-harness job start` and is waited on with `job wait` (`devops_cicd.md`, **Long builds.**).
+  - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache,
+    `make coverage`: `go_api.md`, **Coverage locally.**) runs as `pal-harness job start` and is waited on with `job wait` (`devops_cicd.md`, **Long builds.**).
 
 ## Windows security tests
 
@@ -188,6 +196,14 @@ the owner's interactive session and as the self-hosted runner's standard user in
 - **The paired speed check:** the previous code (the phase's base on `origin/dev`) and the new code
   run in paired, alternating runs on the same machine in one sitting (old, new, old, new; 10 pairs by default and at least 5
   pairs).
+  - **Both sides from twin copies on one drive.** Base and new each run from a detached copy made for the
+    check, side by side: `git -C <component> worktree add --detach "$TEMP/speed-<repo>-<short new sha>/base"
+    <base sha>` and `.../new <new sha>`. One side never runs from the set and the other from elsewhere: the
+    drive each side runs from (or how this PC scans it) moves the p95 (Lim Family Password Vault phase 022:
+    base on C: against new on D: flagged 5 calls with identical code). Both copies are removed after
+    (`worktree remove --force`, then `worktree prune`). `summary.md`'s speed line names them:
+    `sides: base <sha> <path>, new <sha> <path>, one drive <X:>`. A same-code control (the new code against
+    itself) runs only to settle a flag on a call whose code did not change.
   - **The median of the pair ratios.** For each call, each pair gives a ratio, the new p95 over the
     old p95. A slowdown counts only when the median of the pair ratios is above 1.20 and the median
     difference is over 2 ms: Windows timers step in about 1 ms, so a 3 ms call can read 33% slower
@@ -198,7 +214,7 @@ the owner's interactive session and as the self-hosted runner's standard user in
   - **A flagged call is re-run alone:** `pal-harness cpu --wait 9m`, then 5 pairs of that call only.
     The re-run's result replaces the call's, and `summary.md` says `re-run alone: 5 pairs`. It is
     never a whole second sitting.
-  - `summary.md` records the base commit, the number of pairs, and per call the median ratio and the
+  - `summary.md` records the base commit, the two sides' paths, the number of pairs, and per call the median ratio and the
     median difference. The earlier report's numbers are context only, never the comparison.
   - **A quiet machine first:** run `pal-harness cpu --wait 9m` (Bash timeout 600000 ms) before the
     pairs. Still busy (exit 1, the owner gaming or another build): run anyway and write

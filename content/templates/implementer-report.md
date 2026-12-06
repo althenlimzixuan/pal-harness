@@ -10,6 +10,7 @@ in the task's worktree and name it here. It ends with the line `End of report.`,
   was made before any code commit of this task (only a Carry-over commit may come earlier).
 - RED: `<command>`, exit <N>. The lines that name each failing test:
   - `<test name>`: `<the failing line>`
+- Stubs for the RED run: `<names>` (uncommitted, kept in the code commit), or `none`.
 - Guard tests: `RED by mutation: <test>` (the break, the failing line, restored), or `none`.
 
 **Gate 2 — green and lint**

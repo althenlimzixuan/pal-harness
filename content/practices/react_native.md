@@ -271,7 +271,8 @@ appId: com.company.etp
   `npx expo config --type public --json` in the mobile component with the variant's env
   (`APP_VARIANT=development`), field `android.package`; the phones from `doc/devices.yaml` and
   `pal-harness adb` below (the saved address, else mDNS). The pre-flight names each value with its source.
-- Never run `adb disconnect` or `adb kill-server`, and never toggle the phone's wireless debugging.
+- Never run `adb disconnect` or `adb kill-server`, and never toggle the phone's wireless debugging yourself
+  (asking the owner to turn it back on, as `pal-harness adb` words it, is fine).
 - **A fresh app for each test.** The staging-test pre-flight clears the app's data on each phone with
   `adb -s <serial> shell pm clear <package>` (never the bare `adb shell pm clear <package>`, which
   names no phone). Auto mode blocks it unless the SSOT repo's committed `.claude/settings.json`
@@ -314,6 +315,18 @@ appId: com.company.etp
      and exits 1 naming it: retake it on the development variant; it is never committed.
   3. No emulator: start one (`emulator -avd <name>`, or create it with `avdmanager`) rather than
      skip. A skip needs the owner's OK and is one line in the sign-off PR.
+- **Largest font and other languages.** The first task that builds or restyles shared UI parts (the plan's
+  **Largest font:** line) checks them on a phone, in that task, so a text break is fixed before screens are
+  built on them (Lim Family Password Vault phase 022 found them late and needed a four-fix workflow):
+  1. `adb -s <serial> shell settings get system font_scale` (note the owner's value).
+  2. `adb -s <serial> shell am force-stop <package>`, then
+     `adb -s <serial> shell settings put system font_scale <largest>`: the phone's largest setting (2.0 on
+     Android 14 and later). Force-stop first: a font change while an app with a lock is open relocks it.
+  3. Set each language the app ships through the app's own setting, or
+     `adb -s <serial> shell cmd locale set-app-locales <package> --locales <tag>` (Android 13 and later).
+  4. Open the app (unlock it with the test PIN), take `pal-harness screens --serial <id> --out <dir>` and
+     save them as `task-K-<name>-large.png` and `task-K-<name>-<lang>-large.png`; read each one.
+  5. Restore the language, force-stop, and put the owner's `font_scale` back.
 - **The build under test.** Before any owner phone test, `pal-harness adb --package <id>` prints each
   phone's installed build: `build: <phone> debuggable|release <versionName> (<versionCode>), installed
   <time>`, or `not installed` (exit 1). Then the session proves the phone loads the code under test:
@@ -358,9 +371,19 @@ appId: com.company.etp
   the saved address, else at the address `adb mdns services` finds now; then it sets `adb reverse` for
   each port. It prints one line per device. Save a new address it prints in `doc/devices.yaml` with
   the phase's docs.
-  - Exit 1 names each device that is not ready and the request to send the owner ("on <name>, open
+  - Exit 1 names each device that is not ready and the request to send the owner. A phone that no mDNS
+    service advertises (Wireless debugging is off, or the phone is asleep or off this Wi-Fi) gets "on
+    <name>, turn on Settings → Developer options → Wireless debugging (same Wi-Fi as this PC); no code
+    needed". An advertised phone that still refuses gets the pairing request ("on <name>, open
     Settings → Developer options → Wireless debugging → Pair device with pairing code, and send me
     the code and the port"). Pair with `adb pair <ip>:<port> <code>`, then run it again.
+  - **A phone that drops mid-phase.** Run `pal-harness adb`, never a hand `adb connect` or `adb reverse`.
+    When it is not ready, send its request once, go on with work that needs no phone, and run
+    `pal-harness adb --wait 9m` (it re-checks every 15 s, Bash timeout 600000 ms) at each task boundary;
+    the first ready run does the deferred phone checks, and the log names them. Never wait for the owner
+    to say the phone is back (Lim Family Password Vault phase 022 lost about a day). Owner advice, not a
+    gate: Wireless debugging turns itself off, so during a device half keep the phone on a charger with
+    Developer options → Stay awake on, or on USB.
   - Exit 2 (no `doc/devices.yaml` yet, or no `adb`): reconnect once (`adb connect <ip>:<port>`) from
   the device details saved in the project's docs (if none are saved, ask the owner), and write
   `doc/devices.yaml` from them. If that fails, stop and ask the owner, giving the device name and what you tried.
