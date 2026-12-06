@@ -40,7 +40,7 @@ After the promotion to `staging` and the QA pass:
 The final test opens when `Approved to run` is empty and every other live phase of the project
 (`origin/docs/[0-9]*` branches' `phase-state.yaml`) is held for the final test or `done`. It is checked
 by each phase as it parks (section 2 step 3) and by every `/pm` or `/pm pickup` run that finds nothing
-to claim (pm `SKILL.md`, rung 6). The session that finds it met runs section 4, in its own worktree set
+to claim (pm `SKILL.md`, rung 6). After a final test the owner answered don't release (log `release held:`), it stays off until a new phase parks or the owner asks. The session that finds it met runs section 4, in its own worktree set
 (`<KEY>-uat-<YYYYMMDD-HHmm>`), and says so in one line: `final test: phases 021, 022, 023 (N steps)`.
 On a project whose `mode` prints `<KEY> needs UAT: yes`, the trigger opens no final test: say
 `N phases held on staging; <KEY> needs a UAT: press Prepare UAT` and stop (`references/uat.md`, section 1).

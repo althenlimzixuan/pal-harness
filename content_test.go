@@ -2254,7 +2254,7 @@ func TestHarness1240Rules(t *testing.T) {
 	has("skills/phase/references/company-mode.md", "## 7. Quiet, a run, and a UAT", "Find it by its words",
 		"`Run: \"<name>\" (run <id>), step <N> of <M>: <step>`", "`Card: <ref>`",
 		"`After this phase: hold for the final test (run <id>)`", "`Final test: open now`", "`Run: paused`",
-		"`pal-work skip --card <ref> --reason", "pickup claims nothing", "`<KEY> Company mode: on (run \"<name>\")`",
+		"`pal-work skip --card \"<ref>\" --reason", "pickup claims nothing", "`<KEY> Company mode: on (run \"<name>\")`",
 		"`<KEY> Company mode: quiet (nothing starts on its own)`")
 	lacks("skills/phase/references/company-mode.md", "follow the last line of the `mode` output")
 	has("skills/phase/references/signoff.md", "under a run's hold", "`held_for`")

@@ -89,6 +89,6 @@ A Pal Center run's **Run chores** step names a chore card in the seed of the ses
 3. Leave its column alone: a card from `Chores` stays there; one in `Chores (Active)` moves only for
    section 2 step 4's reasons.
 4. A card with `Action: harness notes` stays Pal Center's: leave it and run
-   `pal-work skip --card chore <item id> --reason "Pal Center's harness-notes chore"`.
+   `pal-work skip --card "chore <item id>" --reason "Pal Center's harness-notes chore"`.
 5. Run no other chore in that session. Under a run, `When: before phase` and `When: after phase` chores
    never ride in a card's session; a run draws them as its own Run chores step.

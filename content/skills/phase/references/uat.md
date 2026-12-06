@@ -15,7 +15,9 @@ folder or session name alone never decides it.
 2. Ship reads `pal-work mode` again just before `references/ship.md` section 1. With the line, it skips
    sections 1 and 2 there (no promotion, no deploy, no installer tag) and logs
    `promotion waits for a UAT (needs UAT: yes)`; the rest of ship runs (teardown, statuses, retro,
-   close-out), and the phase ends `done` on `staging`. The next UAT lists it.
+   close-out), and the phase ends `done` on `staging`. The next UAT lists it. Nothing reached `main`, so
+   no feature becomes `shipped` and no issue is closed "Shipped" (under `no-owner-test` features stay
+   `passed`, issues stay open); the UAT session does both after its promotion (section 3 step 7).
 3. Its done message says `Not on main: <KEY> needs a UAT; press Prepare UAT on its Work card when you want
    a release.`, in place of "shipped".
 4. No `needs UAT:` line (a Pal Center before UAT on request): promote as written.
@@ -74,7 +76,9 @@ and a "needs you" PushNotification, and never runs `wait-decision`.
    and the owner's merge in production). Then `references/ship.md` section 2, and section 8's handover
    with `Release reason: (c) a final test or UAT released it`; publishing stays the owner's.
 7. Held phases (`references/uat-at-end.md`, section 5 steps 1 and 3) then finish their ship, oldest
-   first, each writing only its own phase's state.
+   first, each writing only its own phase's state. Phases that ended `done` on `staging` (section 1 step 2)
+   now get their `shipped` statuses (under `no-owner-test`) and their issues closed `Shipped in the UAT
+   of YYYY-MM-DD`.
 8. **End.** Merge the list's PR into `dev` on green, then run
    `pal-work uat-end --project <key> --result released` (or `--result not-released`). Exit 4: run it once
    more. Exit 5: keep the window open and run it again at the owner's next message; never press End UAT

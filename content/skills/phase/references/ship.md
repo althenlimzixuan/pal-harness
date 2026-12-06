@@ -18,7 +18,7 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
 
 ## 1. Promote to `main`
 
-1. In each component repo the phase touched, and in the SSOT repo (single-repo: the SSOT repo
+1. First run step 3's checks (`pal-work mode` again, then **Held phases on staging**); then, in each component repo the phase touched, and in the SSOT repo (single-repo: the SSOT repo
    only):
    `gh pr create -R <owner/repo> --base main --head staging --title "Promote staging to main (phase NNN)"`,
    wait on CI and merge with a merge commit (`devops_cicd.md`, **Waiting on CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). It merges on its
@@ -27,7 +27,7 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
    `[HUMAN GATE] …` and wait for the owner as an owner stop (`kind: signoff`); never merge them
    yourself. Under `auto-promote`, `staging` → `main` merges on its own once CI passes, with no
    `[HUMAN GATE]` prefix.
-3. Already promoted (a "test on production" project): skip this section. Under `uat-at-end`, one session promotes every held phase (`references/uat-at-end.md`, section 5); under a run, the final-test opener (section 6 there). Read `pal-work mode` again first: with `<KEY> needs UAT: yes`, no promotion here and no section 2 (`references/uat.md`, section 1); with the mode unknown, the `[HUMAN GATE] ` title and `needs UAT unknown` line of that section. **Held phases on staging.** Read every other live phase's `phase-state.yaml` (`origin/docs/[0-9]*`): one with `held_for` set, or parked for a `uat-at-end` final test (`stage: staging-test`, no `waiting_on_owner`), has untested code on `staging` that this promotion would carry to `main`. Unless this session runs that final test or the UAT, do not promote: an owner stop (`kind: questions`), `Phases NNN, MMM are held on staging untested; promoting phase PPP ships them too. Open the final test for them now? (recommended: yes: one test, then one promotion)`.
+3. Already promoted (a "test on production" project): skip this section. Under `uat-at-end`, one session promotes every held phase (`references/uat-at-end.md`, section 5); under a run, the final-test opener (section 6 there). Read `pal-work mode` again first: with `<KEY> needs UAT: yes`, no promotion here and no section 2 (`references/uat.md`, section 1), except in the UAT session itself (section 3 there); with the mode unknown, the `[HUMAN GATE] ` title and `needs UAT unknown` line of that section. **Held phases on staging.** Read every other live phase's `phase-state.yaml` (`origin/docs/[0-9]*`): one with `held_for` set, or parked for a `uat-at-end` final test (`stage: staging-test`, no `waiting_on_owner`), has untested code on `staging` that this promotion would carry to `main`. Unless this session runs that final test or the UAT, do not promote: an owner stop (`kind: questions`), `Phases NNN, MMM are held on staging untested; promoting phase PPP ships them too. Open the final test for them now? (recommended: yes: one test, then one promotion)`.
 4. **Under `uat-queue`**, every queued phase (all merged on `staging`) is promoted together:
    1. Wait until every queued phase's test is passed or deferred. A failed step in a phase that a
       later queued phase builds on holds the whole batch until it is fixed now or deferred. Steps that
@@ -102,7 +102,7 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
    `phase-state.yaml`, the `doc/diagrams/` files, any `_feedbacks/` note. It merges on its own once CI is green (`devops_cicd.md`, **Waiting on
    CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). Pal Center reads the phase from `dev` from now on.
 3. Once deployed (or, with no production yet, once staging → main merges; under `installer-ready`, once the installer
-   is downloaded) and the close-out PR merged, write **recommended next**: run the pm skill's **Recommended next**
+   is downloaded; under needs UAT with no promotion, at once) and the close-out PR merged, write **recommended next**: run the pm skill's **Recommended next**
    (`.pal-harness/skills/pm/SKILL.md`), which writes through its own worktree. Then, when `doc/releases/held.md` has
    rows, the held-release check (section 8 step 3).
 4. PushNotification: "done: phase NNN shipped — <one line>. Retest: N. Deferred: N." Under `installer-ready`, add the

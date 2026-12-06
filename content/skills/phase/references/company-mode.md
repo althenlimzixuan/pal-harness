@@ -20,10 +20,10 @@ gives the path of `pal-work`.
    `no Work CLI line`, `Pal Center X`). The first owner-stop message carries the same line. Later
    stops do not repeat it.
 5. **Which line says Company mode is on.** The main line `Company mode: on` and the project line
-   `<KEY> Company mode: on` or `<KEY> Company mode: on (run "<name>")`. A project line `quiet (nothing
-   starts on its own)` or `in a run (nothing starts on its own)` counts as off for the stops and for
-   `uat-at-end`'s own trigger (a phase already held stays held), and as on for held store releases
-   (section 3). The quiet, run and UAT lines are read by section 7.
+   `<KEY> Company mode: on` or `<KEY> Company mode: on (run "<name>")` (or its older form, `in a run
+   (nothing starts on its own)`). A project line `quiet (nothing starts on its own)` counts as off for
+   the stops and for `uat-at-end`'s own trigger (a phase already held stays held), and as on for held
+   store releases (section 3). The quiet, run and UAT lines are read by section 7.
 
 ## 2. At a spec-review or findings stop
 
@@ -121,7 +121,7 @@ that is not printed means the project has no such thing now, and its row does no
    held-release check.
 2. A refusal (rung 3's reasons; a card moved to `Waiting on you`, `Needs info` or `Discard`; nothing
    runnable) is written on the card first, as its rung says. Then run
-   `pal-work skip --card <ref> --reason "<your own one line>"` (never card or note text), report `idle`
+   `pal-work skip --card "<ref>" --reason "<your own one line>"` (quoted: a chore ref is two words) (never card or note text), report `idle`
    and stop. Exit 2 (a Pal Center without `skip`): say so once; the card stays where the refusal put it.
 3. A seed card that differs from `mode`'s `Card:` line: claim nothing, name both refs, report `idle`.
 4. Typed by the owner, with no card in its seed: reconcile, then report the run lines and
@@ -131,8 +131,8 @@ that is not printed means the project has no such thing now, and its row does no
 written, with `[HUMAN GATE]` and its own staging test; `references/ship.md` section 1 still keeps held
 phases off `main`.
 
-**A Pal Center that reads an older harness.** When the **Reader check** (SKILL.md, **Until Pal Center and
-CI catch up**) warns about `held_for` (a reader older than 1.24.0), a hold line does not hold: the phase
+**A Pal Center that reads an older harness.** When the version the **Reader check** (SKILL.md, **Until Pal Center and
+CI catch up**) reads from Pal Center's `daemon/go.mod` is older than 1.24.0, or it cannot be read, a hold line does not hold: the phase
 signs off with `[HUMAN GATE]` and runs its own staging test, and the owner is told once:
 `Pal Center X reads harness Y; update Pal Center to hold phases for a run`. Writing `held_for` there would
 make Pal Center skip the project's pickup.

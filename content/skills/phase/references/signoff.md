@@ -7,7 +7,7 @@ pass (section 4). Under `uat-at-end` with Company mode on it does the same, and 
 test (`references/uat-at-end.md`). So too under a run's hold, in every flow: when a fresh `pal-work mode`, read just
 before section 4, prints `After this phase: hold for the final test (run <id>)` (with or without `Run: paused`), the PR
 merges on its own and the phase parks with `held_for: <id>` (`references/company-mode.md`, section 7). With the mode
-unknown, or a Reader check warning about `held_for`, the PR goes as written. Under `no-owner-test` the line never comes;
+unknown, or a Pal Center that reads a harness older than 1.24.0 (company-mode.md section 7), the PR goes as written. Under `no-owner-test` the line never comes;
 if it does, log `run hold ignored: no-owner-test` and go as written. While a UAT is open, no sign-off merges
 (`references/uat.md`, section 2).
 
