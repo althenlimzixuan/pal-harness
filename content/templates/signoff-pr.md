@@ -1,7 +1,7 @@
 [HUMAN GATE] Phase <NNN> — <Title>
 
-(With the `auto-promote` override, drop the `[HUMAN GATE] ` prefix from the title above, and this
-PR merges on its own once CI and the reviews pass.)
+(With the `auto-promote` override, or under a run's hold, drop the `[HUMAN GATE] ` prefix from the title
+above, and this PR merges on its own once CI and the reviews pass.)
 
 > Reads in about 10 minutes. Merging this PR is your approval for the whole phase.
 
@@ -13,7 +13,8 @@ PR merges on its own once CI and the reviews pass.)
 4. (Review and test verdict in one line: clean, or what is left. If GitHub's spending limit blocked
    CI on any PR, say so here: "CI did not run on <repo>#<n>; local CI green: [report](link)".)
 5. (What you do next: merge, then run the test scripts on staging. With `auto-promote`: nothing,
-   it merges on its own. With `no-owner-test`: read the What to expect now list; there is no test.)
+   it merges on its own. With `no-owner-test`: read the What to expect now list; there is no test. Under a run's
+   hold: nothing; it merges on its own and the phase holds on staging for the run's final test.)
 6. Plan: [plan.md](link)
 
 ## Calls I made
@@ -58,7 +59,9 @@ All screens: [specs/NNN-slug/screens/](link)
 3. You get a "ready for your test" message.
 
 (With `auto-promote` the PR merges on its own once CI passes. With `no-owner-test` there is no staging
-test: say what ships next and where the What to expect now list is.)
+test: say what ships next and where the What to expect now list is. Under a run's hold the phase holds on
+staging, untested, until the run's final test. On a needs-UAT project nothing reaches `main` until a UAT
+releases it.)
 
 ## Your test scripts
 

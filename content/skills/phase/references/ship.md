@@ -1,7 +1,7 @@
 # Stage: ship (`shipping`, then `done`)
 
 After the owner's staging test is passed or deferred (under `no-owner-test`, straight after sign-off): promote to `main`,
-deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrides** change sections 1, 2 and 4 as marked.
+deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrides** change sections 1, 2 and 4 as marked. On a needs-UAT project only the UAT session promotes (`references/uat.md`).
 
 ## 0. Before ship
 
@@ -18,7 +18,7 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
 
 ## 1. Promote to `main`
 
-1. In each component repo the phase touched, and in the SSOT repo (single-repo: the SSOT repo
+1. First run step 3's checks (`pal-work mode` again, then **Held phases on staging**); then, in each component repo the phase touched, and in the SSOT repo (single-repo: the SSOT repo
    only):
    `gh pr create -R <owner/repo> --base main --head staging --title "Promote staging to main (phase NNN)"`,
    wait on CI and merge with a merge commit (`devops_cicd.md`, **Waiting on CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). It merges on its
@@ -27,7 +27,7 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
    `[HUMAN GATE] …` and wait for the owner as an owner stop (`kind: signoff`); never merge them
    yourself. Under `auto-promote`, `staging` → `main` merges on its own once CI passes, with no
    `[HUMAN GATE]` prefix.
-3. Already promoted (a "test on production" project): skip this section. Under `uat-at-end`, one session promotes every held phase (`references/uat-at-end.md`, section 5).
+3. Already promoted (a "test on production" project): skip this section. Under `uat-at-end`, one session promotes every held phase (`references/uat-at-end.md`, section 5); under a run, the final-test opener (section 6 there). Read `pal-work mode` again first: with `<KEY> needs UAT: yes`, no promotion here and no section 2 (`references/uat.md`, section 1), except in the UAT session itself (section 3 there); with the mode unknown, the `[HUMAN GATE] ` title and `needs UAT unknown` line of that section. **Held phases on staging.** Read every other live phase's `phase-state.yaml` (`origin/docs/[0-9]*`): one with `held_for` set, or parked for a `uat-at-end` final test (`stage: staging-test`, no `waiting_on_owner`), has untested code on `staging` that this promotion would carry to `main`. Unless this session runs that final test or the UAT, do not promote: an owner stop (`kind: questions`), `Phases NNN, MMM are held on staging untested; promoting phase PPP ships them too. Open the final test for them now? (recommended: yes: one test, then one promotion)`.
 4. **Under `uat-queue`**, every queued phase (all merged on `staging`) is promoted together:
    1. Wait until every queued phase's test is passed or deferred. A failed step in a phase that a
       later queued phase builds on holds the whole batch until it is fixed now or deferred. Steps that
@@ -63,7 +63,7 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
       release link and the installer's full path (`%USERPROFILE%\Downloads\<file name>`). Add the
       list to the notes with `gh release edit vX.Y.Z -R <owner/repo> --notes-file <file>`, the file
       holding the release's notes plus the list.
-6. **An app store release or OTA update** is held under Company mode (section 8).
+6. **An app store release or OTA update** is held under Company mode, in a run, while quiet or on a needs-UAT project (section 8).
 
 ## 3. Tear staging down
 
@@ -102,17 +102,17 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
    `phase-state.yaml`, the `doc/diagrams/` files, any `_feedbacks/` note. It merges on its own once CI is green (`devops_cicd.md`, **Waiting on
    CI and merging**; `gh pr merge <n> -R <owner/repo> --merge`). Pal Center reads the phase from `dev` from now on.
 3. Once deployed (or, with no production yet, once staging → main merges; under `installer-ready`, once the installer
-   is downloaded) and the close-out PR merged, write **recommended next**: run the pm skill's **Recommended next**
+   is downloaded; under needs UAT with no promotion, at once) and the close-out PR merged, write **recommended next**: run the pm skill's **Recommended next**
    (`.pal-harness/skills/pm/SKILL.md`), which writes through its own worktree. Then, when `doc/releases/held.md` has
    rows, the held-release check (section 8 step 3).
 4. PushNotification: "done: phase NNN shipped — <one line>. Retest: N. Deferred: N." Under `installer-ready`, add the
-   installer's full path.
+   installer's full path. Under needs UAT with no promotion: `done: phase NNN closed out` and the `Not on main` line of `references/uat.md` section 1 step 3.
 5. **Offer `auto-promote`.** When `harness.flow_overrides` lacks it and `doc/decisions.md` has no answer on it, read
    this phase's and the previous phase's sign-off and ship PRs (`gh pr view <n> -R <owner/repo> --json
    createdAt,mergedAt,commits`). All four merged within 15 minutes of opening, with no commit after opening → the done
    message ends with one question: "Turn on auto-promote? Your last two phases' gate PRs merged within 15 minutes,
    unchanged. (recommended: yes)". Record the answer in `doc/decisions.md`; a yes adds the override in a `chore/` PR;
-   a no is never asked again.
+   a no is never asked again. Skip the offer when either phase had no ship PR (needs UAT, or a final test promoted it).
 
 ## 7. Clean up
 
@@ -129,21 +129,21 @@ deploy, tear staging down, write the retro, close out. SKILL.md's **Flow overrid
 ## 8. Held store releases
 
 Under Company mode, a store release goes out only (a) when all the project's approved work is
-finished, or (b) when the owner asks. It covers every app on any platform: a Play or App Store
+finished, (b) when the owner asks, or (c) when a run's final test or a UAT promoted to `main`. It covers every app on any platform: a Play or App Store
 upload, a store build registration, an OTA update. A project runbook that says each phase releases
 is overridden by this section under Company mode.
 
-1. **When.** `pal-work mode` says Company mode is on, or the mode is unknown (`company-mode.md`,
-   section 1 step 3). With Company mode plainly off, release as the runbook says.
+1. **When.** `pal-work mode` says Company mode is on, the project is in a run (any `Run:` line, `Run: paused` included) or quiet, `<KEY> needs UAT: yes`, or the mode is unknown (`company-mode.md`,
+   section 1 step 3). With Company mode plainly off and none of these, release as the runbook says.
 2. **Hold.** Promote, deploy the API, run its gates and build the store build from `main` as usual, then stop before
    the upload, registration or publish. Add a row to `doc/releases/held.md` (from
    `.pal-harness/templates/held-releases.md`) in the close-out PR. The done message says `store release held (N held);
-   it goes out when Approved to run is empty, or when you ask`.
+   it goes out when Approved to run is empty, or when you ask`. Under needs UAT with no promotion, `main` has nothing new: build nothing, add no row; the UAT session builds after its promotion.
 3. **(a) Check.** After every close-out, and in every `/pm` or pickup run that finds nothing to claim: `held.md` has
    rows, the Roadmap's `Approved to run` is empty, and no other phase is in `In flight` or `Waiting on you`. **(b)**
-   The owner asks, in any session of the project.
+   The owner asks, in any session of the project. **(c)** A run's final test or a UAT promoted (`references/uat-at-end.md` section 6, `references/uat.md` section 3).
 4. **One batched publish.** The handover starts `Release reason: (a) all approved work is finished` or `Release
-   reason: (b) you asked`. It publishes the newest held build only (`main` holds every earlier change; unpublished
+   reason: (b) you asked` or `Release reason: (c) a final test or UAT released it`. It publishes the newest held build only (`main` holds every earlier change; unpublished
    versions are skipped), as a store release when any row says `store`, else one OTA update, with one set of notes
    merged from every row. The runbook's owner-run steps go as one numbered list (section 0 step 2). It is public:
    never by default (`company-mode.md`, section 3).

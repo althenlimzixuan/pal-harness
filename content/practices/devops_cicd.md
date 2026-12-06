@@ -133,7 +133,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
   3. still under: run anyway and write `low memory: <free> free before <run>` in the log. It is not
      an owner stop. Exit 2 (a platform it cannot read) is noted in the log, and the run goes on.
   4. **A run cut short by low memory** (killed, or no exit code of its own) is run again, never pushed over:
-     lint is run again; `make test` is re-run one package group at a time with `GOFLAGS=-p=1`,
+     lint is run again; `make test` is re-run one package group at a time (the groups `pal-harness gotest groups` prints, `testing.md`) with `GOFLAGS=-p=1`,
      retrying only the group that was cut, and a heavy package (`testing.md`, **heavy**) always runs
      alone with `pal-harness mem` before it; a stopped `make mock` falls back to
      one mock per changed interface (`--name <Interface>` with `--all=false` and `--dir <its package folder>`),

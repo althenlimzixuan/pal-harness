@@ -63,7 +63,7 @@ QA on the session's seed file when the QA copy cannot open sessions; you still c
 
 (A step whose result the QA copy's fakes cannot produce, such as what a real Claude drafts for a
 Harness note, ends `QA: owner test only (<reason>)`: QA records it as `owner test only`, and you walk it
-here.)
+here. A missing seed is never the reason: the seed goes under **QA seeds**.)
 
 (A step about a visual asset, such as a splash screen, an app icon or a logo mark, states a size
 target the render check can measure: "the mark fills at least 40% of the screen's width, centred".
@@ -90,7 +90,9 @@ and "build target: match the look". The plan then compares each covered screen w
 sign-off. Delete this line otherwise.)
 
 **QA seeds:** (the records each changed screen needs to look filled in the QA environment, such as
-"3 audit lines, a paused project, a held decision"; or "none")
+"3 audit lines, a paused project, a held decision"; or "none". Then one `drives` entry per test step, or per
+What to expect now line, naming the seed that drives it, such as "F-000 step 2: a project with 2 finished
+phases and no list"; a step that names two states gets a seed for each.)
 
 ## Data sources
 

@@ -10,7 +10,7 @@ boards and the later list honest. You do not build: a phase runs by `.pal-harnes
 `.pal-harness/skills/quick-fix/SKILL.md`. Run from the project's SSOT root. Recommend, don't survey: every list you show marks one pick with a one-line reason.
 
 **Mode first.** `/pm` and `/pm pickup` run `pal-work mode --project <key>` before anything else and follow
-`.pal-harness/skills/phase/references/company-mode.md`; never trust a note about the mode. Right after it, with Pal Center
+`.pal-harness/skills/phase/references/company-mode.md` (section 7 for the quiet, `Run:` and UAT lines); never trust a note about the mode. Right after it, with Pal Center
 0.27.0 or later, they run `pal-work automation --project <key>` and open the start-of-session note (or pickup's first
 message) with its numbered lines, as they are. Exit 5, no `Work CLI:` line or an older Pal Center: skip it, with no line.
 Exit 4: run it once more; a second exit 4 opens the note with `Automation: could not read (exit 4: <its message>)`.
@@ -114,7 +114,7 @@ Run it before your first status line. Never report what you have not reconciled.
 Numbered, about ten lines, phone-readable, after the automation lines (**Mode first**):
 
 1. In flight: each live phase — `NNN-slug`, stage, tasks done/total, CI.
-2. Waiting on you: the count, then one line each (what to do, and the link from `waiting_on_owner`). A phase with `parked:` is listed apart, `Parked: NNN-slug — <reason> (until <until>)`, never here.
+2. Waiting on you: the count, then one line each (what to do, and the link from `waiting_on_owner`). A phase with `parked:` is listed apart, `Parked: NNN-slug — <reason> (until <until>)`, never here. With `<KEY> needs UAT: yes`, add `Not on main: staging is N commits ahead; it goes out with the next UAT (press Prepare UAT)`; with a UAT open, `UAT open since <time> (<session>): the UAT session owns the release`.
 3. Retest: the count. Deferred: the count. These never take a recommended slot.
 4. Recommended next, with the proposed bundle and vehicle (below).
 5. Needs Approved to run: the items pickup cannot take on its own (a phase card, or one that needs
@@ -170,7 +170,7 @@ and no `feature/` or `fix/` branches (phase skill, **Single-repo projects**). No
   Starting a parked phase again removes its `parked:` line first (phase skill, **Saved state**), logged `unparked`.
 - The next phase may build while the previous one waits for the owner's staging test; its sign-off
   PR waits until that test is done (one staging at a time). Under `uat-queue` (phase skill, **Flow overrides**), a phase parked
-  awaiting UAT does not block: pickup may start the next card, and up to 3 phases wait on `staging` together; under `uat-at-end` (Company mode on) held phases never block, with no cap.
+  awaiting UAT does not block: pickup may start the next card, and up to 3 phases wait on `staging` together; under `uat-at-end` (Company mode on) held phases never block, with no cap; a phase with `held_for` (held for a run) never blocks and never counts toward a cap; while a UAT is open nothing merges into `staging` or `main` but the UAT session's work (phase `references/uat.md`, section 2).
 
 ## Reviewer findings and the later list
 
@@ -209,7 +209,7 @@ and no `feature/` or `fix/` branches (phase skill, **Single-repo projects**). No
 
 ## `/pm pickup` — the ladder
 
-Run it by hand when Pal Center has not. Stop at the first rung you can take without spending the owner's
+Run it by hand when Pal Center has not. In a quiet project, under a run (`Run:` lines) or with a UAT open, phase `references/company-mode.md` section 7 decides first: a pickup started for a run works only its `Card:`, one the owner types claims nothing. Stop at the first rung you can take without spending the owner's
 authority. The report gives the rung and the reason for each card or item it passes ("rung 4: needs a contract change").
 
 0. Busy check (**One card at a time**). Busy → say what is in flight, run a due chore (rung 1) if
@@ -245,6 +245,6 @@ authority. The report gives the rung and the reason for each card or item it pas
    change with no API change and no product decision runs as a `quick-fix` and closes the issue from
    its PR. Otherwise (a spec, a product decision, money, a key or anything public) move its card to
    `Needs info` and add one comment saying why, in one line. Change nothing else on the board.
-6. Nothing qualifies → under `uat-at-end` with phases held, open the final test (phase `references/uat-at-end.md`,
-   section 3); else, when `doc/releases/held.md` has rows, run the **Held store releases** check (`references/ship.md`,
+6. Nothing qualifies (never under a run or with a UAT open) → under `uat-at-end` with phases held, open the final test (phase `references/uat-at-end.md`,
+   section 3; on a needs-UAT project report `N phases held; press Prepare UAT` instead); else, when `doc/releases/held.md` has rows, run the **Held store releases** check (`references/ship.md`,
    section 8: `Release reason` (a)). Then say so and stop. An idle morning honestly reported is a fine outcome.

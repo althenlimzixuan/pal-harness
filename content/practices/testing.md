@@ -88,25 +88,36 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
     `timeout 580 <command>` (a final check that runs `make coverage` as a job instead: `go_api.md`,
     **Coverage locally.**; that job is its full run) in the foreground, with a Bash timeout of 600000 ms: the `timeout` ends
     it first, with exit 124;
-  - **split up front:** when the last full run took over 6 minutes (the log's `ok <package> <N>s`
-    lines, or CI's test step), the slowest package runs alone and the rest together
-    (`go test $(go list ./... | grep -v <slow package>)`), and the log says
-    `go split: <package> alone (<N>s last time)`;
+  - **Groups sized by last time.** Every controller Go run (the full check, a fix round's check)
+    starts with `pal-harness gotest groups --dir <module folder>` and runs each heavy package, then each
+    group it prints, as
+    `GOFLAGS=-p=1 GOMEMLIMIT=2GiB timeout 580 pal-harness gotest run --dir <module folder> -- <the repo's go test flags> <its packages>`,
+    with `pal-harness mem` before each, in the foreground (Bash timeout 600000 ms). `gotest run` keeps
+    each package's wall time with its build and link (Go's `ok <package> <N>s` leaves them out, and
+    they are most of a group of many small packages) in a times file shared by every worktree, and
+    stops itself at 570 s, ending the test binaries too. `groups` puts a package alone when it is heavy
+    and packs the rest into groups of at most 400 s by the slowest of their last three runs. The log
+    says `go groups: <K> (heavy <package> <N>s, …; groups <N>s, <N>s)`. With no times yet (exit 1), it
+    splits the light packages in two, the heavy ones taken from CI's `ok` lines as `--alone <package>`,
+    and the run records them (Pal Center phase 036: "the rest" cut at 580 s, `worktreeset` 196 s heavy
+    unseen);
   - **a task's test command is written into the plan the same way**, since an agent copies it word for
     word and the Bash tool can move a command with no timeout of its own to the background after about
-    180 s: the plan reads each package's last time (CI's `ok <package> <N>s` lines, or the last log); a
+    180 s: the plan reads each package's last time (`pal-harness gotest groups`; with no times yet, CI's `ok <package> <N>s` lines); a
     package over 2 minutes is run as `timeout 580 <command>` (Bash timeout 600000 ms); a package over
     6 minutes (Pal Center's `internal/usecase`, about 7) is split in the plan up front: the task runs its
     own tests (`go test -run '<their names>' <package>`), and the whole package is left to the
     controller's group run, where it runs alone;
-  - **One heavy package at a time.** A **heavy** package took over 2 minutes last time (CI's
-    `ok <package> <N>s` lines, or the last log) or was cut by low memory before. Every controller Go
+  - **One heavy package at a time.** A **heavy** package took over 2 minutes last time (`gotest groups` prints it `heavy`; with no times yet, CI's
+    `ok <package> <N>s` lines) or was cut by low memory before (passed as `--alone <package>`). Every controller Go
     run (the full check, a fix round's check, a package group) runs each heavy package alone, as
     `timeout 580 <command>` with `pal-harness mem` before it (`--wait 9m` on exit 1), then the light
-    packages together, so low memory never kills a run with two heavy packages in it (Pal Center
+    packages in the groups `gotest groups` prints, so low memory never kills a run with two heavy packages in it (Pal Center
     phase 028 lost a fix-round run that way). The log says `go heavy: <package> alone (<N>s)`;
-  - Exit 124 splits the run the same way, then re-runs the groups. It is not a failure and not a fix
-    round. A group that exits 124 again is split in two.
+  - Exit 124 is not a failure and not a fix round: run `pal-harness gotest groups` again (the times
+    file now holds what finished, and the cut package as cut, so it goes alone), then run only the cut
+    group's packages that have no result yet, in the groups it prints. A group that exits 124 again is
+    split in two.
   - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache),
     or `make coverage` once the full Go run passes 6 minutes (`go_api.md`, **Coverage locally.**), runs as `pal-harness job start` and is waited on with `job wait` (`devops_cicd.md`, **Long builds.**).
 
