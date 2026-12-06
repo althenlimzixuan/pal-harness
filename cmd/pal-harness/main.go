@@ -58,6 +58,8 @@ const usage = `usage:
   pal-harness screens --serial <id> --out <dir> [--list doc/screens.yaml] [--themes light,dark] [--settle 2s]
   pal-harness job start --log <file> [--dir .] -- <command> [args...]
   pal-harness job wait [--for 9m] [--tail 20] <file>
+  pal-harness gotest groups [--times <file>] [--budget 400s] [--heavy 2m] [--unknown 20s] [--alone <pkg>]... [--dir .] [pattern]
+  pal-harness gotest run [--times <file>] [--for 570s] [--dir .] -- <go test flags and packages>
   pal-harness stack up [--file <compose>]... [--keep <port>]... [--devices <path>] [dir]
   pal-harness secret check --file <path> [--url] [--scheme <s>[,<s>]]... [--port]
   pal-harness runner check [--dir <runner folder>]...
@@ -158,6 +160,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runRunner(rest, stdout, stderr)
 	case "job":
 		return runJob(rest, stdout, stderr)
+	case "gotest":
+		return runGotest(rest, stdout, stderr)
 	case "utf8":
 		if len(rest) > 1 {
 			return usageErr(stderr, "utf8 takes at most one directory")
