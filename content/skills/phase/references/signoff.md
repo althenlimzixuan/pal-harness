@@ -51,7 +51,7 @@ Fill `.pal-harness/templates/signoff-pr.md` (the template's first line is the ti
 3. **Review results:** one row per reviewer and per Codex kind: found, fixed, left over and where it
    went (an issue link or `doc/later.md`). Recorded Codex skips go here; one skipped because auto
    review is off adds "turn it on in Pal Center at Projects → <project> → Reviews". A Codex uiux run that missed
-   the changed screens adds `coverage: missed <screens>` to its row (`references/review.md` section 2).
+   the changed screens adds `uiux coverage: missed <screens>` to its row (`references/review.md` section 2).
 4. **Test reports:** counts, coverage and speed changes, each with its link under `_test_reports/`
    on `dev`. Under `ci-test-summary`, the test summary from the final commit's CI run replaces the
    links: tests passed and failed and coverage per component, the contract drift check, the run's

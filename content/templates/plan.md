@@ -143,7 +143,7 @@ One block per task.
   github.com/vektra/mockery/v2@v2.53.7 --name <Interface> --all=false --dir <its package folder> --output mocks`;
   `--dir` is that package's folder, never a parent such as `internal`, even when the repo's `make mock`
   uses one. A repo whose mocks still mirror the package tree writes the package's path into `--output`
-  (`--output internal/mocks/<package>`).
+  (`--keeptree=false --output internal/mocks/<package>`).
   Code for one OS adds the other OSes' checks, such as `GOOS=linux go vet ./...`,
   `GOOS=darwin go vet ./...` or `cargo clippy --target x86_64-unknown-linux-gnu`. A task that
   changes QA sample data or a screen adds the project's QA checks command, from its `CLAUDE.md`

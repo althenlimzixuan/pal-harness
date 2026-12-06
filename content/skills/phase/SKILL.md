@@ -144,8 +144,8 @@ a new session, the phase continues from it and `git log` alone.
    through a pipe: exit 1 prints a `doc/features.yaml` or `phase-state.yaml` finding after the stamp; fix it first. Give the headline in single quotes with
    no apostrophe or backtick ('Task 3 done', not 'owner's call'); write the detail to a body file with the Write tool.
 5. **Feature statuses** for the bundle's features go in `doc/features.yaml` on the same `docs/NNN-slug` branch (`/pm`
-   reads them there), in the same commit as the stage change. The status is the **Stages** table's third column, never a
-   stage name (at `signoff` it stays `code-review`). Move each feature's Roadmap card to the column its status maps to (the table and `gh` commands are in the pm skill's **Reconcile** step 6 and **How you write**).
+   reads them there), in the same commit as the stage change. The status is the **Stages** table's third column, never
+   copied from `stage:` (`signoff` is not a status: it stays `code-review`). Move each feature's Roadmap card to the column its status maps to (the table and `gh` commands are in the pm skill's **Reconcile** step 6 and **How you write**).
 6. Run `pal-harness check` in the SSOT worktree before pushing a stage change; fix every finding.
 7. Write YAML and Markdown with the Write or Edit tool and commit messages from a file (`git commit -F`), never through a shell argument or heredoc that may hold a backtick.
 

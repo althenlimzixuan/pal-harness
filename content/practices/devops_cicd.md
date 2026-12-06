@@ -150,11 +150,11 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      same way again are re-run with `--maxWorkers=1`; a third time is a real failure.
 - **Long builds.** A command expected to pass 9 minutes, such as a local native build (Gradle,
   `expo run:android`, `eas build --local`, a Tauri release build), `npm ci` with no cache, or a Go
-  `make coverage` whose full run passes 6 minutes (`go_api.md`, **Coverage locally.**: `mem --wait 9m`, 2 GiB,
-  since it runs with `GOMEMLIMIT=2GiB`), runs as a
+  `make coverage` whose full run passes 6 minutes (`go_api.md`, **Coverage locally.**), runs as a
   detached job, so the 600 s foreground limit cannot cut it mid-compile. Every other heavy command
   stays `timeout 580` in the foreground.
-  1. `pal-harness mem --min 4GiB` first (the steps above when short);
+  1. `pal-harness mem --min 4GiB` first (the steps above when short); a Go coverage job runs with
+     `GOMEMLIMIT=2GiB`, so it takes `pal-harness mem --wait 9m` (2 GiB) instead;
   2. `pal-harness job start --log "$TEMP/<name>.log" --dir <folder> -- <command>` (the log outside every
      repo, so the tree stays clean) prints `job: started <pid>` at once; the job outlives the Bash call;
   3. `pal-harness job wait --for 9m <log>` in the foreground (Bash timeout 600000 ms) prints the log's
@@ -273,7 +273,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      The volume lives in the checkout's Compose project (item 1). A mid-phase restart is `docker compose down`
      or `stop`, never `-v`; only the teardown (`ship.md` section 3) removes the volume, named first.
 
-  `pal-review-code` check 13 and the task reviewer flag a breach as major.
+  `pal-review-code` check 13 and the task reviewer flag a breach of items 1 to 4 as major.
 
 ## Environment Variables
 

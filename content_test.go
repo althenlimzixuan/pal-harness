@@ -882,7 +882,7 @@ func TestHarness170Rules(t *testing.T) {
 		if strings.Contains(string(b), "Watching CI") {
 			t.Errorf("%s still points to **Watching CI**", p)
 		}
-		if strings.Contains(string(b), "keeptree") {
+		if strings.Contains(strings.ReplaceAll(string(b), "--keeptree=false", ""), "keeptree") {
 			t.Errorf("%s still uses mockery --keeptree", p)
 		}
 		return nil
@@ -2132,7 +2132,7 @@ func TestHarness1230Rules(t *testing.T) {
 		`pal-harness job wait --for 9m "$TEMP/<NNN>-coverage.log"`, "Exit 3 (still running)", "go tool cover -func",
 		"`make coverage: <N>% (gate 80%), job, <K> waits`", "no separate full `go test` before it")
 	has("practices/devops_cicd.md", "`make coverage` whose full run passes 6 minutes")
-	has("practices/testing.md", "`make coverage`: `go_api.md`, **Coverage locally.**")
+	has("practices/testing.md", "or `make coverage` once the full Go run passes 6 minutes", "that job is its full run")
 	has("skills/phase/references/build.md", "**Coverage locally.**, which is then the full Go run")
 
 	// B. The spec template holds the two lists Codex reads.
@@ -2143,7 +2143,7 @@ func TestHarness1230Rules(t *testing.T) {
 
 	// C. Mockery names the package's own folder; a new name gets throwaway stubs for its RED run.
 	has("practices/go_api.md", "never a parent such as `internal`", "Unable to find '<Interface>' in any go files",
-		"`--output <mocks folder>/<package>`")
+		"`--keeptree=false --output <mocks folder>/<package>`", "go -C <module folder> tool cover -func=coverage.out")
 	has("templates/plan.md", "never a parent such as `internal`", "throwaway stubs")
 	has("agents/review-plan.md", "naming a parent folder such as `internal`")
 	has("practices/testing.md", "**A new name needs a stub for its RED run.**", "a build failure is not RED evidence",
@@ -2154,12 +2154,12 @@ func TestHarness1230Rules(t *testing.T) {
 
 	// D. A uiux run that missed the changed screens is a coverage limit.
 	has("skills/phase/references/review.md", "`uiux coverage: missed <screens>`", "pal-center#311")
-	has("skills/phase/references/signoff.md", "coverage: missed <screens>")
+	has("skills/phase/references/signoff.md", "`uiux coverage: missed <screens>`")
 	has("skills/quick-fix/SKILL.md", "`uiux coverage: missed <screens>`")
 	has("practices/workflow.md", "`--page <screen>`", "pal-center#311")
 
 	// E. A feature status is never a stage name, and log's exit is read before the commit.
-	has("skills/phase/SKILL.md", "never a stage name (at `signoff` it stays `code-review`)",
+	has("skills/phase/SKILL.md", "never copied from `stage:` (`signoff` is not a status: it stays `code-review`)",
 		"Read `log`'s exit before the commit, never through a pipe")
 
 	// F. A close line closes a task's carry minors.

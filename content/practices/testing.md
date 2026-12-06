@@ -85,7 +85,8 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
 - **Long runs stay in the foreground.** The Bash tool moves a command that passes 600 s to the
   background, and its result is lost or read late. So:
   - every full local Go run (the full check, a fix round's check, a package group) runs as
-    `timeout 580 <command>` in the foreground, with a Bash timeout of 600000 ms: the `timeout` ends
+    `timeout 580 <command>` (a final check that runs `make coverage` as a job instead: `go_api.md`,
+    **Coverage locally.**; that job is its full run) in the foreground, with a Bash timeout of 600000 ms: the `timeout` ends
     it first, with exit 124;
   - **split up front:** when the last full run took over 6 minutes (the log's `ok <package> <N>s`
     lines, or CI's test step), the slowest package runs alone and the rest together
@@ -106,8 +107,8 @@ Run in CI in this order: unit → integration → E2E. Never skip unit if integr
     phase 028 lost a fix-round run that way). The log says `go heavy: <package> alone (<N>s)`;
   - Exit 124 splits the run the same way, then re-runs the groups. It is not a failure and not a fix
     round. A group that exits 124 again is split in two.
-  - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache,
-    `make coverage`: `go_api.md`, **Coverage locally.**) runs as `pal-harness job start` and is waited on with `job wait` (`devops_cicd.md`, **Long builds.**).
+  - A command that cannot be split and passes 9 minutes (a local native build, `npm ci` with no cache),
+    or `make coverage` once the full Go run passes 6 minutes (`go_api.md`, **Coverage locally.**), runs as `pal-harness job start` and is waited on with `job wait` (`devops_cicd.md`, **Long builds.**).
 
 ## Windows security tests
 
