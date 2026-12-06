@@ -345,3 +345,29 @@ func TestStackUpImageNotPulledSkips(t *testing.T) {
 		t.Fatalf("no up line: %q", out)
 	}
 }
+
+func TestStackUpVolumeKinds(t *testing.T) {
+	cases := []struct {
+		name, vols string
+		warn       bool
+	}{
+		{"bind mount covers it", `[{"type":"bind","source":"./pg","target":"/var/lib/postgresql/data"}]`, false},
+		{"target with a trailing slash", `[{"type":"volume","source":"pgdata","target":"/var/lib/postgresql/data/"}]`, false},
+		{"anonymous volume with no source", `[{"type":"volume","target":"/var/lib/postgresql/data"}]`, true},
+		{"named volume elsewhere", `[{"type":"volume","source":"pgdata","target":"/backup"}]`, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := &fakeDocker{config: strings.Replace(postgresStack, "%s", c.vols, 1),
+				images: map[string]string{"postgres:17": postgresVolumes}}
+			dir := stackFixture(t, f)
+			code, out, errs := do(t, "stack", "up", dir)
+			if code != 0 {
+				t.Fatalf("code %d out %q err %s", code, out, errs)
+			}
+			if got := strings.Contains(out, "stack: postgres keeps /var/lib/postgresql/data in an anonymous volume"); got != c.warn {
+				t.Fatalf("warned %v, want %v: %q", got, c.warn, out)
+			}
+		})
+	}
+}
