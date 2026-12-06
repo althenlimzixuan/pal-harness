@@ -123,7 +123,7 @@ stuck (section 6 step 4).
 
 1. **Full check.** After `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**), in each repo, the full lint,
    typecheck (`npm run typecheck`) and tests pass (`workflow.md`, **Check before every push**; Go: each heavy package alone,
-   `testing.md`), each read from its own exit code. Before the first push that starts CI, `pal-harness runner check` (`devops_cicd.md`, **One runner, one queue** step 3).
+   `testing.md`; or `make coverage` by `go_api.md` **Coverage locally.**, which is then the full Go run), each read from its own exit code. Before the first push that starts CI, `pal-harness runner check` (`devops_cicd.md`, **One runner, one queue** step 3).
 2. **Session-0 run.** When the plan says the phase touches Windows security (`references/plan.md`,
    section 1), run those tests once as the self-hosted runner's account in session 0, on the branch
    head, before the PR (`testing.md`, **Windows security tests**):

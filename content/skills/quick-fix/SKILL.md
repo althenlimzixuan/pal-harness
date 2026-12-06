@@ -72,7 +72,8 @@ close-out PR at ship comes from it.
 ## 4. One review
 
 1. Run one review over the whole branch: `pal-review run --kind code` (and `--kind uiux` when
-   something on screen changed) plus the `pal-review-code` agent; add `pal-review-security` when the
+   something on screen changed; a uiux report whose Coverage names none of the changed screens is logged
+   `uiux coverage: missed <screens>`, not a pass) plus the `pal-review-code` agent; add `pal-review-security` when the
    fix touches login, user data, payments or credentials. Save each Codex report under
    `specs/NNN-slug/reviews/`; each reviewer agent writes its own, as the phase's `references/review.md`
    section 2 says.

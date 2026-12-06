@@ -11,7 +11,7 @@ Every line, and every claim in a note, ends with its source in brackets: a repor
 2. Test coverage: (percent). Minimum is 80%; below that blocks the sign-off. [test_coverage.html]
 3. Slowest calls: (name) p95 (ms); (name) p95 (ms). [profiling.html]
 4. Speed against the previous code: base commit (sha), (N) pairs, old and new alternating on this
-   machine; per call the median pair ratio (new/old p95) and the median difference (ms). Outliers:
+   machine, from twin copies (sides: base (sha) (path), new (sha) (path), one drive (X:)); per call the median pair ratio (new/old p95) and the median difference (ms). Outliers:
    (pair N, call, old ms, new ms; or none). Re-run alone: (call, 5 pairs; or none). (`CPU busy: N%`
    when `pal-harness cpu` was still busy.) A call with a median ratio above 1.20 and over 2 ms slower
    blocks the sign-off; so does a web page score 5 or more points lower. Coverage since the last report: (+/- points). [profiling.html]

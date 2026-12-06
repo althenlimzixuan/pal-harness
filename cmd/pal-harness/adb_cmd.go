@@ -10,14 +10,17 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/althenlimzixuan/pal-harness/adb"
 )
 
-// lookPath finds a binary; adbRunner gives the adb runner. Tests replace them.
+// lookPath finds a binary; adbRunner gives the adb runner; adbSleep is the
+// sleeper between --wait passes. Tests replace them.
 var (
 	lookPath  = exec.LookPath
 	adbRunner = execAdb
+	adbSleep  = time.Sleep
 )
 
 // execAdb runs the adb on PATH.
@@ -42,18 +45,23 @@ func readDevices(dir string) (*adb.Config, error) {
 	return adb.ParseDevices(b)
 }
 
-// runAdbCmd parses `adb [--package <id>] [dir]`.
+// runAdbCmd parses `adb [--package <id>] [--wait 0] [--every 15s] [dir]`.
 func runAdbCmd(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("adb", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	pkg := fs.String("package", "", "")
+	wait := fs.Duration("wait", 0, "")
+	every := fs.Duration("every", 15*time.Second, "")
 	if err := fs.Parse(args); err != nil {
 		return usageErr(stderr, "adb: "+err.Error())
 	}
 	if fs.NArg() > 1 {
 		return usageErr(stderr, "adb takes at most one directory")
 	}
-	return runAdb(dirArg(fs.Args()), *pkg, stdout, stderr)
+	if *wait < 0 || *every <= 0 {
+		return usageErr(stderr, "adb: --wait must be 0 or more and --every above 0")
+	}
+	return runAdb(dirArg(fs.Args()), *pkg, *wait, *every, stdout, stderr)
 }
 
 // runAdbAllow prints (or with --write adds to .claude/settings.json) the
@@ -113,10 +121,11 @@ func runAdbAllow(args []string, stdout, stderr io.Writer) int {
 }
 
 // runAdb reconnects every device in <dir>/doc/devices.yaml and sets its
-// reverse ports; with a package, it prints each ready device's installed build:
+// reverse ports, again every `every` until all are ready or `wait` ends; it
+// prints the last pass and, with a package, each ready device's installed build:
 // 0 every device ready (and the package installed), 1 one not ready or not
 // installed, 2 usage, file or adb missing.
-func runAdb(dir, pkg string, stdout, stderr io.Writer) int {
+func runAdb(dir, pkg string, wait, every time.Duration, stdout, stderr io.Writer) int {
 	cfg, err := readDevices(dir)
 	if err != nil {
 		return fail(stderr, "%v", err)
@@ -129,14 +138,15 @@ func runAdb(dir, pkg string, stdout, stderr io.Writer) int {
 	for i, p := range cfg.Ports {
 		ports[i] = strconv.Itoa(p)
 	}
+	results, waited := upUntilReady(cfg, run, wait, every)
 	code := 0
 	var ask []string
-	for _, r := range adb.Up(cfg, run) {
+	for _, r := range results {
 		label := fmt.Sprintf("%s (%s)", r.Device.Name, r.Device.Role)
 		if !r.Ready {
 			fmt.Fprintf(stdout, "%s: not ready: %s\n", label, r.Problem)
-			if r.Device.Wireless != "" {
-				ask = append(ask, adb.PairingMessage(r.Device.Name))
+			if a := askFor(r); a != "" {
+				ask = append(ask, a)
 			}
 			code = 1
 			continue
@@ -159,8 +169,53 @@ func runAdb(dir, pkg string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "%s: new address %s; save it in doc/devices.yaml\n", r.Device.Name, r.NewAddress)
 		}
 	}
+	if waited > 0 {
+		fmt.Fprintf(stdout, "waited %ds\n", int(waited.Round(time.Second)/time.Second))
+	}
 	for _, a := range ask {
 		fmt.Fprintln(stdout, "ask the owner: "+a)
 	}
 	return code
+}
+
+// upUntilReady runs adb.Up, then again every `every` while a device is not
+// ready and `wait` has time left; it returns the last pass and the time it
+// waited (0 when it did not sleep).
+func upUntilReady(cfg *adb.Config, run adb.Runner, wait, every time.Duration) ([]adb.Result, time.Duration) {
+	start := now()
+	deadline := start.Add(wait)
+	slept := false
+	for {
+		results := adb.Up(cfg, run)
+		left := deadline.Sub(now())
+		if allReady(results) || left <= 0 {
+			if !slept {
+				return results, 0
+			}
+			return results, now().Sub(start)
+		}
+		adbSleep(min(every, left))
+		slept = true
+	}
+}
+
+func allReady(results []adb.Result) bool {
+	for _, r := range results {
+		if !r.Ready {
+			return false
+		}
+	}
+	return true
+}
+
+// askFor is the request to the owner for a device that is not ready: Wireless
+// debugging on for one that is off, else pairing for a wireless one.
+func askFor(r adb.Result) string {
+	switch {
+	case r.Off:
+		return adb.WirelessOnMessage(r.Device.Name)
+	case r.Device.Wireless != "":
+		return adb.PairingMessage(r.Device.Name)
+	}
+	return ""
 }
