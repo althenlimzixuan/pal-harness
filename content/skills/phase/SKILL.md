@@ -60,7 +60,7 @@ holding `workspace.yaml` (a parent of the project); `<KEY>` is `project.yaml` `k
 Center started works in a set already: `<workspace>/.pal-worktrees/<KEY>-1` or `-2`. Any session
 whose folder is under `.pal-worktrees/` is in a set; a session the owner starts by hand uses
 `<KEY>-<NNN>`. Use absolute paths or `git -C <path>` for every command and never `cd` into the set, so the
-owner's checkouts never move. `/pm` uses `<KEY>-pm-<YYYYMMDD-HHmm>` for its own bookkeeping, never a phase's set.
+owner's checkouts never move. `/pm` uses `<KEY>-pm-<YYYYMMDD-HHmm>` for its own bookkeeping and a Codex review set is `<KEY>-codex-<NNN>-<kind>` (`workflow.md` **A clean tree.**), never a phase's set.
 
 A script that writes files gets its target as an absolute path inside the set. A script that resolves its target from the
 current folder (which may be the owner's checkout) is never run from the session's own folder:
@@ -125,10 +125,10 @@ a new session, the phase continues from it and `git log` alone.
 1. **The session is its only writer.** Pal Center and `/pm` read it from the pushed `docs/NNN-slug`
    branch (from `dev` once the phase is `done`). Write only the template's keys; `pal-harness check`
    rejects unknown ones. Quote `phase: "NNN"` and gate dates (`"YYYY-MM-DD"`). Write an optional key
-   (`qa`, `owner_stops`) only when it holds a non-default value (`parked` too), so an older Pal Center can still read the file.
+   (`qa`, `owner_stops`) only when it holds a non-default value (`parked` and `held_for` too), so an older Pal Center can still read the file.
    **Parked.** When the owner parks the phase, write `parked: {since: <RFC3339>, reason: "<the owner's reason, one line>",
    until: "<what it waits for, when said>"}`, keep `waiting_on_owner` as it was, log `parked: <reason>`, push and stop.
-   Resume and a `/pm` start remove `parked:` and log `unparked`. The Reader check applies (it needs harness 1.21.0).
+   Resume and a `/pm` start remove `parked:` and log `unparked`. The Reader check applies (it needs harness 1.21.0). **Held for a run.** Under `After this phase: hold for the final test (run <id>)` the phase parks after its promotion to `staging` and the QA pass with `held_for: <id>`, `stage: staging-test` and no `waiting_on_owner` (`references/uat-at-end.md`, sections 2 and 6), logged `held for the final test (run <id>)`; the final test's release clears `held_for:`, don't release keeps it. It needs harness 1.24.0 (Reader check; `references/company-mode.md` section 7).
    `stage:` is one of `spec`, `spec-review`, `planning`, `plan-review`, `building`, `code-review`, `signoff`,
    `staging-test`, `shipping`, `done`: it is `signoff`, never `sign-off`, and QA is not a stage but the `qa:` key
    (`none`, `running`, `passed`, `failed`). `waiting_on_owner.kind` is one of `spec-review`, `plan-review`,
@@ -176,7 +176,7 @@ the problem, what was tried, options with a recommended one, each saying what el
 **Company mode.** Start, Resume and every quick fix run `pal-work mode --project <key>` first, then the
 **Reader check** (**Until Pal Center and CI catch up**). At a spec-review or findings stop, after step 4 below,
 follow `references/company-mode.md` (the veto window, holds for money, keys or anything public, and how a
-default answer is recorded).
+default answer is recorded). Its section 7 reads the quiet, `Run:` and UAT lines (`references/uat.md` for Needs UAT); a session whose `mode` prints `Run:` lines opens its first message with them, as printed.
 
 At every stop:
 
@@ -228,10 +228,10 @@ after a resume (`references/staging-test.md` section 4).
 | Capture command (no `Capture CLI:` line, or exit 5) | Retro ideas go to `_feedbacks/YYYY-MM-DD-HHmm.md` |
 | Extensions and owner's-words marks (Pal Center older than 0.30.0, or `extend` exiting 2) | No `pal-work extend`: the new card waits in `Planned` for `/pm`; captures go without `--owner-words`; say it once |
 | A Pal Center CLI that Windows Defender blocks ("the file contains a virus or potentially unwanted software", or the `.exe` gone after quarantine) | Treat it as exit 5 for that CLI and go on. Tell the owner once, in the session and in the next owner-stop message, with the command for an admin PowerShell: `Add-MpPreference -ExclusionPath "<the exact .exe path>"`. Exclude the exact file, never a folder or a process |
-| Scheduled pickup, stuck alerts | `/pm pickup` runs the ladder by hand; there is no stuck alert, so send "needs you" yourself when stuck |
-| CI report jobs, fingerprint skip | Run the reports once, locally, on the final commit |
+| Scheduled pickup, stuck alerts; CI report jobs, fingerprint skip | `/pm pickup` runs the ladder by hand, and with no stuck alert you send "needs you" yourself when stuck; run the reports once, locally, on the final commit |
+| Runs and UAT on request (no `Run:` or `needs UAT:` lines in `pal-work mode`, or `skip` / `uat-end` exiting 2) | Sign-off, test and ship run as written; a refused card stays where the refusal put it; say it once (`references/company-mode.md` section 7, `references/uat.md`) |
 | A merge GitHub lost in a GitHub outage (the PR still open and dirty after `gh pr merge` failed or timed out) | Check the base branch for the merge, then close the PR and its issues with a comment, never merge again (`devops_cicd.md`, **A merge that landed during a GitHub outage**) |
-| Pal Center reading an older harness | **Reader check** at Start, Resume and ship: read the pal-harness version in Pal Center's `daemon/go.mod` at tag `vX` (X from `Pal Center version:`; `gh api "repos/althenlimzixuan/pal-center/contents/daemon/go.mod?ref=vX" -H "Accept: application/vnd.github.raw"`) and run `pal-harness check --reader <version>` with it. On a warning, leave the newer optional keys out of `phase-state.yaml` and tell the owner in one line: `Pal Center X reads harness Y; update Pal Center to see <field>` (at ship, in the done message). A step that fails: log `reader check: not available (<why>)` and go on |
+| Pal Center reading an older harness | **Reader check** at Start, Resume and ship: read the pal-harness version in Pal Center's `daemon/go.mod` at tag `vX` (X from `Pal Center version:`; `gh api "repos/althenlimzixuan/pal-center/contents/daemon/go.mod?ref=vX" -H "Accept: application/vnd.github.raw"`) and run `pal-harness check --reader <version>` with it. On a warning, leave the newer optional keys out of `phase-state.yaml` (a warning about `held_for` under a hold line: no hold, `references/company-mode.md` section 7) and tell the owner in one line: `Pal Center X reads harness Y; update Pal Center to see <field>` (at ship, in the done message). A step that fails: log `reader check: not available (<why>)` and go on |
 | On-demand staging | The owner tests on the local stack before `staging` → `main`, so the order of sign-off, test and ship holds. A project whose Workflow Overrides say "test on production" merges to `main` first and tests after |
 
 Session PRs (phase build PRs, fix-now PRs, quick-fix PRs) merge with `gh pr merge --merge` after the merge guard (`devops_cicd.md`,

@@ -48,7 +48,11 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    now line). For each step: do it, compare with its expected result, and save a screenshot. Each
    changed screen is screenshotted in its seeded state (the spec's **QA seeds**), and its
    `summary.md` row names the seed it showed. A screen that comes up empty when its seed exists is a
-   failed step.
+   failed step. A step the spec does not mark `QA: owner test only` that no seed drives is recorded
+   `no seed: <the state it needed>`: not a pass, not a failure, and never `owner test only`. It stays in
+   the owner's staging test (under `no-owner-test`, the retro counts it `partly`); log
+   `seed gap: F-NNN expect N` (or `F-NNN step N`), file the gap once as an issue in the repo that owns the
+   QA copy, and count it apart on the summary's result line (`5 passed, 1 no seed, 0 failed`).
    **A stale frame.** The browser tool's first screenshot after a page load can show a stale frame
    (a Loading state). A step is judged only on a screenshot that shows its landmark: take another
    after the landmark wait or the next action. A Loading frame alone never passes or fails a step.

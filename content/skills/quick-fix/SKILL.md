@@ -23,7 +23,7 @@ ideas go without the flag (the phase skill's **The owner's words**).
 ## 1. Start
 
 Run `pal-work mode --project <key>` first and keep its output: a findings stop follows the phase's
-`references/company-mode.md`.
+`references/company-mode.md`, and its section 7 (a run's `Card:` and hold, a UAT open, Needs UAT) applies here too.
 
 1. Create the worktree set and the phase folder exactly as the phase skill's **Start** steps 1–2
    (`pal-harness spec new <slug>` makes `specs/NNN-slug/` on `docs/NNN-slug`; a decision naming the number, or
@@ -92,7 +92,7 @@ close-out PR at ship comes from it.
      from the owner's checkout for a quick fix.
 2. Severity, 3 fix rounds and leftover findings as in `references/review.md` sections 3–5. Each
    fix round is done only when the repo's full lint, typecheck and test commands pass (`npm run typecheck`,
-   never a bare `tsc`; Go's heavy packages each alone) (`references/review.md`, section 4).
+   never a bare `tsc`; Go in the groups `pal-harness gotest groups` prints, heavy packages alone) (`references/review.md`, section 4).
 3. After the last review fix, make the reports once, as the phase's `references/review.md` section 1
    says, after `pal-harness mem` (`devops_cicd.md`, **Free memory before heavy runs**).
 4. A fix that touches Windows security (the phase's `references/plan.md`, section 1) gets the
@@ -108,7 +108,7 @@ close-out PR at ship comes from it.
 Follow the phase skill's references in order:
 
 1. `references/signoff.md`: the `[HUMAN GATE]` sign-off PR, shorter (the fix, its review, its test
-   step).
+   step). Under a run's hold it has no prefix, merges on its own and holds for the run's final test.
 2. `references/staging-test.md`: the owner runs the one test step; fix now or defer as there.
 3. `references/ship.md`, without the retro unless something went badly; then file that one idea as
    ship.md section 5 says.

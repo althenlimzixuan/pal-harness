@@ -38,7 +38,7 @@ owner nothing, in plain English for the owner (`workflow.md`, **Plain English.**
    real phone (airplane mode or Wi-Fi off drops wireless adb, so an offline step says how to stay connected: by USB,
    or on a build that needs no Metro). A step that cannot run there is rewritten, or moved to the automated tests
    with a line in Calls I made. A step whose result the QA copy's fakes cannot produce (a real Claude draft by its
-   kind, a real store or service) ends `QA: owner test only (<reason>)`, so QA records it and the owner walks it. A bundle fix the owner can see gets a step in the test script of the feature it
+   kind, a real store or service) ends `QA: owner test only (<reason>)`, so QA records it and the owner walks it; a missing seed is never the reason (item 5). A bundle fix the owner can see gets a step in the test script of the feature it
    touches; a fix for a `deferred` feature is tested by that feature's failed step. Approving the spec approves how
    the owner will test. A web step names its address (`/work/etp/`); on a page that exists, check its address and
    expected words on the current `dev` build (`pal-harness measure --text`) before the stop, and log `step check: N of N addresses and words match`; a page the phase builds is built at that address (the plan's task names it). **Destructive or optional steps** (removing the phone's screen lock, deleting an account, a
@@ -46,8 +46,8 @@ owner nothing, in plain English for the owner (`workflow.md`, **Plain English.**
    that needs two roles names the two-role seed (`references/staging-test.md`, section 1). Under `no-owner-test`
    (SKILL.md, **Flow overrides**) the test section is a **What to expect now** list instead: what behaves
    differently and where to see it, one line each, with nothing to run.
-5. **UX outline:** screens or steps in plain words; delete it when nothing on screen changes. It ends with **QA
-   seeds:** the records each changed screen needs to look filled in QA, or `none`. When the owner gave a visual
+5. **UX outline:** screens or steps in plain words; delete it when nothing on screen changes, except its **QA seeds** line. It ends with **QA
+   seeds:** the records each changed screen needs to look filled in QA, or `none`. Under it goes one `drives` entry per test-script step (under `no-owner-test`, per What to expect now line) that QA walks, naming the seed that puts the app in that line's state (`F-039 expect 2: project QC, 2 finished phases, none with a list; project QD, no finished phase`), one seed for each state a line names. A line no seed drives gets a seed added here; only a line whose result no QA data can produce (a real service, hardware, a missing fake) ends `QA: owner test only (<reason>)`, and a missing seed is never the reason. Seeds have no more-than-half allowance, unlike fakes. Log `seed check: N of N lines driven, M seeds added` before the Codex doc review (Pal Center phase 036: no seed had finished phases without a list, so expect 2 ended owner test only). When the owner gave a visual
    prototype, a **Prototype:** line names it as the build target (path, screens covered, "build target: match the
    look"); a splash, icon or mark step states a size target. **Data sources:** when the spec says, or relies on, a
    screen's data already being served, list each figure, list or badge with the endpoint and field that serves it and
@@ -96,7 +96,7 @@ Run it before the owner sees the spec. `pal-review` is the absolute path from th
 what is missing, and log `gap check: N filled` (0 is fine). **numbers:** every limit, count, size, time and price
 has a value and a unit. **names:** every screen, button, field, message and notice has its exact words.
 **states:** each screen's empty, loading, error and offline state; each status's moves (from, to, who moves it).
-**empty cases:** none, one and many; a missing optional field; the first run; a second device or member. **Calls agree.** Each pair of calls in **Contract** (and their diagrams) where one refers to the other (uses its output
+**empty cases:** none, one and many; a missing optional field; the first run; a second device or member. **seeds:** every QA-walked line has its `drives` entry or a `QA: owner test only (<reason>)` mark (item 5); re-log `seed check:`. **Calls agree.** Each pair of calls in **Contract** (and their diagrams) where one refers to the other (uses its output
 or state, handles its error, runs before or after it) says the same names, fields, status codes, order and who calls
 whom; fix each mismatch, then log `calls cross-checked: N pairs, M fixed` (Pal Center phase 031: three Codex majors).
 
