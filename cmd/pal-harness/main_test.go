@@ -1263,6 +1263,100 @@ func TestLogCommand(t *testing.T) {
 	}
 }
 
+// logSet builds a worktree set that is an SSOT root (project.yaml, unless
+// project is "") with doc/features.yaml and specs/096-trip-budget/phase-state.yaml,
+// and returns the set and the phase folder. The clock is fixed.
+func logSet(t *testing.T, project, features, phaseState string) (string, string) {
+	t.Helper()
+	old := now
+	t.Cleanup(func() { now = old })
+	now = func() time.Time { return time.Date(2026, 12, 6, 15, 30, 0, 0, time.FixedZone("MYT", 8*3600)) }
+	set := filepath.Join(t.TempDir(), ".pal-worktrees", "ETP-096")
+	if project != "" {
+		write(t, set, "project.yaml", project)
+	}
+	write(t, set, "doc/features.yaml", features)
+	write(t, set, "specs/096-trip-budget/phase-state.yaml", phaseState)
+	return set, filepath.Join(set, "specs", "096-trip-budget")
+}
+
+// logProject is a valid project.yaml, with extra appended under harness.
+func logProject(t *testing.T, extra string) string {
+	t.Helper()
+	proj := read(t, fixture(t), "project.yaml")
+	return strings.Replace(proj, "overrides: []", "overrides: []"+extra, 1)
+}
+
+const logStamp = "2026-12-06 15:30"
+
+// pal-harness 1.23.0: log checks the state files after writing its entry (design E, #202).
+func TestLogChecksFeatureStatus(t *testing.T) {
+	feat := strings.Replace(stateFixture(t, "features.yaml"), "status: building", "status: signoff", 1)
+	set, dir := logSet(t, logProject(t, ""), feat, stateFixture(t, "phase-state.yaml"))
+	code, out, errs := do(t, "log", dir, "Stage signoff")
+	if code != 1 {
+		t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+	}
+	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	if lines[0] != logStamp {
+		t.Errorf("first line %q, want the stamp; out=%q", lines[0], out)
+	}
+	if last := lines[len(lines)-1]; !strings.HasPrefix(last, `check: doc/features.yaml: F-012: status "signoff" is not one of`) {
+		t.Errorf("last line %q; out=%q", last, out)
+	}
+	if got := read(t, set, "specs/096-trip-budget/phase-log.md"); !strings.Contains(got, "## "+logStamp+" — Stage signoff") {
+		t.Errorf("entry not written: %q", got)
+	}
+}
+
+func TestLogValidStateFiles(t *testing.T) {
+	_, dir := logSet(t, logProject(t, ""), stateFixture(t, "features.yaml"), stateFixture(t, "phase-state.yaml"))
+	code, out, errs := do(t, "log", dir, "Task 1 done")
+	if code != 0 || out != logStamp+"\n" {
+		t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+	}
+}
+
+func TestLogChecksPhaseState(t *testing.T) {
+	ps := strings.Replace(stateFixture(t, "phase-state.yaml"), "stage: building", "stage: sign-off", 1)
+	_, dir := logSet(t, logProject(t, ""), stateFixture(t, "features.yaml"), ps)
+	code, out, errs := do(t, "log", dir, "Stage sign-off")
+	if code != 1 {
+		t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+	}
+	if !strings.HasPrefix(out, logStamp+"\n") || !strings.Contains(out, `check: specs/096-trip-budget/phase-state.yaml: stage "sign-off" is not one of`) {
+		t.Errorf("out=%q", out)
+	}
+}
+
+func TestLogWithoutProjectSkipsCheck(t *testing.T) {
+	feat := strings.Replace(stateFixture(t, "features.yaml"), "status: building", "status: signoff", 1)
+	_, dir := logSet(t, "", feat, stateFixture(t, "phase-state.yaml"))
+	code, out, errs := do(t, "log", dir, "Task 1 done")
+	if code != 0 || out != logStamp+"\n" {
+		t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+	}
+}
+
+func TestLogShippedNeedsOverride(t *testing.T) {
+	feat := strings.Replace(stateFixture(t, "features.yaml"), "status: todo", "status: shipped", 1)
+	const finding = "check: doc/features.yaml: F-013: status shipped needs the no-owner-test flow override"
+	t.Run("without the override", func(t *testing.T) {
+		_, dir := logSet(t, logProject(t, ""), feat, stateFixture(t, "phase-state.yaml"))
+		code, out, errs := do(t, "log", dir, "Shipped")
+		if code != 1 || out != logStamp+"\n"+finding+"\n" {
+			t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+		}
+	})
+	t.Run("with the override", func(t *testing.T) {
+		_, dir := logSet(t, logProject(t, "\n  flow_overrides: [no-owner-test]"), feat, stateFixture(t, "phase-state.yaml"))
+		code, out, errs := do(t, "log", dir, "Shipped")
+		if code != 0 || out != logStamp+"\n" {
+			t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+		}
+	})
+}
+
 func TestContrastCommand(t *testing.T) {
 	code, out, errs := do(t, "contrast", "#777777", "#fff")
 	if code != 0 || !strings.HasPrefix(out, "4.47:1 — text (4.5:1): fail · large text and UI parts (3:1): pass") {
