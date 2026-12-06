@@ -1376,6 +1376,13 @@ func TestLogStagingTestWait(t *testing.T) {
 			t.Fatalf("code %d out=%q errs=%q", code, out, errs)
 		}
 	})
+	t.Run("held for a run", func(t *testing.T) {
+		_, dir := logSet(t, logProject(t, ""), feat, ps+"held_for: r1\n")
+		code, out, errs := do(t, "log", dir, "Stage staging-test")
+		if code != 0 || out != logStamp+"\n" {
+			t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+		}
+	})
 }
 
 func TestContrastCommand(t *testing.T) {
@@ -1455,4 +1462,57 @@ func TestCheckStagingTestWaitUATAtEnd(t *testing.T) {
 	if code, out, errs := do(t, "check", dir); code != 0 {
 		t.Fatalf("code %d out=%q err=%q", code, out, errs)
 	}
+}
+
+// heldProject is a project with flow (a flow_overrides line, or none), a not-tested feature and
+// phase 004 at stage held for run r1 with no waiting_on_owner.
+func heldProject(t *testing.T, flow, stage string) string {
+	t.Helper()
+	dir := fixture(t)
+	if flow != "" {
+		write(t, dir, "project.yaml", strings.Replace(read(t, dir, "project.yaml"), "overrides: []", "overrides: []\n  flow_overrides: ["+flow+"]", 1))
+	}
+	write(t, dir, "doc/features.yaml", strings.Replace(stateFixture(t, "features.yaml"), "status: building", "status: not-tested", 1))
+	write(t, dir, "specs/004-x/phase-state.yaml",
+		strings.Replace(stateFixture(t, "phase-state.yaml"), "stage: building", "stage: "+stage, 1)+"held_for: r1\n")
+	return dir
+}
+
+// pal-harness 1.24.0: a phase held for a run's final test waits with no waiting_on_owner (design D, #211, #212).
+func TestCheckHeldFor(t *testing.T) {
+	for _, flow := range []string{"", "auto-promote", "uat-queue", "uat-at-end", "installer-ready", "ci-test-summary", "no-ultracode"} {
+		name := "held under " + flow
+		if flow == "" {
+			name = "held with no override"
+		}
+		t.Run(name, func(t *testing.T) {
+			if code, out, errs := do(t, "check", heldProject(t, flow, "staging-test")); code != 0 {
+				t.Fatalf("code %d out=%q err=%q", code, out, errs)
+			}
+		})
+	}
+	t.Run("no-owner-test", func(t *testing.T) {
+		code, out, errs := do(t, "check", heldProject(t, "no-owner-test", "staging-test"))
+		want := "specs/004-x/phase-state.yaml: held_for cannot be used with the no-owner-test flow override: nothing holds for a final test"
+		if code != 1 || !strings.Contains(out, want) {
+			t.Fatalf("code %d out=%q err=%q", code, out, errs)
+		}
+	})
+	t.Run("stage shipping", func(t *testing.T) {
+		code, out, errs := do(t, "check", heldProject(t, "", "shipping"))
+		want := "specs/004-x/phase-state.yaml: held_for needs stage staging-test, not shipping (remove held_for when the hold ends)"
+		if code != 1 || !strings.Contains(out, want) {
+			t.Fatalf("code %d out=%q err=%q", code, out, errs)
+		}
+	})
+	t.Run("older reader warns", func(t *testing.T) {
+		dir := fixture(t)
+		write(t, dir, "specs/004-x/phase-state.yaml",
+			strings.Replace(stateFixture(t, "phase-state.yaml"), "stage: building", "stage: staging-test", 1)+"held_for: r1\n")
+		code, out, errs := do(t, "check", "--reader", "1.22.0", dir)
+		want := "warning: specs/004-x/phase-state.yaml: held_for needs harness 1.24.0; a reader on 1.22.0 calls this file unreadable\n"
+		if code != 0 || out != want {
+			t.Fatalf("code %d out=%q err=%q", code, out, errs)
+		}
+	})
 }
