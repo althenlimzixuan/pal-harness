@@ -13,7 +13,8 @@ import (
 
 // minorTags are the tags a deferred minor may carry in sdd's ledger, in the
 // order they print. "parked" and "untagged" are groups the command adds:
-// sdd's own parked lines, and minors with no tag or an unknown one.
+// sdd's own parked lines, and minors with no tag or an unknown one, minor
+// lines that fit no form, and close lines that close nothing.
 var (
 	minorTags   = []string{"carry", "final", "later", "issue", "fixed"}
 	minorGroups = []string{"carry", "final", "later", "issue", "parked", "untagged", "fixed"}
@@ -22,6 +23,10 @@ var (
 var (
 	// Task 3: minor (deferred) [carry]: text   (the tag is optional)
 	minorLine = regexp.MustCompile(`^(?:[-*]\s+)?Task (\d+): (minor \(deferred\)(?: \[([^\]]*)\])?: (.+))$`)
+	// Task 3: minor (deferred) [carry] [fixed] in <commit>   (closes task 3's carries)
+	closeLine = regexp.MustCompile(`^(?:[-*]\s+)?Task (\d+): (minor \(deferred\) \[(carry|final)\] \[fixed\] in .+)$`)
+	// Task 3: minor (deferred) ...   (any minor line, to catch one that fits no form)
+	anyMinorLine = regexp.MustCompile(`^(?:[-*]\s+)?Task (\d+): (minor \(deferred\).*)$`)
 	// Task 4: parked — finding — Ruling: why
 	parkedLine = regexp.MustCompile(`^(?:[-*]\s+)?Task (\d+): parked — (.+)$`)
 )
@@ -32,29 +37,71 @@ type minor struct {
 	text  string
 }
 
+// minorLedger collects a ledger's minors in one pass, with the still-open
+// carry and final minors indexed by task and tag so a close line finds them.
+type minorLedger struct {
+	out  []minor
+	open map[string][]int
+}
+
+func openKey(task int, tag string) string { return strconv.Itoa(task) + " " + tag }
+
+func (l *minorLedger) add(m minor) {
+	if m.group == "carry" || m.group == "final" {
+		k := openKey(m.task, m.group)
+		l.open[k] = append(l.open[k], len(l.out))
+	}
+	l.out = append(l.out, m)
+}
+
+// close moves every open minor of the tag for the task into fixed. A close
+// line that closes nothing prints whole under untagged, so a typo shows.
+func (l *minorLedger) close(task int, tag, line string) {
+	k := openKey(task, tag)
+	if len(l.open[k]) == 0 {
+		l.add(minor{task, "untagged", line})
+		return
+	}
+	for _, i := range l.open[k] {
+		l.out[i].group = "fixed"
+	}
+	delete(l.open, k)
+}
+
 // parseMinors reads the deferred minors and parked findings from a ledger.
 func parseMinors(text string) []minor {
-	var out []minor
-	for l := range strings.SplitSeq(text, "\n") {
-		l = strings.TrimSpace(l)
-		if m := minorLine.FindStringSubmatch(l); m != nil {
-			n, _ := strconv.Atoi(m[1])
-			if tag := m[3]; slices.Contains(minorTags, tag) {
-				out = append(out, minor{n, tag, m[4]})
-			} else {
-				// An untagged line prints whole, so the missing or unknown tag shows.
-				out = append(out, minor{n, "untagged", m[2]})
-			}
-		} else if m := parkedLine.FindStringSubmatch(l); m != nil {
-			n, _ := strconv.Atoi(m[1])
-			out = append(out, minor{n, "parked", m[2]})
-		}
+	l := &minorLedger{open: map[string][]int{}}
+	for line := range strings.SplitSeq(text, "\n") {
+		parseMinorLine(l, strings.TrimSpace(line))
 	}
-	return out
+	return l.out
+}
+
+func parseMinorLine(l *minorLedger, line string) {
+	if m := closeLine.FindStringSubmatch(line); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		l.close(n, m[3], m[2])
+	} else if m := minorLine.FindStringSubmatch(line); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		if tag := m[3]; slices.Contains(minorTags, tag) {
+			l.add(minor{n, tag, m[4]})
+		} else {
+			// An untagged line prints whole, so the missing or unknown tag shows.
+			l.add(minor{n, "untagged", m[2]})
+		}
+	} else if m := anyMinorLine.FindStringSubmatch(line); m != nil {
+		// A minor line that fits no form prints whole instead of dropping out.
+		n, _ := strconv.Atoi(m[1])
+		l.add(minor{n, "untagged", m[2]})
+	} else if m := parkedLine.FindStringSubmatch(line); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		l.add(minor{n, "parked", m[2]})
+	}
 }
 
 // runMinors lists a ledger's deferred minors by tag: 0 all tagged, 1 one is
-// untagged or has an unknown tag, 2 usage or unreadable file.
+// untagged, has an unknown tag, fits no form or closes nothing, 2 usage or
+// unreadable file.
 func runMinors(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("minors", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -113,7 +160,7 @@ func runMinors(args []string, stdout, stderr io.Writer) int {
 		if n == 1 {
 			verb = "minor has"
 		}
-		fmt.Fprintf(stderr, "%d %s no known tag (%s)\n", n, verb, strings.Join(minorTags, ", "))
+		fmt.Fprintf(stderr, "%d %s no known tag (%s) or no known form\n", n, verb, strings.Join(minorTags, ", "))
 		return 1
 	}
 	return 0

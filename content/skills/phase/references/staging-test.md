@@ -47,8 +47,8 @@ or compacted:
    `android.package`), the phones from `doc/devices.yaml`. The message names each with its source (`app id <id> from
    npx expo config`). In a mobile project, `pal-harness adb` (as `adb --package <id>`; `react_native.md`, **Device testing**) reports every
    phone in `doc/devices.yaml` ready, with `adb reverse` up for each port the app uses (Metro's 8081; on the local
-   stack the API's port), and its `build:` line. A phone that needs wireless pairing: the message asks for the pairing code
-   and port up front, not mid-test. The adb server is up (`adb devices` answers). Each phone is proved to load the
+   stack the API's port), and its `build:` line. A phone not ready: the message asks for what `pal-harness adb` names (Wireless debugging on, or the pairing code
+   and port up front), not mid-test. The adb server is up (`adb devices` answers). Each phone is proved to load the
    code under test (**The build under test**: `loads Metro` or `loads update <id>`), else the session installs or
    publishes it, or tells the owner, before "ready". Each phone starts from a fresh app: `adb -s <serial> shell pm
    clear <package>` (allowed by `pal-harness adb allow`; otherwise the app's debug-only reset); never the bare

@@ -13,7 +13,7 @@ A count now over 11, with no approved split covering it → one owner question (
 2. Every task names:
    1. its repo and the files it creates or changes;
    2. **the test to write first:** the test file and its JSON fixture `tests/{test_type}/{use_case}.json`
-      (`testing.md`); its RED evidence is the failing test names from the run's own output, never a count;
+      (`testing.md`); its RED evidence is the failing test names from the run's own output (a new name: with throwaway stubs, `testing.md`), never a count;
    3. the code that makes the test pass, in a line or two;
    4. the commands that prove it, and the result to expect: a Go package that took over 2 minutes last time runs as
       `timeout 580 <command>`, and one over 6 minutes is split up front (`-run '<its tests>'`; `testing.md`);
@@ -90,7 +90,7 @@ A count now over 11, with no approved split covering it → one owner question (
     page's overflow and positions with `pal-harness measure` (`testing.md`, **Measurements**). A spec with a
     **Prototype:** line gets a compare task after each covered screen's build task (the template's **Compare task:**).
     A screen with several independent save buttons says "saves per item" in its **Code:** line, and its test saves
-    two items close together.
+    two items close together. On a mobile app the first task that builds or restyles shared UI parts has a **Largest font:** line: on a phone, in that task, at the largest font in English and in each other language it ships.
 20. **Before the review.** Fill the plan's **Before the review** section (the template's thirteen lines: test-script
     steps and Existing behaviour items with their evidence, the repo's gates by name, migrations, generated files,
     test first, the earlier majors and the harness list, each spec feature's tasks, where the spec fixes each

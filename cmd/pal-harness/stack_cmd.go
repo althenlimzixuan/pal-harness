@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -77,11 +78,23 @@ type composePort struct {
 	Protocol  string `json:"protocol,omitempty"`
 }
 
+// composeVolume is one service volume in `docker compose config --format json`.
+type composeVolume struct {
+	Type   string `json:"type"`
+	Source string `json:"source,omitempty"`
+	Target string `json:"target"`
+}
+
+// composeService is one service in `docker compose config --format json`.
+type composeService struct {
+	Image   string          `json:"image,omitempty"`
+	Ports   []composePort   `json:"ports"`
+	Volumes []composeVolume `json:"volumes,omitempty"`
+}
+
 type composeConfig struct {
-	Name     string `json:"name"`
-	Services map[string]struct {
-		Ports []composePort `json:"ports"`
-	} `json:"services"`
+	Name     string                    `json:"name"`
+	Services map[string]composeService `json:"services"`
 }
 
 // stackDrop is a held host port dropped from a service.
@@ -146,6 +159,14 @@ func runStack(args []string, stdout, stderr io.Writer) int {
 	if err := json.Unmarshal([]byte(out), &cfg); err != nil {
 		return fail(stderr, "stack up: cannot read docker compose config: %v", err)
 	}
+	fmt.Fprintf(stdout, "stack: project %s\n", cfg.Name)
+	services := make([]string, 0, len(cfg.Services))
+	for name := range cfg.Services {
+		services = append(services, name)
+	}
+	slices.Sort(services)
+	warnAnonymousVolumes(stdout, docker, dir, services, cfg.Services)
+
 	out, err = compose("ps", "--format", "json")
 	if err != nil {
 		return fail(stderr, "stack up: docker compose ps failed: %v: %s", err, strings.TrimSpace(out))
@@ -155,11 +176,6 @@ func runStack(args []string, stdout, stderr io.Writer) int {
 		return fail(stderr, "stack up: cannot read docker compose ps: %v", err)
 	}
 
-	services := make([]string, 0, len(cfg.Services))
-	for name := range cfg.Services {
-		services = append(services, name)
-	}
-	slices.Sort(services)
 	var drops, refusals []stackDrop
 	kept := map[string][]composePort{}
 	var holders map[int]string
@@ -211,6 +227,55 @@ func runStack(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(stdout, "stack: up (%d services)\n", len(services))
 	return 0
+}
+
+// warnAnonymousVolumes prints a warning for each VOLUME path of a service's
+// image that no named volume or bind of the service targets: Compose gives it
+// a fresh anonymous volume, so down then up loses its data. An image not
+// pulled yet, or any inspect error, is skipped.
+func warnAnonymousVolumes(stdout io.Writer, docker dockerRun, dir string, services []string, all map[string]composeService) {
+	for _, name := range services {
+		svc := all[name]
+		if svc.Image == "" {
+			continue
+		}
+		for _, p := range imageVolumes(docker, dir, svc.Image) {
+			if !mounted(svc.Volumes, p) {
+				fmt.Fprintf(stdout, "stack: %s keeps %s in an anonymous volume, so down then up loses its data: "+
+					"give it a named volume (devops_cicd.md, One stack per folder)\n", name, p)
+			}
+		}
+	}
+}
+
+// imageVolumes are the image's VOLUME paths, sorted; none when the image
+// cannot be inspected.
+func imageVolumes(docker dockerRun, dir, image string) []string {
+	out, err := docker(dir, "image", "inspect", "--format", "{{json .Config.Volumes}}", image)
+	if err != nil {
+		return nil
+	}
+	var vols map[string]json.RawMessage
+	if json.Unmarshal([]byte(strings.TrimSpace(out)), &vols) != nil {
+		return nil
+	}
+	paths := make([]string, 0, len(vols))
+	for p := range vols {
+		paths = append(paths, p)
+	}
+	slices.Sort(paths)
+	return paths
+}
+
+// mounted says whether a named volume or a bind of the service targets p.
+func mounted(vols []composeVolume, p string) bool {
+	for _, v := range vols {
+		named := v.Type == "volume" && v.Source != ""
+		if (named || v.Type == "bind") && path.Clean(v.Target) == path.Clean(p) {
+			return true
+		}
+	}
+	return false
 }
 
 // composeFiles are the files Compose would use in dir: COMPOSE_FILE, else the
