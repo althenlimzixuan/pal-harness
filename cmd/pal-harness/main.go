@@ -417,11 +417,7 @@ func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]st
 	if err := check("doc/features.yaml", "features", features); err != nil {
 		return nil, nil, err
 	}
-	// The features' statuses, for the staging-test wait check; a missing or broken file was reported above.
-	var feats []state.Feature
-	if b, err := os.ReadFile(filepath.Join(dir, "doc", "features.yaml")); err == nil {
-		feats, _ = state.ParseFeatures(b)
-	}
+	phaseState := phaseStateCheck(p, featureList(dir))
 	matches, err := filepath.Glob(filepath.Join(dir, "specs", "*", "phase-state.yaml"))
 	if err != nil {
 		return nil, nil, err
@@ -434,14 +430,7 @@ func stateFindings(dir string, p *manifest.Project, reader *state.Version) ([]st
 		if isLegacySpec(filepath.Base(filepath.Dir(m)), legacyBefore) {
 			continue
 		}
-		if err := check(filepath.ToSlash(rel), "phase-state", func(b []byte) []string {
-			ps, f := state.ParsePhaseState(b)
-			// Under uat-at-end a phase held for the final test waits with no waiting_on_owner.
-			if w := state.StagingTestWait(ps, feats); w != "" && !p.HasFlowOverride("uat-at-end") {
-				f = append(f, w)
-			}
-			return f
-		}); err != nil {
+		if err := check(filepath.ToSlash(rel), "phase-state", phaseState); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -471,6 +460,32 @@ func featuresCheck(p *manifest.Project) func([]byte) []string {
 		return func(b []byte) []string { _, f := state.ParseFeatures(b); return f }
 	}
 	return func(b []byte) []string { _, f := state.ValidateFeaturesFor(b, p.Harness.FlowOverrides); return f }
+}
+
+// featureList returns the features in dir/doc/features.yaml, for the
+// staging-test wait check. A missing or broken file gives none; its findings
+// come from the features check.
+func featureList(dir string) []state.Feature {
+	b, err := os.ReadFile(filepath.Join(dir, "doc", "features.yaml"))
+	if err != nil {
+		return nil
+	}
+	feats, _ := state.ParseFeatures(b)
+	return feats
+}
+
+// phaseStateCheck returns the phase-state.yaml validator: the parse findings
+// plus a staging test that lost its wait (state.StagingTestWait), unless p has
+// the uat-at-end override, under which a phase held for the final test waits
+// with no waiting_on_owner.
+func phaseStateCheck(p *manifest.Project, feats []state.Feature) func([]byte) []string {
+	return func(b []byte) []string {
+		ps, f := state.ParsePhaseState(b)
+		if w := state.StagingTestWait(ps, feats); w != "" && !p.HasFlowOverride("uat-at-end") {
+			f = append(f, w)
+		}
+		return f
+	}
 }
 
 // fileFindings reads dir/rel (a slash path) and returns parse's findings, each
@@ -522,7 +537,7 @@ func logFindings(folder string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	ps, _, err := fileFindings(root, filepath.ToSlash(rel), func(b []byte) []string { _, f := state.ParsePhaseState(b); return f })
+	ps, _, err := fileFindings(root, filepath.ToSlash(rel), phaseStateCheck(p, featureList(root)))
 	if err != nil {
 		return nil, err
 	}

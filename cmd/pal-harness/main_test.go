@@ -1357,6 +1357,27 @@ func TestLogShippedNeedsOverride(t *testing.T) {
 	})
 }
 
+// log runs check's phase-state validator, so a staging test that lost its wait fails at the stage change.
+func TestLogStagingTestWait(t *testing.T) {
+	feat := strings.Replace(stateFixture(t, "features.yaml"), "status: building", "status: not-tested", 1)
+	ps := strings.Replace(stateFixture(t, "phase-state.yaml"), "stage: building", "stage: staging-test", 1)
+	const finding = "check: specs/096-trip-budget/phase-state.yaml: stage staging-test with features waiting for the owner's test needs waiting_on_owner (kind staging-test)"
+	t.Run("without uat-at-end", func(t *testing.T) {
+		_, dir := logSet(t, logProject(t, ""), feat, ps)
+		code, out, errs := do(t, "log", dir, "Stage staging-test")
+		if code != 1 || out != logStamp+"\n"+finding+"\n" {
+			t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+		}
+	})
+	t.Run("with uat-at-end", func(t *testing.T) {
+		_, dir := logSet(t, logProject(t, "\n  flow_overrides: [uat-at-end]"), feat, ps)
+		code, out, errs := do(t, "log", dir, "Stage staging-test")
+		if code != 0 || out != logStamp+"\n" {
+			t.Fatalf("code %d out=%q errs=%q", code, out, errs)
+		}
+	})
+}
+
 func TestContrastCommand(t *testing.T) {
 	code, out, errs := do(t, "contrast", "#777777", "#fff")
 	if code != 0 || !strings.HasPrefix(out, "4.47:1 — text (4.5:1): fail · large text and UI parts (3:1): pass") {
