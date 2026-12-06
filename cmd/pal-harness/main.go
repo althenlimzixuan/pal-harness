@@ -474,17 +474,23 @@ func featureList(dir string) []state.Feature {
 	return feats
 }
 
-// phaseStateCheck returns the phase-state.yaml validator: the parse findings
-// plus a staging test that lost its wait (state.StagingTestWait), unless p has
-// the uat-at-end override, under which a phase held for the final test waits
-// with no waiting_on_owner.
+// phaseStateCheck returns the phase-state.yaml validator, which check and log
+// share: the parse findings, plus a staging test that lost its wait
+// (state.StagingTestWait) unless p has the uat-at-end override, under which a
+// phase held for the final test waits with no waiting_on_owner, plus a held_for
+// on the wrong stage or under no-owner-test (state.HeldForFindings). With no
+// valid manifest (p == nil) there are no flow overrides.
 func phaseStateCheck(p *manifest.Project, feats []state.Feature) func([]byte) []string {
+	var flow []string
+	if p != nil {
+		flow = p.Harness.FlowOverrides
+	}
 	return func(b []byte) []string {
 		ps, f := state.ParsePhaseState(b)
 		if w := state.StagingTestWait(ps, feats); w != "" && !p.HasFlowOverride("uat-at-end") {
 			f = append(f, w)
 		}
-		return f
+		return append(f, state.HeldForFindings(ps, flow)...)
 	}
 }
 

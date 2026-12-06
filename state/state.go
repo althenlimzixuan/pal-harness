@@ -59,14 +59,17 @@ type Result struct {
 }
 
 type PhaseState struct {
-	Phase          string      `yaml:"phase"`
-	Slug           string      `yaml:"slug"`
-	Title          string      `yaml:"title"`
-	Vehicle        string      `yaml:"vehicle"`
-	Bundle         Bundle      `yaml:"bundle"`
-	Stage          string      `yaml:"stage"`
-	WaitingOnOwner *Waiting    `yaml:"waiting_on_owner"`
-	Parked         *Parked     `yaml:"parked"`
+	Phase          string   `yaml:"phase"`
+	Slug           string   `yaml:"slug"`
+	Title          string   `yaml:"title"`
+	Vehicle        string   `yaml:"vehicle"`
+	Bundle         Bundle   `yaml:"bundle"`
+	Stage          string   `yaml:"stage"`
+	WaitingOnOwner *Waiting `yaml:"waiting_on_owner"`
+	Parked         *Parked  `yaml:"parked"`
+	// HeldFor is the run start a phase is held on staging for, untested, until that run's final
+	// test. Empty when not held.
+	HeldFor        string      `yaml:"held_for"`
 	Approach       string      `yaml:"approach"`
 	Session        string      `yaml:"session"`
 	Tasks          Tasks       `yaml:"tasks"`
@@ -135,6 +138,7 @@ var (
 	dateRe      = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 	checkRe     = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 	unknownRe   = regexp.MustCompile(`field \S+ not found in type state\.(\w+)`)
+	runIDRe     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`)
 )
 
 // allowed maps each decoded type to its YAML field names, for the unknown-field hint.
@@ -369,6 +373,9 @@ func ParsePhaseState(b []byte) (*PhaseState, []string) {
 			add("parked.until must be one line")
 		}
 	}
+	if ps.HeldFor != "" && !runIDRe.MatchString(ps.HeldFor) {
+		add("held_for must be a run start id: one word of letters, digits, dot, dash, underscore or colon, up to 64")
+	}
 	if ps.Tasks.Done < 0 || ps.Tasks.Total < 0 {
 		add("tasks.done and tasks.total must not be negative")
 	} else if ps.Tasks.Done > ps.Tasks.Total {
@@ -425,10 +432,11 @@ func ParsePhaseState(b []byte) (*PhaseState, []string) {
 
 // StagingTestWait reports a phase that waits for the owner's staging test without saying so: stage
 // staging-test, no staging_test_done date and no waiting_on_owner, while a bundle feature is
-// not-tested or retest and none is fixing (a fix now under way clears the wait on purpose). Pal
-// Center reads waiting_on_owner for its Waiting on you row and its test runs. Empty when fine.
+// not-tested or retest and none is fixing (a fix now under way clears the wait on purpose). A phase
+// with held_for waits for its run's final test instead, so it is never a lost wait. Pal Center
+// reads waiting_on_owner for its Waiting on you row and its test runs. Empty when fine.
 func StagingTestWait(ps *PhaseState, features []Feature) string {
-	if ps == nil || ps.Stage != "staging-test" || ps.Gates.StagingTestDone != nil || ps.WaitingOnOwner != nil {
+	if ps == nil || ps.Stage != "staging-test" || ps.Gates.StagingTestDone != nil || ps.WaitingOnOwner != nil || ps.HeldFor != "" {
 		return ""
 	}
 	status := map[string]string{}
@@ -448,4 +456,22 @@ func StagingTestWait(ps *PhaseState, features []Feature) string {
 		return ""
 	}
 	return "stage staging-test with features waiting for the owner's test needs waiting_on_owner (kind staging-test)"
+}
+
+// HeldForFindings checks a held phase (held_for set) against its stage and the project's flow
+// overrides: a hold needs stage staging-test, and the no-owner-test override has no final test to
+// hold for. Nil when ps is nil or not held. ParsePhaseState (Pal Center's read) does not run these,
+// so a slip never makes a phase unreadable; check and log do.
+func HeldForFindings(ps *PhaseState, flowOverrides []string) []string {
+	if ps == nil || ps.HeldFor == "" {
+		return nil
+	}
+	var out []string
+	if ps.Stage != "staging-test" {
+		out = append(out, fmt.Sprintf("held_for needs stage staging-test, not %s (remove held_for when the hold ends)", ps.Stage))
+	}
+	if oneOf("no-owner-test", flowOverrides) {
+		out = append(out, "held_for cannot be used with the no-owner-test flow override: nothing holds for a final test")
+	}
+	return out
 }
