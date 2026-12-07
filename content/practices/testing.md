@@ -149,6 +149,17 @@ the owner's interactive session and as the self-hosted runner's standard user in
 - **Jest shims** for native modules export only what the native module exports. A parity test
   compares the shim's export list with the native module's, so a shim cannot hide a call the
   device does not have.
+- **Focus tests.** A jsdom test of where focus lands after a dialog waits until the dialog is gone
+  (`waitForElementToBeRemoved`, or `waitFor` on its absence), then asserts `toHaveFocus()` on the exact
+  target element, never that focus merely left the dialog or is not on `body` (phase 038's focus test
+  passed under its mutation until it did both). A target that depends on the real browser (a Cancel or
+  Escape return, a native `<dialog>`, `autofocus`, `inert`) also gets a line in the task's **Prove it**,
+  `Browser check (QA): focus on <target> after <action>`, which the QA pass runs in a real browser
+  (`references/qa.md` in the phase skill). With no `harness.qa_command`, the task runs it itself in the
+  browser tools against the dev server, like a render check: a screenshot
+  `specs/NNN-slug/screens/task-K-focus-<action>.png` and the log line
+  `browser check: focus on <target> after <action>: pass|fail (<where focus was>)`. Where no browser
+  reaches the screen (a mobile app), it becomes a step of the owner's staging test; it is never dropped.
 
 ## What Not to Test
 

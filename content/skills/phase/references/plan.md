@@ -4,12 +4,12 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
 
 ## 1. Write it
 
-**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3, `Size: about N tasks`).
-A count now over 11, with no approved split covering it → one owner question (`kind: questions`) proposing the split (section 4), before the plan is written. The summary gives the count.
+**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3, `Size: about N tasks`), and estimate its size at about 6 KB a task plus 10 KB for the whole-phase tables (11 tasks: about 76 KB).
+A count now over 11, with no approved split covering it → one owner question (`kind: questions`) proposing the split (section 4), before the plan is written; so does an estimate over about 80 KB. The summary gives the count. After writing, measure the plan files (`wc -c specs/NNN-slug/plan*.md`) and log `plan size: N KB in M parts`. A task over about 8 KB is trimmed to the lean form (item 1) before the review; a plan still over about 80 KB after trimming is one owner question (`kind: questions`) proposing a phase split, before the review, asked once (the owner's answer stands) (phase 038: 11 tasks, 149 KB, four parts and four plan reviews).
 
 1. Use `superpowers:writing-plans` with the approved `spec.md`, and save into `specs/NNN-slug/plan.md` (never
    `docs/superpowers/`), in the format of `.pal-harness/templates/plan.md`. Without superpowers, write it by the
-   template yourself and say so in the summary.
+   template yourself and say so in the summary. **Lean.** The plan is lean whatever the skill writes by default: each task names its files, its test names and fixture, the code in a line or two (item 2.3) and its commands; a full code block only for exact owner-facing text, a contract or schema, or a signature several tasks share.
 2. Every task names:
    1. its repo and the files it creates or changes;
    2. **the test to write first:** the test file and its JSON fixture `tests/{test_type}/{use_case}.json`
@@ -112,7 +112,7 @@ phase will produce. The whole plan reads in about 10 minutes; detail goes in the
    listed as "n/a" with the reason. A report that applies but has no tooling yet becomes a task in this plan when no
    earlier plan added it; until that task ships, the report is a recorded skip, not a blocker.
 3. **Size:** about one working day and about 11 tasks at most, counted before writing (section 1, **Size first**).
-4. **Parts.** A plan over 8 tasks, or over about 30 KB, is written in parts of up to 8 tasks each, so each review reads a
+4. **Parts.** A plan over 8 tasks is written in parts of up to 8 tasks each (cut by task count, never by size: **Size first** checks the size), so each review reads a
    plan it can hold: `plan.md` holds the summary, the coverage and the tables for the whole phase, plus Part 1's tasks;
    `plan-2.md`, `plan-3.md` and so on hold the later parts' tasks, numbered on from the part before, each in the
    template's task format. It stays one phase, one branch per repo and one sign-off; `tasks.total` counts every part.

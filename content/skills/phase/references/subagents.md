@@ -15,8 +15,7 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
    first, green and lint, full test run), at most 60 lines, ending `End of report.`, with nothing
    sent after it. They never wait on their own background work: every test, lint and build runs in
    the foreground and has ended before the report (`devops_cicd.md`, **Free memory before heavy runs**);
-2. to read the full test run's own exit code, report it as `Full test run: <command>, foreground,
-   exit <N>`, and report a timeout as a failure, never a pass (one hid a broken test in phase 015);
+2. to read the full test run's own exit code, report it as `Full test run: <command>, foreground, exit <N>`, and report a timeout as a failure, never a pass (one hid a broken test in phase 015);
 3. to check the **Known findings** list below before reporting;
 4. **No background work.** Never `run_in_background`, Monitor or a background wait or loop: a command
    that may pass 2 minutes runs as `timeout 580 <command>` (Bash timeout 600000 ms), so the tool never
@@ -44,7 +43,8 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
     `QA checks: <command>` (Pal Center: `cd desktop && npm run qa`), from the SSOT root, after `pal-harness mem --wait 9m`,
     in the foreground with a Bash timeout of 600000 ms, after its other test runs have ended; a run cut short by low memory re-runs on its own
     (`devops_cicd.md` step 4). A red check is fixed in the task like a failing test. With no such
-    line, it runs `screens.spec.ts` when there is a copy (`references/review.md` section 1 item 6), or reports `QA checks: none named`.
+    line, it runs `screens.spec.ts` when there is a copy (`references/review.md` section 1 item 6), or reports `QA checks: none named`;
+11. **Stale diagnostics.** Told to every dispatched agent (implementer, fixer, reviewer): editor and language-server diagnostics shown after an edit (its own or another agent's) are stale; only the repo's build, typecheck, lint and test commands count, and a diagnostic none of them reproduces is never fixed or reported (`workflow.md`, **Editor warnings can be stale.**; phase 038's were stale after every agent edit).
 
 **Known findings.** Each one cost a fix round in more than one phase:
 
@@ -136,7 +136,7 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
 
 ## 4. Stale editor warnings
 
-Language-server diagnostics after an edit can be stale: `workflow.md` **Editor warnings can be stale.** applies to every agent, and the brief says so.
+Language-server diagnostics after an edit can be stale: brief item 11 (section 1) is the rule, in every brief; the controller treats the diagnostics it is shown after an agent's edit the same way (`workflow.md` **Editor warnings can be stale.**).
 
 ## 5. Agent types missing
 
