@@ -99,7 +99,7 @@ runs the copy in `wire_gen.go`. After any edit to `wire.go` or to a provider's s
 sign-off. `templates/ci.yml` runs `make test`, so CI gets the longer limit.
 
 **Coverage locally.** `make coverage` reads one profile for the 80% gate, so it cannot be split like `go test`.
-When the last full local Go run took over 6 minutes, it runs as a job (`devops_cicd.md`, **Long builds.**);
+When the last full local Go run took over 6 minutes (`pal-harness gotest groups` prints it as `total`), it runs as a job (`devops_cicd.md`, **Long builds.**);
 otherwise `GOFLAGS=-p=1 GOMEMLIMIT=2GiB timeout 580 make coverage` in the foreground, where exit 124 means
 start the job and any other non-zero exit is read like the job's exit 1. The variables go on the launcher,
 and the job passes them on; the old log is deleted first, so a restart never re-reads the last run's failures:
@@ -125,7 +125,7 @@ pal-harness job wait --for 9m "$TEMP/<NNN>-coverage.log"   # foreground, Bash ti
 With one package at a time `make coverage` runs every test of the packages it covers, so when a final check
 runs it, it is that check's full Go run: no separate full `go test` before it. Packages its list leaves out
 (compare its package list with `go list ./...`; Pal Center's leaves out `/cmd/`, `/mocks` and `/testhelper`)
-still run, heavy ones alone (`testing.md`).
+still run, in the groups `pal-harness gotest groups` prints (`testing.md`).
 
 **On a Windows PC.**
 - `go test -race` needs cgo and a C compiler. When `go env CGO_ENABLED` prints `0` or no `gcc` is on

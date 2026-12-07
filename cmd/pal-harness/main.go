@@ -58,6 +58,8 @@ const usage = `usage:
   pal-harness screens --serial <id> --out <dir> [--list doc/screens.yaml] [--themes light,dark] [--settle 2s]
   pal-harness job start --log <file> [--dir .] -- <command> [args...]
   pal-harness job wait [--for 9m] [--tail 20] <file>
+  pal-harness gotest groups [--times <file>] [--budget 400s] [--heavy 2m] [--unknown 20s] [--alone <pkg>]... [--dir .] [pattern]
+  pal-harness gotest run [--times <file>] [--for 570s] [--dir .] -- <go test flags and packages>
   pal-harness stack up [--file <compose>]... [--keep <port>]... [--devices <path>] [dir]
   pal-harness secret check --file <path> [--url] [--scheme <s>[,<s>]]... [--port]
   pal-harness runner check [--dir <runner folder>]...
@@ -158,6 +160,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runRunner(rest, stdout, stderr)
 	case "job":
 		return runJob(rest, stdout, stderr)
+	case "gotest":
+		return runGotest(rest, stdout, stderr)
 	case "utf8":
 		if len(rest) > 1 {
 			return usageErr(stderr, "utf8 takes at most one directory")
@@ -474,17 +478,23 @@ func featureList(dir string) []state.Feature {
 	return feats
 }
 
-// phaseStateCheck returns the phase-state.yaml validator: the parse findings
-// plus a staging test that lost its wait (state.StagingTestWait), unless p has
-// the uat-at-end override, under which a phase held for the final test waits
-// with no waiting_on_owner.
+// phaseStateCheck returns the phase-state.yaml validator, which check and log
+// share: the parse findings, plus a staging test that lost its wait
+// (state.StagingTestWait) unless p has the uat-at-end override, under which a
+// phase held for the final test waits with no waiting_on_owner, plus a held_for
+// on the wrong stage or under no-owner-test (state.HeldForFindings). With no
+// valid manifest (p == nil) there are no flow overrides.
 func phaseStateCheck(p *manifest.Project, feats []state.Feature) func([]byte) []string {
+	var flow []string
+	if p != nil {
+		flow = p.Harness.FlowOverrides
+	}
 	return func(b []byte) []string {
 		ps, f := state.ParsePhaseState(b)
 		if w := state.StagingTestWait(ps, feats); w != "" && !p.HasFlowOverride("uat-at-end") {
 			f = append(f, w)
 		}
-		return f
+		return append(f, state.HeldForFindings(ps, flow)...)
 	}
 }
 

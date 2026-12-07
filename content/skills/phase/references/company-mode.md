@@ -19,11 +19,17 @@ gives the path of `pal-work`.
    message: `mode: unknown (exit 4: <its message>); every stop waits for the owner` (or `exit 5`,
    `no Work CLI line`, `Pal Center X`). The first owner-stop message carries the same line. Later
    stops do not repeat it.
+5. **Which line says Company mode is on.** The main line `Company mode: on` and the project line
+   `<KEY> Company mode: on` or `<KEY> Company mode: on (run "<name>")` (or its older form, `in a run
+   (nothing starts on its own)`). A project line `quiet (nothing starts on its own)` counts as off for
+   the stops and for `uat-at-end`'s own trigger (a phase already held stays held), and as on for held
+   store releases (section 3). The quiet, run and UAT lines are read by section 7.
 
 ## 2. At a spec-review or findings stop
 
 Do the usual stop steps first (SKILL.md, **Owner stops** steps 1–4: publish, set
-`waiting_on_owner`, push, notify). Then follow the last line of the `mode` output:
+`waiting_on_owner`, push, notify). Then follow the `owner stops:` line of the `mode` output. Find it by its
+words, not its place (section 7):
 
 - `owner stops: run wait-decision --phase NNN …`: run `pal-work wait-decision --phase NNN` in the
   foreground with a Bash timeout of 600000 ms. On exit 3 (still waiting) run it again. Then act on
@@ -39,8 +45,11 @@ Do the usual stop steps first (SKILL.md, **Owner stops** steps 1–4: publish, s
 - `owner stops: wait for the owner`: wait as **Owner stops** says.
 
 The sign-off PR and the staging test are always the owner's: they never pass on a decision, in any
-mode. The one change is the owner's own flow override `uat-at-end`: while Company mode is on, sign-off PRs merge on
-their own and every phase's staging test waits for one final test (`references/uat-at-end.md`). Other stops (`questions`, a stuck build) also wait for the owner.
+mode. Two changes, both the owner's own: the flow override `uat-at-end` while Company mode is on, and a run's hold
+(`After this phase: hold for the final test (run <id>)`, section 7). Under either, sign-off PRs merge on their own and
+every phase's staging test waits for one final test (`references/uat-at-end.md`), which stays the owner's. On a
+needs-UAT project only the UAT session promotes to `main` (`references/uat.md`). Other stops (`questions`, a stuck
+build) also wait for the owner.
 
 ## 3. Never by default
 
@@ -49,9 +58,10 @@ public post, a domain, anything a stranger could see) is held before waiting:
 `pal-work hold --phase NNN --reason "<why, in one line>"`. A held decision never passes by default;
 the session waits for the owner's own answer.
 
-**A held store release.** Under Company mode, or when the mode is unknown, a phase's app store
+**A held store release.** Under Company mode, in a run (any `Run:` line, `Run: paused` included),
+while the project is quiet, on a needs-UAT project, or when the mode is unknown, a phase's app store
 release or OTA update is held in `doc/releases/held.md` and goes out once, when all approved work is
-finished or when the owner asks (`references/ship.md`, section 8). Publishing it is public, so it is
+finished, when a final test or UAT releases it, or when the owner asks (`references/ship.md`, section 8). Publishing it is public, so it is
 never by default.
 
 ## 4. Recording
@@ -83,3 +93,46 @@ says before anything else in **Resume**.
 Whenever `/pm` recommends work or a pickup claims a card, the lead Roadmap card's first line is
 `Bundle: … · vehicle: … — <reason>` (pm skill, **Bundle and vehicle** step 3). Pal Center reads the
 vehicle from it, so the line is written in the same write as the move, never later.
+
+## 7. Quiet, a run, and a UAT
+
+`mode` may print more lines than section 1 reads. Find each line by its words, never by its place, and
+find the `owner stops:` line the same way: Pal Center prints it last, after the lines below. A line
+that is not printed means the project has no such thing now, and its row does not apply.
+
+| Line | What it means | What the session does |
+|---|---|---|
+| `<KEY> Company mode: quiet (nothing starts on its own)` | The owner made the project quiet (Make quiet, Prepare UAT, or a run that ended) | A phase, quick fix or `/pm` the owner started works as usual; every stop waits for the owner. `/pm pickup` reconciles, says `<KEY> is quiet: pickup claims nothing` and stops |
+| `<KEY> Company mode: on (run "<name>")` (before Pal Center's runs: `in a run (nothing starts on its own)`) | A run decides what starts | The `Run:` lines below; stops follow the `owner stops:` line |
+| `Run: "<name>" (run <id>), step <N> of <M>: <step>` | Where the run is | The first message to the owner opens with every run line (`Run:`, `Card:`, `After this phase:`, `Final test:`), as printed |
+| `Card: <ref>` (`F-NNN`, `owner/repo#N` or `chore <item id>`) | The card or chore the run's step works | `/pm pickup` works only that one (below) |
+| `After this phase: hold for the final test (run <id>)` | The run holds its phases on `staging` for one final test | Sign-off has no `[HUMAN GATE] ` prefix and merges on its own, and the phase parks with `held_for: <id>`, whatever the flow override (`references/signoff.md`; `references/uat-at-end.md`, sections 2 and 6) |
+| `Final test: open now` | This session opens the run's final test | `references/uat-at-end.md`, section 6 |
+| `Run: paused` | The main Company mode switch is off for now | Every run rule still holds: a phase that finishes, or one resumed by hand, still holds; pickup claims nothing new |
+| `<KEY> needs UAT: yes` | A release of the project needs the owner's whole-product UAT | Only the UAT session promotes `staging` → `main` (`references/uat.md`, section 1) |
+| `<KEY> UAT: open since <time> (<session>)` | A UAT is open and the project is quiet | `references/uat.md`, section 2; section 3 in the session it names |
+
+**`/pm pickup` under a run.**
+
+1. Started by Pal Center for the run (its seed names the card or chore, and `mode` prints the same
+   `Card:`): work only that one, at the rung its column gives (`Approved to run`: rung 2; `Recommended
+   next`: rung 3; the Feedback board's `Accepted`: rung 5), or the chore by pm `references/chores.md`
+   section 5. Skip every other rung: no other chore, no backlog item, no final-test trigger, no
+   held-release check.
+2. A refusal (rung 3's reasons; a card moved to `Waiting on you`, `Needs info` or `Discard`; nothing
+   runnable) is written on the card first, as its rung says. Then run
+   `pal-work skip --card "<ref>" --reason "<your own one line>"` (quoted: a chore ref is two words) (never card or note text), report `idle`
+   and stop. Exit 2 (a Pal Center without `skip`): say so once; the card stays where the refusal put it.
+3. A seed card that differs from `mode`'s `Card:` line: claim nothing, name both refs, report `idle`.
+4. Typed by the owner, with no card in its seed: reconcile, then report the run lines and
+   `<KEY> is in the run "<name>": pickup claims nothing`.
+
+**Mode unknown under a run** (section 1 step 3): every stop waits for the owner, and a phase signs off as
+written, with `[HUMAN GATE]` and its own staging test; `references/ship.md` section 1 still keeps held
+phases off `main`.
+
+**A Pal Center that reads an older harness.** When the version the **Reader check** (SKILL.md, **Until Pal Center and
+CI catch up**) reads from Pal Center's `daemon/go.mod` is older than 1.24.0, or it cannot be read, a hold line does not hold: the phase
+signs off with `[HUMAN GATE]` and runs its own staging test, and the owner is told once:
+`Pal Center X reads harness Y; update Pal Center to hold phases for a run`. Writing `held_for` there would
+make Pal Center skip the project's pickup.

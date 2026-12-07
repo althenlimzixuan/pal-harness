@@ -15,7 +15,7 @@ A count now over 11, with no approved split covering it → one owner question (
    2. **the test to write first:** the test file and its JSON fixture `tests/{test_type}/{use_case}.json`
       (`testing.md`); its RED evidence is the failing test names from the run's own output (a new name: with throwaway stubs, `testing.md`), never a count;
    3. the code that makes the test pass, in a line or two;
-   4. the commands that prove it, and the result to expect: a Go package that took over 2 minutes last time runs as
+   4. the commands that prove it, and the result to expect: a Go package that took over 2 minutes last time (`pal-harness gotest groups` prints each package's last time; with no times yet, CI's `ok` lines) runs as
       `timeout 580 <command>`, and one over 6 minutes is split up front (`-run '<its tests>'`; `testing.md`);
    5. the commit message.
    A task without a test file and a fixture is not finished.
@@ -74,7 +74,7 @@ A count now over 11, with no approved split covering it → one owner question (
 16. **Look up every command and path** a task names, once, before the review: each existing file or folder; the folder and naming of each new file
     (a fixture beside the real fixtures); each make target, npm script and generator flag; each file the spec names as a behaviour's origin. Fix the task when one is not there.
 17. **QA seeds and checks.** A QA seed in the spec's UX outline that the project's QA sample data lacks gets a task
-    that adds it, with a test that the seeder loads it through the checks real input passes, and that a bad sample fails the seeder. A task that changes QA sample data or a screen lists the QA
+    that adds it, with a test that the seeder loads it through the checks real input passes, and that a bad sample fails the seeder. So does each `drives` entry whose seed the QA data lacks, and a test-script step (under `no-owner-test`, a What to expect now line) with no `drives` entry and no `QA: owner test only` mark gets a seed in the QA-copy task; the spec's **QA seeds** line gains it on `docs/NNN-slug`, with a line in Calls I made (QA data changes neither what is built nor how the owner tests, so it is not an owner question). A task that changes QA sample data or a screen lists the QA
     checks in **Prove it** (the `CLAUDE.md` line `QA checks: <command>`). With `harness.qa_command` set and no line,
     find the command (the `qa` script beside its folder), add the line on `docs/NNN-slug` and list it in Calls I made.
     A missing fake (a tool, an endpoint, a trust check) that would leave more than half of one feature's QA steps `QA: owner test only`: the QA copy's task extends the fake to cover them (`qa.md` section 2).
