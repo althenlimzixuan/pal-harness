@@ -4,12 +4,12 @@ The plan turns the approved spec into tasks. No owner stop: once Claude's plan r
 
 ## 1. Write it
 
-**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3, `Size: about N tasks`).
-A count now over 11, with no approved split covering it → one owner question (`kind: questions`) proposing the split (section 4), before the plan is written. The summary gives the count.
+**Size first.** Before writing the plan in full, re-count its tasks from the approved spec (`spec.md` section 3, `Size: about N tasks`), and estimate its size at about 6 KB a task plus 10 KB for the whole-phase tables.
+A count now over 11, with no approved split covering it → one owner question (`kind: questions`) proposing the split (section 4), before the plan is written. The summary gives the count. After writing, measure the plan files (`wc -c specs/NNN-slug/plan*.md`) and log `plan size: N KB in M parts`. A task over about 8 KB is trimmed to the lean form (item 1) before the review; a plan still over about 70 KB after trimming is one owner question (`kind: questions`) proposing a phase split, before the review (phase 038: 11 tasks, 149 KB, four parts and four plan reviews).
 
 1. Use `superpowers:writing-plans` with the approved `spec.md`, and save into `specs/NNN-slug/plan.md` (never
    `docs/superpowers/`), in the format of `.pal-harness/templates/plan.md`. Without superpowers, write it by the
-   template yourself and say so in the summary.
+   template yourself and say so in the summary. **Lean.** The plan is lean whatever the skill writes by default: each task names its files, its test names and fixture, the code in a line or two (item 2.3) and its commands; a full code block only for exact owner-facing text, a contract or schema, or a signature several tasks share.
 2. Every task names:
    1. its repo and the files it creates or changes;
    2. **the test to write first:** the test file and its JSON fixture `tests/{test_type}/{use_case}.json`

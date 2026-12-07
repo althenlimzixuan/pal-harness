@@ -2329,7 +2329,7 @@ func TestHarness1250Rules(t *testing.T) {
 	// C. Focus tests (#217).
 	has("practices/testing.md", "**Focus tests.**", "`toHaveFocus()`", "`waitForElementToBeRemoved`",
 		"`Browser check (QA): focus on <target> after <action>`", "a Cancel or Escape return")
-	has("skills/phase/references/qa.md", "`Browser check (QA)`", "its own `summary.md` row")
+	has("skills/phase/references/qa.md", "`Browser check (QA): focus on <target> after <action>`", "its own `summary.md` row")
 
 	// D. The Codex review set's name (#218).
 	for _, p := range []string{"practices/workflow.md", "skills/phase/references/review.md"} {
