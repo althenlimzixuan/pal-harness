@@ -155,7 +155,11 @@ the owner's interactive session and as the self-hosted runner's standard user in
   passed under its mutation until it did both). A target that depends on the real browser (a Cancel or
   Escape return, a native `<dialog>`, `autofocus`, `inert`) also gets a line in the task's **Prove it**,
   `Browser check (QA): focus on <target> after <action>`, which the QA pass runs in a real browser
-  (`references/qa.md` in the phase skill).
+  (`references/qa.md` in the phase skill). With no `harness.qa_command`, the task runs it itself in the
+  browser tools against the dev server, like a render check: a screenshot
+  `specs/NNN-slug/screens/task-K-focus-<action>.png` and the log line
+  `browser check: focus on <target> after <action>: pass|fail (<where focus was>)`. Where no browser
+  reaches the screen (a mobile app), it becomes a step of the owner's staging test; it is never dropped.
 
 ## What Not to Test
 

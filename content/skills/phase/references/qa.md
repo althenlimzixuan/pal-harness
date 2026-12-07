@@ -55,7 +55,7 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    QA copy, and count it apart on the summary's result line (`5 passed, 1 no seed, 0 failed`).
    **Browser checks.** Each `Browser check (QA): focus on <target> after <action>` in the plan's tasks
    (`testing.md`, **Focus tests.**) runs in the real browser in its feature's QA pass, as its own `summary.md` row
-   (`F-NNN | focus <action> | pass or fail | where focus was`) with a screenshot showing the focus.
+   (feature, `focus <action>`, pass or fail, where focus was, the screenshot showing the focus).
    **A stale frame.** The browser tool's first screenshot after a page load can show a stale frame
    (a Loading state). A step is judged only on a screenshot that shows its landmark: take another
    after the landmark wait or the next action. A Loading frame alone never passes or fails a step.

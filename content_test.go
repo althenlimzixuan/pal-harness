@@ -2315,20 +2315,23 @@ func TestHarness1250Rules(t *testing.T) {
 
 	// A. Lean plans, sized before writing (#215).
 	has("skills/phase/references/plan.md", "about 6 KB a task", "`plan size: N KB in M parts`", "about 8 KB",
-		"about 70 KB", "**Lean.**", "whatever the skill writes by default")
-	has("templates/plan.md", "Lean:")
+		"about 80 KB", "about 76 KB", "**Lean.**", "whatever the skill writes by default")
+	has("templates/plan.md", "Lean:", "cut by task count, never by size", "`Browser check (QA): focus on <target> after <action>`")
+	lacks("skills/phase/references/plan.md", "or over about 30 KB")
+	lacks("templates/plan.md", "(or about 30 KB)")
 
 	// B. The stale-diagnostics line in every brief (#216).
 	has("skills/phase/references/subagents.md", "11. **Stale diagnostics.**", "its own or another agent's",
 		"never fixed or reported", "## 4. Stale editor warnings", "## 5. Agent types missing")
-	has("skills/phase/references/workflows.md", "brief item 11")
+	has("skills/phase/references/workflows.md", "Carry-over, brief item 11", "its brief carrying `subagents.md` brief item 11")
+	has("skills/phase/references/subagents.md", "the controller treats the diagnostics it is shown after an agent's edit the same way")
 	has("practices/workflow.md", "after an agent's edit")
 	has("skills/phase/references/review.md", "`references/subagents.md`, section 1 item 11")
 	lacks("skills/phase/references/review.md", "(`references/subagents.md`, section 4)")
 
 	// C. Focus tests (#217).
 	has("practices/testing.md", "**Focus tests.**", "`toHaveFocus()`", "`waitForElementToBeRemoved`",
-		"`Browser check (QA): focus on <target> after <action>`", "a Cancel or Escape return")
+		"`Browser check (QA): focus on <target> after <action>`", "a Cancel or Escape return", "`browser check: focus on <target> after <action>: pass|fail (<where focus was>)`", "it is never dropped")
 	has("skills/phase/references/qa.md", "`Browser check (QA): focus on <target> after <action>`", "its own `summary.md` row")
 
 	// D. The Codex review set's name (#218).
@@ -2338,5 +2341,6 @@ func TestHarness1250Rules(t *testing.T) {
 
 	// E. A real base sha (#219).
 	has("skills/phase/references/workflows.md", "`git -C <repo> rev-parse HEAD`", "/^[0-9a-f]{40}$/",
-		"is not a commit sha", "never a branch name")
+		"is not a commit sha", "never a branch name", "`<base>` the sha passed in `args`", "first statement after `export const meta`")
+	has("practices/workflow.md", "or still refuses it after one rename")
 }

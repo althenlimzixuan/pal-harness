@@ -45,7 +45,7 @@ Run them in parallel.
    `### Settled by the owner`, the phase's `doc/decisions.md` entries and older ones the spec cites, one line each,
    `Decision N: <question> → <answer>`, under "Decided by the owner (`doc/decisions.md`): not findings unless the code breaks one"; and
    `### Changed in this phase`, each repo's changed files (`git diff --name-only origin/dev...<branch>`), under "Judge these; list problems elsewhere under Outside this phase". Commit and push
-   it first. Never beside a mutation check in that repo: a review set of the pushed commits instead, `<KEY>-codex-<NNN>-<kind>` (its name starts with the project key and a dash; `matches no project key` means a wrong name: fix it and run again, never wait), kept until the run ends (`codex on snapshot <sha>`, `workflow.md` **A clean tree.**). Exit codes:
+   it first. Never beside a mutation check in that repo: a review set of the pushed commits instead, `<KEY>-codex-<NNN>-<kind>` (its name starts with the project key and a dash; `matches no project key` means a wrong name: fix it and run again once, never wait), kept until the run ends (`codex on snapshot <sha>`, `workflow.md` **A clean tree.**). Exit codes:
    - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`; add 1 to
      `codex.code` or `codex.uiux`. A uiux report whose Coverage names none of the changed screens (the `screens/` names) is a coverage limit, not a pass: `uiux coverage: missed <screens>` under it and in the sign-off review table; `pal-review-ui` covers them; no re-run.
      3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.

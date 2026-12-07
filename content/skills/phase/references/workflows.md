@@ -41,7 +41,7 @@ gets a log line with its reason.
    **A real base.** Just before the launch, read each repo's base with `git -C <repo> rev-parse HEAD` and
    pass the full 40-character sha in `args` (`bases: {<repo>: <sha>}`): never a branch name, which moves,
    and never a placeholder (phase 038's first launch ran on the literal `HEAD_AT_START`). The script's
-   first statement checks every base and throws before any agent starts:
+   first statement after `export const meta` checks every base and throws before any agent starts:
    ```js
    for (const [repo, sha] of Object.entries(args.bases))
      if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`base "${sha}" is not a commit sha (${repo})`)
