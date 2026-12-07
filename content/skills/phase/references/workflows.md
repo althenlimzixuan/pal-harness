@@ -36,10 +36,18 @@ gets a log line with its reason.
 ## 3. A task's workflow
 
 1. **Build.** One implementer agent per task, with the brief of `subagents.md` section 1 (its task
-   text, worktree, the practices, Known findings, Carry-over) and the report of
+   text, worktree, the practices, Known findings, Carry-over, brief item 11) and the report of
    `.pal-harness/templates/implementer-report.md`.
+   **A real base.** Just before the launch, read each repo's base with `git -C <repo> rev-parse HEAD` and
+   pass the full 40-character sha in `args` (`bases: {<repo>: <sha>}`): never a branch name, which moves,
+   and never a placeholder (phase 038's first launch ran on the literal `HEAD_AT_START`). The script's
+   first statement after `export const meta` checks every base and throws before any agent starts:
+   ```js
+   for (const [repo, sha] of Object.entries(args.bases))
+     if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`base "${sha}" is not a commit sha (${repo})`)
+   ```
 2. **Gates, as before.** The script returns the report; the controller (the session) checks Gate 1
-   with `git log --name-only <base>..HEAD` (the failing test is its own commit, before the code) and
+   with `git log --name-only <base>..HEAD`, `<base>` the sha passed in `args` (the failing test is its own commit, before the code) and
    copies Gate 3 into sdd's ledger as `Task K: tests <command>, foreground, exit N`. A report with no
    Gate 3, or a test commit after the code, goes back as a fix round.
 3. **Review from several angles,** in parallel: the task reviewer's checks (`subagents.md`
@@ -57,7 +65,7 @@ gets a log line with its reason.
 
 1. The Claude reviewers of `review.md` section 2 (the table) run as one workflow: one agent per
    reviewer, each told to follow `.pal-harness/agents/<file>.md` and to write its report where that
-   section says. Each finding is checked against the code by a separate agent before it counts.
+   section says, its brief carrying `subagents.md` brief item 11 (stale diagnostics). Each finding is checked against the code by a separate agent before it counts.
 2. Codex still runs through `pal-review` (`review.md` section 2 item 1), alongside the workflow, with
    its exit codes as they are.
 3. Fix rounds follow `review.md` section 4 (at most 3, then "needs you"); a round's fixes may run as

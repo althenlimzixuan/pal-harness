@@ -45,7 +45,7 @@ Run them in parallel.
    `### Settled by the owner`, the phase's `doc/decisions.md` entries and older ones the spec cites, one line each,
    `Decision N: <question> → <answer>`, under "Decided by the owner (`doc/decisions.md`): not findings unless the code breaks one"; and
    `### Changed in this phase`, each repo's changed files (`git diff --name-only origin/dev...<branch>`), under "Judge these; list problems elsewhere under Outside this phase". Commit and push
-   it first. Never beside a mutation check in that repo: a review set of the pushed commits instead, `<KEY>-codex-<NNN>-<kind>`, kept until the run ends (`codex on snapshot <sha>`, `workflow.md` **A clean tree.**). Exit codes:
+   it first. Never beside a mutation check in that repo: a review set of the pushed commits instead, `<KEY>-codex-<NNN>-<kind>` (its name starts with the project key and a dash; `matches no project key` means a wrong name: fix it and run again once, never wait), kept until the run ends (`codex on snapshot <sha>`, `workflow.md` **A clean tree.**). Exit codes:
    - 0: the report is printed. Save it as `specs/NNN-slug/reviews/codex-<kind>-YYYY-MM-DD-HHmm.md`; add 1 to
      `codex.code` or `codex.uiux`. A uiux report whose Coverage names none of the changed screens (the `screens/` names) is a coverage limit, not a pass: `uiux coverage: missed <screens>` under it and in the sign-off review table; `pal-review-ui` covers them; no re-run.
      3: still running; `pal-review wait <id>` (same Bash timeout) until it ends.
@@ -103,7 +103,7 @@ fact keeps its level and cites it.
      every push**) pass in every repo it changed, each read from its own exit code. A single-file or single-package run does not count.
      Local Go runs set `GOFLAGS=-p=1 GOMEMLIMIT=2GiB` and run the groups `pal-harness gotest groups` prints, each heavy package alone, `pal-harness mem` before each (`testing.md`,
      **One heavy package at a time**); TypeScript runs `npm run typecheck`. Then the spec's test-script commands run word for word (`build.md`
-     section 3, **After a fix wave**). Stale language-server diagnostics are ignored when those commands pass (`references/subagents.md`, section 4).
+     section 3, **After a fix wave**). Stale language-server diagnostics are ignored when those commands pass (`references/subagents.md`, section 1 item 11).
    - A fix for a bug finding starts with a test that reproduces the bug, run red; a fixer's report without that red run goes back to the fixer, and that counts as a fix round (build.md, section 3).
    - A contrast fix is measured again with `pal-harness contrast '<foreground>' '<background>'` (or the rendered colours),
      the new ratio in the fix's log entry. An estimate is not evidence. A **link fix** (a major or critical, any reviewer, where a path can leave its
