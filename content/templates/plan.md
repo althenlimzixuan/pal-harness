@@ -95,8 +95,9 @@ Filled in by the plan's writer before `pal-review-plan` runs; the reviewer gets 
 script and the gate list. Each line is answered with task numbers, or `n/a: <why>`. A line marked done
 that is not is a major finding.
 
-1. Each test-script step: its task and evidence (a test name, a named screenshot or a measured value).
-   (F-NNN step 1: Task 2, `TestX`; step 2: Task 3, `screens/task-3-home.png` …)
+1. Each test-script step (under `no-owner-test`, each What to expect now line): its task, its evidence (a test name, a
+   named screenshot or a measured value) and, for a step QA walks, the QA seed that drives it or the spec's
+   `QA: owner test only` reason. (F-NNN step 1: Task 2, `TestX`, seed `project QC`; step 2: Task 3, `screens/task-3-home.png` …)
 2. Each **Existing behaviour** item: its test, named screenshot or measured value.
 3. The repo's gates, by name (its `CLAUDE.md` check line and each CI job): the task whose **Prove it** runs
    each. (`npm run check`: Tasks 1–4; CI `quality`: Task 4 …)
@@ -147,7 +148,7 @@ One block per task.
   Code for one OS adds the other OSes' checks, such as `GOOS=linux go vet ./...`,
   `GOOS=darwin go vet ./...` or `cargo clippy --target x86_64-unknown-linux-gnu`. A task that
   changes QA sample data or a screen adds the project's QA checks command, from its `CLAUDE.md`
-  line `QA checks: <command>`, expected green. A Go package that took over 2 minutes last time runs
+  line `QA checks: <command>`, expected green. A Go package that took over 2 minutes last time (`pal-harness gotest groups`; with no times yet, CI's `ok` lines) runs
   as `timeout 580` (`timeout 580 go test ./internal/usecase/...`); one over 6 minutes runs only the
   task's own tests, `-run '<their names>'`. A task that adds or changes a migration runs the whole migrations
   package, each migration's up and down test and every package whose tests read the migration list

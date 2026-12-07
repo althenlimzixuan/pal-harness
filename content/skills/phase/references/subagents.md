@@ -87,11 +87,11 @@ lists under **Guard tests:** passes on its first run; its RED is a mutation run 
    `Task N: parked — … — Ruling: …` lines stay as they are.
 6. **A finished task.** A report from a task already marked done is ignored: not acted on and not answered. A second
    one from the same agent gets TaskStop.
-7. **The full Go suite** is the controller's: in package groups with `GOFLAGS=-p=1`, each heavy package alone
-   (`testing.md`, **One heavy package at a time**), `pal-harness mem` before each group and each heavy package, each
+7. **The full Go suite** is the controller's: in package groups (the ones `pal-harness gotest groups` prints), each run with `pal-harness gotest run` and `GOFLAGS=-p=1`, each heavy package alone
+   (`testing.md`, **Groups sized by last time**, **One heavy package at a time**), `pal-harness mem` before each group and each heavy package, each
    run as `timeout 580 <command>` in the foreground, Bash timeout 600000 ms (the groups of `devops_cicd.md` step 4). It
    runs before the whole-branch review (`build.md` section 6 step 1) and for a fix round's check. A group cut by low
-   memory is re-run alone; a group that exits 124 (the 10-minute limit) is split in two.
+   memory is re-run alone; a group that exits 124 (cut at 580 s) is re-grouped as `testing.md` says.
 
 ## 3. The task reviewer's checks
 

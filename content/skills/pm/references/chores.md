@@ -23,7 +23,8 @@ run (section 2 step 4).
   touches the phase's branches.
 - A card with `Action: harness notes` is Pal Center's alone (its harness-notes batch): the skill
   leaves it, due or not.
-- Cards in the `Chores` column (not Active) never run.
+- Cards in the `Chores` column (not Active) never run on their own: only a run that names one runs it
+  (section 5).
 
 ## 2. Running a chore
 
@@ -75,3 +76,19 @@ a card the owner moved to `Chores` stays there.
   **Living diagrams**). Draw each missing diagram and fix each outdated one in one docs-only quick fix
   (its PR merges on green). An operation whose flow it cannot work out from the code is filed as a
   backlog issue. The card comment names what it drew, updated and filed.
+
+## 5. A chore a run names
+
+A Pal Center run's **Run chores** step names a chore card in the seed of the session it starts, and
+`pal-work mode` prints it as `Card: chore <item id>` (phase `references/company-mode.md`, section 7).
+
+1. Run it when the step reaches it, from `Chores` or `Chores (Active)`, due or not: the run's step is the
+   owner's approval, and its timing line does not matter.
+2. Run it by section 2 steps 1 to 3, `Last run:` included, so a timed card is not due again the next
+   morning.
+3. Leave its column alone: a card from `Chores` stays there; one in `Chores (Active)` moves only for
+   section 2 step 4's reasons.
+4. A card with `Action: harness notes` stays Pal Center's: leave it and run
+   `pal-work skip --card "chore <item id>" --reason "Pal Center's harness-notes chore"`.
+5. Run no other chore in that session. Under a run, `When: before phase` and `When: after phase` chores
+   never ride in a card's session; a run draws them as its own Run chores step.

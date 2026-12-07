@@ -9,6 +9,8 @@ waiting_on_owner: null         # or {kind: spec-review|plan-review|questions|fin
                                #      since: <RFC3339>, link: <phone page or PR URL>, questions: 2}
 # parked:                      # optional (harness 1.21.0): the owner parked the phase; waiting_on_owner
 #   {since: <RFC3339>, reason: "<one line>", until: "<optional: what it waits for, e.g. F-028 done>"}
+# held_for: <run start id>     # optional (harness 1.24.0): held on staging, untested, for a run's final test
+                               # (pal-work mode: "After this phase: hold for the final test (run <id>)")
 approach: inline               # inline | subagent
 session: ""                    # name of the Claude session running this phase
 tasks: {done: 0, total: 0}

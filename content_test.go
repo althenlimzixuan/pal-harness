@@ -46,6 +46,7 @@ func TestContentComplete(t *testing.T) {
 		"content/skills/phase/references/staging-test.md",
 		"content/skills/phase/references/subagents.md",
 		"content/skills/phase/references/uat-at-end.md",
+		"content/skills/phase/references/uat.md",
 		"content/skills/phase/references/workflows.md",
 		"content/skills/pm/SKILL.md",
 		"content/skills/pm/references/chores.md",
@@ -1066,7 +1067,7 @@ func TestPhaseStateTemplateOptionalKeys(t *testing.T) {
 	if err := yaml.Unmarshal(b, &keys); err != nil {
 		t.Fatal(err)
 	}
-	for _, k := range []string{"qa", "owner_stops"} {
+	for _, k := range []string{"qa", "owner_stops", "parked", "held_for"} {
 		if _, ok := keys[k]; ok {
 			t.Errorf("templates/phase-state.yaml writes the optional key %s", k)
 		}
@@ -1377,7 +1378,7 @@ func TestHarness1120Rules(t *testing.T) {
 		"`met`, `partly` or `missed`", "why: no evidence")
 
 	// E. Long Go runs stay in the foreground.
-	has("practices/testing.md", "`timeout 580 <command>`", "Exit 124", "`go split: <package> alone (<N>s last time)`",
+	has("practices/testing.md", "`timeout 580 <command>`", "Exit 124", "**Groups sized by last time.**",
 		"over 6 minutes")
 	has("skills/phase/references/subagents.md", "timeout 580")
 
@@ -2188,4 +2189,97 @@ func TestHarness1230Rules(t *testing.T) {
 	has("skills/phase/references/review.md", "twin copies on one drive")
 	has("agents/review-tests.md", "different drives")
 	has("templates/test-summary.md", "twin copies")
+}
+
+func TestHarness1240Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	read := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+	lacks := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if strings.Contains(s, flat(sub)) {
+				t.Errorf("%s still has %q", p, sub)
+			}
+		}
+	}
+
+	// A. Go groups sized by last time (#208).
+	has("practices/testing.md", "**Groups sized by last time.**", "`pal-harness gotest groups --dir <module folder>`",
+		"pal-harness gotest run --dir <module folder> --", "400 s", "`go groups: <K> (heavy <package> <N>s",
+		"build and link", "`gotest groups` prints it `heavy`")
+	lacks("practices/testing.md", "`go split:")
+	has("skills/phase/references/subagents.md", "pal-harness gotest groups", "(cut at 580 s)")
+	lacks("skills/phase/references/subagents.md", "(the 10-minute limit)")
+	for _, p := range []string{"practices/devops_cicd.md", "practices/go_api.md", "skills/phase/references/build.md",
+		"skills/phase/references/review.md", "skills/phase/references/plan.md", "skills/quick-fix/SKILL.md",
+		"templates/plan.md", "agents/review-plan.md"} {
+		has(p, "gotest groups")
+	}
+
+	// B. Codex on a review set (#209).
+	has("practices/workflow.md", "`<KEY>-codex-<NNN>-<kind>`", "when the review leaves its queue",
+		"Keep it until the run ends", "never an absolute folder", "pal-center#290", "`codex on snapshot <sha>`",
+		"`codex waited for mutation checks`")
+	lacks("practices/workflow.md", "$TEMP/codex-")
+	has("skills/phase/references/review.md", "`<KEY>-codex-<NNN>-<kind>`")
+	has("skills/phase/SKILL.md", "`<KEY>-codex-<NNN>-<kind>`")
+
+	// C. A seed for every QA line (#210).
+	has("skills/phase/references/spec.md", "`drives` entry", "`seed check: N of N lines driven, M seeds added`",
+		"a missing seed is never the reason")
+	has("templates/spec.md", "`drives`", "A missing seed is never the reason")
+	has("skills/phase/references/plan.md", "no `drives` entry")
+	has("templates/plan.md", "the QA seed that drives it")
+	has("agents/review-plan.md", "A line no seed drives and no mark covers is a major finding")
+	has("skills/phase/references/qa.md", "`no seed: <the state it needed>`", "`seed gap: F-NNN expect N`")
+
+	// D. Runs (#211, #212).
+	has("skills/phase/references/company-mode.md", "## 7. Quiet, a run, and a UAT", "Find it by its words",
+		"`Run: \"<name>\" (run <id>), step <N> of <M>: <step>`", "`Card: <ref>`",
+		"`After this phase: hold for the final test (run <id>)`", "`Final test: open now`", "`Run: paused`",
+		"`pal-work skip --card \"<ref>\" --reason", "pickup claims nothing", "`<KEY> Company mode: on (run \"<name>\")`",
+		"`<KEY> Company mode: quiet (nothing starts on its own)`")
+	lacks("skills/phase/references/company-mode.md", "follow the last line of the `mode` output")
+	has("skills/phase/references/signoff.md", "under a run's hold", "`held_for`")
+	has("skills/phase/references/uat-at-end.md", "## 6. Under a run", "`Final test: open now`", "`release held: <reason>`",
+		"`held_for`")
+	has("skills/phase/references/staging-test.md", "**don't release**", "never the session's own choice")
+	has("skills/phase/references/ship.md", "**Held phases on staging.**",
+		"`Release reason: (c) a final test or UAT released it`", "`references/uat.md`", "in a run")
+	has("skills/pm/references/chores.md", "## 5. A chore a run names", "due or not", "never ride in a card's session")
+	lacks("skills/pm/references/chores.md", "(not Active) never run.")
+	has("skills/pm/SKILL.md", "never under a run or with a UAT open", "section 7")
+	has("templates/phase-state.yaml", "# held_for:")
+	has("templates/signoff-pr.md", "under a run's hold")
+	has("templates/held-releases.md", "in a run")
+	has("templates/runbook-android-release.md", "in a run")
+	has("skills/quick-fix/SKILL.md", "run's hold")
+	has("skills/phase/SKILL.md", "`held_for:", "`Run:`")
+
+	// E. UAT on request (#213).
+	has("skills/phase/references/uat.md", "# UAT on request", "`<KEY> needs UAT: yes`",
+		"`<KEY> UAT: open since <time> (<session>)`", "Not on main: <KEY> needs a UAT; press Prepare UAT",
+		"needs UAT unknown (<why>): merge only if no UAT is due", "`waiting for the UAT (<session>)`",
+		"`pal-work uat-end --project <key> --result released`", "never press End UAT", "`deferred`")
+	has("skills/phase/references/ship.md", "`<KEY> needs UAT: yes`")
+	has("skills/phase/references/staging-test.md", "needs UAT")
+	has("practices/workflow.md", "needs UAT: yes")
+	has("skills/pm/SKILL.md", "Prepare UAT")
 }

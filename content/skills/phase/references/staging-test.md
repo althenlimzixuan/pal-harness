@@ -16,7 +16,7 @@ phase parks here for the final test instead (`references/uat-at-end.md`), which 
    Results are recorded with `env: local`.
 3. **Workflow Overrides say "test on production":** run the promotion and deploy of
    `.pal-harness/skills/phase/references/ship.md` sections 1–2 first, then this test on production
-   (`env: prod`).
+   (`env: prod`). On a project that needs UAT (`references/uat.md`), test on staging or the local stack instead.
 4. Mobile: the owner uses Expo Go pointed at the staging API (on the local stack, the API's LAN
    address).
 5. **The two-role seed.** A project whose tests use two roles (an owner and a second user, a sender
@@ -89,7 +89,7 @@ The message reports each check in one line. A check that fails is fixed before t
    Pal Center's runs, copy them: one entry per press, in order; a re-run step adds an entry after the first and never
    replaces it. A chat reply is the record only without them. Commit and push after each feature.
 
-**Under `uat-queue`** (SKILL.md, **Flow overrides**):
+**Under `uat-queue`** (SKILL.md, **Flow overrides**; a phase with `held_for` set is untouched by these rules):
 
 1. **Park.** A test still unanswered 20 minutes after the "needs you" is parked as awaiting UAT:
    `waiting_on_owner` stays set, the session reports `--state waiting` (SKILL.md, **Owner stops**
@@ -105,9 +105,9 @@ The message reports each check in one line. A check that fails is fixed before t
 3. A failed step is handled by its own phase's session, as section 5 says; the hold on the batch
    is in `references/ship.md`, section 1.
 
-## 5. A failed step: fix now or defer
+## 5. A failed step: fix now, defer or don't release
 
-Ask, with a recommended answer and its reason:
+Ask, with a recommended answer and its reason. In a final test (`references/uat-at-end.md`) or a UAT (`references/uat.md`) the owner may also answer **don't release** with a one-line reason, never the session's own choice: nothing is promoted or reverted, the step keeps its result (no fix, no issue), and every held phase stays held on `staging` for a later final test or UAT (`uat-at-end.md` section 6, `uat.md` section 3).
 
 - **fix now** — a session fixes it now:
   1. The feature becomes `fixing`. When `waiting_on_owner` is cleared for the fix, the log keeps its original `since` and `link`.
