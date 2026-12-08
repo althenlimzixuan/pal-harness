@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -369,5 +371,123 @@ func TestStackUpVolumeKinds(t *testing.T) {
 				t.Fatalf("warned %v, want %v: %q", got, c.warn, out)
 			}
 		})
+	}
+}
+
+// buildStack is a compose config whose services s0, s1, ... build from the
+// given contexts.
+func buildStack(t *testing.T, contexts ...string) string {
+	t.Helper()
+	services := map[string]any{}
+	for i, c := range contexts {
+		services[fmt.Sprintf("s%d", i)] = map[string]any{"build": map[string]string{"context": c}}
+	}
+	b, err := json.Marshal(map[string]any{"name": "web", "services": services})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// envLine is the line stack up prints for a folder with .env.example and no .env.
+func envLine(folder string) string {
+	return "stack: " + filepath.Clean(folder) + " has .env.example but no .env: copy it to .env and fill it in\n"
+}
+
+func TestStackUpEnvExampleWithoutEnv(t *testing.T) {
+	f := &fakeDocker{config: twoServices}
+	dir := stackFixture(t, f)
+	write(t, dir, ".env.example", "API_KEY=\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	i, j := strings.Index(out, envLine(dir)), strings.Index(out, "stack: up (2 services)\n")
+	if i < 0 || j < 0 || i > j {
+		t.Fatalf("no env line before the up line: %q", out)
+	}
+	if f.upCall() == nil {
+		t.Fatal("docker compose up was not run")
+	}
+}
+
+func TestStackUpEnvExampleBuildContext(t *testing.T) {
+	base := t.TempDir()
+	a, b := filepath.Join(base, "a"), filepath.Join(base, "b")
+	write(t, a, ".env.example", "X=\n")
+	write(t, b, ".env.example", "Y=\n")
+	f := &fakeDocker{config: buildStack(t, b, a)}
+	dir := stackFixture(t, f)
+	write(t, dir, ".env.example", "Z=\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	i, j, k := strings.Index(out, envLine(dir)), strings.Index(out, envLine(a)), strings.Index(out, envLine(b))
+	if i < 0 || j < 0 || k < 0 || i > j || j > k {
+		t.Fatalf("want the stack folder, then a, then b: %q", out)
+	}
+	if f.upCall() == nil {
+		t.Fatal("docker compose up was not run")
+	}
+}
+
+func TestStackUpEnvPresentSaysNothing(t *testing.T) {
+	ctx := filepath.Join(t.TempDir(), "web")
+	write(t, ctx, ".env.example", "X=\n")
+	write(t, ctx, ".env", "X=1\n")
+	f := &fakeDocker{config: buildStack(t, ctx)}
+	dir := stackFixture(t, f)
+	write(t, dir, ".env.example", "Z=\n")
+	write(t, dir, ".env", "Z=1\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 || strings.Contains(out, ".env.example") {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+}
+
+func TestStackUpEnvExampleRemoteContextSkipped(t *testing.T) {
+	f := &fakeDocker{config: buildStack(t, "https://github.com/acme/web.git#main", "git@github.com:acme/web.git")}
+	dir := stackFixture(t, f)
+	write(t, dir, ".env.example", "Z=\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 || errs != "" {
+		t.Fatalf("code %d out %q err %q", code, out, errs)
+	}
+	if n := strings.Count(out, ".env.example"); n != 1 || !strings.Contains(out, envLine(dir)) {
+		t.Fatalf("want only the stack folder's line: %q", out)
+	}
+	if f.upCall() == nil {
+		t.Fatal("docker compose up was not run")
+	}
+}
+
+func TestStackUpEnvExampleOnce(t *testing.T) {
+	f := &fakeDocker{}
+	dir := stackFixture(t, f)
+	f.config = buildStack(t, dir, dir+string(filepath.Separator))
+	write(t, dir, ".env.example", "Z=\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if n := strings.Count(out, envLine(dir)); n != 1 {
+		t.Fatalf("env line %d times, want 1: %q", n, out)
+	}
+}
+
+func TestStackUpEnvExampleRelativeContext(t *testing.T) {
+	f := &fakeDocker{config: buildStack(t, "web", "./web/", "missing")}
+	dir := stackFixture(t, f)
+	write(t, dir, "web/.env.example", "X=\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if n := strings.Count(out, envLine(filepath.Join(dir, "web"))); n != 1 {
+		t.Fatalf("env line for web %d times, want 1: %q", n, out)
+	}
+	if strings.Count(out, ".env.example") != 1 {
+		t.Fatalf("extra env lines: %q", out)
 	}
 }
