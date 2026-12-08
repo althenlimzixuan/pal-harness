@@ -13,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -85,9 +86,15 @@ type composeVolume struct {
 	Target string `json:"target"`
 }
 
+// composeBuild is a service's build section in `docker compose config --format json`.
+type composeBuild struct {
+	Context string `json:"context,omitempty"`
+}
+
 // composeService is one service in `docker compose config --format json`.
 type composeService struct {
 	Image   string          `json:"image,omitempty"`
+	Build   *composeBuild   `json:"build,omitempty"`
 	Ports   []composePort   `json:"ports"`
 	Volumes []composeVolume `json:"volumes,omitempty"`
 }
@@ -166,6 +173,7 @@ func runStack(args []string, stdout, stderr io.Writer) int {
 	}
 	slices.Sort(services)
 	warnAnonymousVolumes(stdout, docker, dir, services, cfg.Services)
+	warnEnvExample(stdout, dir, services, cfg.Services)
 
 	out, err = compose("ps", "--format", "json")
 	if err != nil {
@@ -246,6 +254,66 @@ func warnAnonymousVolumes(stdout io.Writer, docker dockerRun, dir string, servic
 			}
 		}
 	}
+}
+
+// warnEnvExample prints a line for the stack folder and each service's build
+// context folder that has a .env.example file and no .env: the stack folder
+// first, then the contexts sorted, each folder once.
+func warnEnvExample(stdout io.Writer, dir string, services []string, all map[string]composeService) {
+	stack, err := filepath.Abs(dir)
+	if err != nil {
+		return
+	}
+	stack = filepath.Clean(stack)
+	var contexts []string
+	for _, name := range services {
+		c := contextDir(stack, all[name].Build)
+		if c == "" || sameFolder(c, stack) || slices.ContainsFunc(contexts, func(o string) bool { return sameFolder(o, c) }) {
+			continue
+		}
+		contexts = append(contexts, c)
+	}
+	slices.Sort(contexts)
+	for _, d := range append([]string{stack}, contexts...) {
+		if missingEnv(d) {
+			fmt.Fprintf(stdout, "stack: %s has .env.example but no .env: copy it to .env and fill it in\n", d)
+		}
+	}
+}
+
+// sameFolder compares two cleaned folder paths, ignoring case on Windows.
+func sameFolder(a, b string) bool {
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
+// contextDir is a build context's folder, cleaned and joined to the stack
+// folder when relative; empty for no build, a remote context or a context
+// that is not an existing folder.
+func contextDir(stack string, b *composeBuild) string {
+	if b == nil || b.Context == "" || strings.Contains(b.Context, "://") || strings.HasPrefix(b.Context, "git@") {
+		return ""
+	}
+	c := b.Context
+	if !filepath.IsAbs(c) {
+		c = filepath.Join(stack, c)
+	}
+	c = filepath.Clean(c)
+	if info, err := os.Stat(c); err != nil || !info.IsDir() {
+		return ""
+	}
+	return c
+}
+
+// missingEnv says whether folder d has a .env.example file and no .env.
+func missingEnv(d string) bool {
+	info, err := os.Stat(filepath.Join(d, ".env.example"))
+	if err != nil || info.IsDir() {
+		return false
+	}
+	return !exists(filepath.Join(d, ".env"))
 }
 
 // imageVolumes are the image's VOLUME paths, sorted; none when the image

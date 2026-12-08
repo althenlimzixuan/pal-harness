@@ -116,6 +116,11 @@ Every 5 phases Pal walks the north star, the feature list and the later list wit
   one line, and the session waits for a yes before acting on it.
 - **PR bodies** are written to a file and passed with `--body-file`, never inline: a heredoc breaks
   on backticks.
+- **Temp folders in scripts.** A script (a repro, a check, a one-off) that makes a temp folder stops when
+  `mktemp` fails and works only inside it: `tmp=$(mktemp -d) || exit 1`, then `[ -d "$tmp" ] || exit 1`,
+  then `git -C "$tmp" init` and every path under `"$tmp"`. Never `cd "$tmp"` without `|| exit 1`, and never
+  `git init` or a file write in the current folder, which is a repo (Pal Center phase 039: a repro script
+  whose `mktemp` failed overwrote `daemon/.gitignore`). A Go test uses `t.TempDir()`.
 - **Dependencies.** At session start, each component with a `package.json` and no `node_modules`
   (or one older than the lockfile) runs `npm ci` before the first test run.
 
