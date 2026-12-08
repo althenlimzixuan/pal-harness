@@ -57,8 +57,8 @@ gets a log line with its reason.
    per finding; the session checks each minor itself against the lines it cites, at triage. A finding
    that is not confirmed is dropped with a line in the ledger (phase 040: 20 minors spawned 20
    verifiers, 4.24M tokens for one review round).
-   **A docs-only task** (it changes only Markdown, docs, specs or plain text that no build, test or CI
-   job reads) is one implementer and one task reviewer: no extra angles, no verifier.
+   **A docs-only task** (it changes only Markdown, docs, specs or plain text that no build, test, CI job or
+   `pal-harness check` reads; a state file or a harness rule a test reads is not docs-only) is one implementer and one task reviewer: no extra angles, no verifier.
 4. **Fix loop.** Confirmed findings go to a fixer (the brief's item 6 applies), then the same review
    again: at most 3 rounds. Findings left after round 3 are a "needs you" (SKILL.md, **Owner stops**).
 5. **Size.** Each workflow keeps under the session's workflow size guideline (the default is under

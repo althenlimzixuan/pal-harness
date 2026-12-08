@@ -2034,7 +2034,7 @@ func TestHarness1210Rules(t *testing.T) {
 
 	// C. Runners put Git Bash first, checked by pal-harness runner check.
 	has("practices/devops_cicd.md", "`pal-harness runner check`", `C:\actions-runner-2\.env`, "Restart-Service",
-		"`runner check: N runners, Git Bash first`")
+		"`runner check: N runners, Git Bash first, running, online, passwords fine`") // the 1.26.0 last line
 	has("templates/ci.yml", "Git Bash check", "bash is not Git Bash")
 	has("skills/phase/references/build.md", "`pal-harness runner check`")
 
@@ -2381,7 +2381,7 @@ func TestHarness1260Rules(t *testing.T) {
 
 	// B. Runner health (#221).
 	has("practices/devops_cicd.md", "`runner check: N runners, Git Bash first, running, online, passwords fine`",
-		"queued over 10 minutes", "password expires within 14 days")
+		"queued over 10 minutes", "does not expire within 14 days")
 
 	// C. Leaner workflows (#222).
 	has("skills/phase/references/workflows.md", "one verifier per reviewer", "major and critical",

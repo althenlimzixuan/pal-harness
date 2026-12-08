@@ -78,8 +78,9 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
         runner service's folder on this PC and checks that its `.env` puts Git Bash first on `PATH`,
         with no byte-order mark (without it, every `shell: bash` step runs
         `C:\Windows\System32\bash.exe`, the WSL launcher); that the service is running; that GitHub
-        shows the runner online; and that its account's password never expires (a password expires within 14 days, or
-        has expired, is a fault: phase 040 lost both runners to an expired password with no warning).
+        shows the runner online; and that its account's password does not expire within 14 days (never-expire is
+        fine; an expiry within 14 days, or past, is a fault: phase 040 lost both runners to an expired password
+        with no warning).
         Exit 1 prints the fix for each fault: an owner handover in an admin PowerShell, never a
         session task, and the push waits for the owner's "done" and a passing re-check. GitHub it
         cannot read is a note, not a fault. Exit 2 is logged `runner check: not available (<why>)`.
@@ -224,7 +225,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
     without a byte-order mark, is read when its service starts): without them its bash steps run
     the WSL launcher and fail before the build (Pal Center PR #254). After the owner's "done", the
     session runs `pal-harness runner check`, which must print `runner check: N runners, Git Bash
-    first`, and `gh api repos/<owner/repo>/actions/runners` lists both online. Two jobs share the PC's
+    first, running, online, passwords fine` (it reads both runners' GitHub status itself). Two jobs share the PC's
     memory: a run that fails on low memory while both runners are busy is re-run once; a second such
     failure means the owner stops the `pal-pc-2` service, and the queue goes back to one runner.
 - **Bot PRs get CI:** a workflow that opens a PR with `GITHUB_TOKEN` gets no CI, since GitHub starts

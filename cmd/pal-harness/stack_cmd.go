@@ -13,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -266,9 +267,11 @@ func warnEnvExample(stdout io.Writer, dir string, services []string, all map[str
 	stack = filepath.Clean(stack)
 	var contexts []string
 	for _, name := range services {
-		if c := contextDir(stack, all[name].Build); c != "" && c != stack && !slices.Contains(contexts, c) {
-			contexts = append(contexts, c)
+		c := contextDir(stack, all[name].Build)
+		if c == "" || sameFolder(c, stack) || slices.ContainsFunc(contexts, func(o string) bool { return sameFolder(o, c) }) {
+			continue
 		}
+		contexts = append(contexts, c)
 	}
 	slices.Sort(contexts)
 	for _, d := range append([]string{stack}, contexts...) {
@@ -276,6 +279,14 @@ func warnEnvExample(stdout io.Writer, dir string, services []string, all map[str
 			fmt.Fprintf(stdout, "stack: %s has .env.example but no .env: copy it to .env and fill it in\n", d)
 		}
 	}
+}
+
+// sameFolder compares two cleaned folder paths, ignoring case on Windows.
+func sameFolder(a, b string) bool {
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
 }
 
 // contextDir is a build context's folder, cleaned and joined to the stack

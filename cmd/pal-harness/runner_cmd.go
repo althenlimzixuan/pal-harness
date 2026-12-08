@@ -302,6 +302,11 @@ func runnerLocalUser(account string) string {
 	if domain == "." {
 		return user
 	}
+	// sc names the PC by its NetBIOS name (COMPUTERNAME, at most 15 characters), which can
+	// differ from the DNS host name os.Hostname returns.
+	if nb := os.Getenv("COMPUTERNAME"); nb != "" && strings.EqualFold(domain, nb) {
+		return user
+	}
 	if host, err := os.Hostname(); err == nil && strings.EqualFold(domain, host) {
 		return user
 	}

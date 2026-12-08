@@ -16,18 +16,18 @@
   (`LINT_TIMEOUT`, `go_api.md` **golangci-lint**) and `go test -timeout` (`TEST_TIMEOUT`, `go_api.md`
   **The test timeout scales in CI**) scale the same way, so a slow runner needs no timing fix after
   sign-off.
-- **Link tests.** A **link fix** (a fix for a major or critical finding where a path can leave its
-  root, or a link or junction is followed out of it: `review.md` section 4) adds tests that make real
+- **Link tests.** Up front: symlink cases skip on the self-hosted Windows runner (its account cannot
+  make symlinks without Developer Mode), and that is the rule, so it needs no findings stop (Pal Center
+  phase 039, decision 153). A **link fix** (a fix for a major or critical finding where a path can leave
+  its root, or a link or junction is followed out of it: `review.md` section 4) adds tests that make real
   links in a temp folder (`os.Symlink`; a junction with `mklink /J` or the Windows API), never mocks,
   one per case: the root itself a junction (still accepted); a junction inside pointing out; a
   symlink inside pointing out; a target that is itself a link; a plain path (still passing).
   Junction cases always run on Windows. **Symlinks on Windows:** a symlink case may skip on Windows,
-  locally or on the self-hosted Windows runner (whose account cannot make symlinks without Developer
-  Mode), when the OS refuses the link, but only when a junction twin proves the same check on Windows
-  and the Linux CI job runs the symlink case; the skip names both
-  (`t.Skip("symlink refused (no Developer Mode); junction twin TestX proves it here; Linux CI runs it")`).
-  Such a skip is the rule, so it needs no findings stop (Pal Center phase 039, decision 153); on Linux
-  or macOS a skipped symlink case fails the run.
+  locally or on the self-hosted Windows runner, when the OS refuses the link, but only when a junction
+  twin proves the same check on Windows and the Linux CI job runs the symlink case. The skip names both
+  (`t.Skip("symlink refused (no Developer Mode); junction twin TestX proves it here; Linux CI runs it")`),
+  and on Linux or macOS a skipped symlink case fails the run.
 - **An external tool's wording.** A test of git's, or any other external tool's, own message (an error,
   a refusal, a status line) asserts its exit status, or one of a list of known wordings across versions,
   never one version's text: git's words change between releases, and CI's Linux git is not the PC's
