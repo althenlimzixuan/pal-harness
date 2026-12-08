@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -489,5 +490,22 @@ func TestStackUpEnvExampleRelativeContext(t *testing.T) {
 	}
 	if strings.Count(out, ".env.example") != 1 {
 		t.Fatalf("extra env lines: %q", out)
+	}
+}
+
+func TestStackUpEnvExampleContextCase(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("folder names ignore case only on Windows")
+	}
+	f := &fakeDocker{}
+	dir := stackFixture(t, f)
+	f.config = buildStack(t, strings.ToUpper(dir), strings.ToLower(dir))
+	write(t, dir, ".env.example", "Z=\n")
+	code, out, errs := do(t, "stack", "up", dir)
+	if code != 0 {
+		t.Fatalf("code %d out %q err %s", code, out, errs)
+	}
+	if n := strings.Count(out, ".env.example"); n != 1 {
+		t.Fatalf("env line %d times, want 1: %q", n, out)
 	}
 }

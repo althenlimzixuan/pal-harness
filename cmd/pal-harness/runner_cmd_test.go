@@ -505,3 +505,37 @@ func TestRunnerCheckOrgRunnerEndpoint(t *testing.T) {
 		t.Fatalf("missing: got %d %q, want 1 naming myorg", code, out)
 	}
 }
+
+func TestRunnerCheckPasswordFourteenDays(t *testing.T) {
+	runnerFakes(t)
+	d := runnerDir(t, "actions-runner", gitFirst, runnerJSON("pal-pc", repoURL))
+	runnerServices(d)
+	for _, c := range []struct {
+		left time.Duration
+		want int
+	}{{14*24*time.Hour - time.Minute, 1}, {14*24*time.Hour + time.Hour, 0}} {
+		runnerPassword = func(string) (runnerPw, error) { return runnerPw{Expires: runnerTestNow.Add(c.left)}, nil }
+		if code, out, _ := do(t, "runner", "check"); code != c.want {
+			t.Errorf("expiry in %s: got %d %q, want %d", c.left, code, out, c.want)
+		}
+	}
+}
+
+func TestRunnerCheckNetBIOSName(t *testing.T) {
+	runnerFakes(t)
+	t.Setenv("COMPUTERNAME", "PALPC-SHORT")
+	d := runnerDir(t, "actions-runner", gitFirst, runnerJSON("pal-pc", repoURL))
+	runnerServices(d)
+	runnerSC = func(args ...string) (string, error) {
+		if args[0] == "query" {
+			return scQueryOut("4  RUNNING"), nil
+		}
+		return scQCOut(`palpc-short\runner`), nil
+	}
+	asked := ""
+	runnerPassword = func(user string) (runnerPw, error) { asked = user; return runnerPw{Never: true}, nil }
+	code, out, _ := do(t, "runner", "check")
+	if code != 0 || asked != "runner" {
+		t.Fatalf("got %d %q (asked %q), want 0 with the password read for runner", code, out, asked)
+	}
+}
