@@ -23,7 +23,10 @@ Use Bash only for read-only inspection (`git log`) and for the capture command b
    entry's `result` is `met`, `partly` or `missed`, with its `evidence` from the folder: a
    `qa/summary.md` row, a test name, a `screens/` path, a `reviews/` report or the staging test's
    result in `doc/features.yaml`. `partly` and `missed` add `why`; with no evidence the result is
-   `missed` with `why: no evidence`. In the body, write the count line and one line per `partly` or
+   `missed` with `why: no evidence`. A What to expect now line the spec marks `QA: known gap (…; proof: …)`
+   takes its named proof as its evidence (the test's result in the reports, or the CI job's run): `met`
+   when the proof passed, else `partly` with `why: known gap, <proof> did not pass`; it is never `partly`
+   for having no QA row. In the body, write the count line and one line per `partly` or
    `missed`. `pal-harness check` validates the list.
 3. **Went well:** what to keep doing, each with the evidence in one line.
 4. **Went badly:** what to fix, and what it cost (rounds, hours, rework). Facts from the folder, not guesses.

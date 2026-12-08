@@ -83,7 +83,7 @@ A count now over 11, with no approved split covering it → one owner question (
     for each other OS it builds on: `GOOS=linux go vet ./...` and `GOOS=darwin go vet ./...` for Go;
     `cargo clippy --target <triple> --all-targets -- -D warnings` (after `rustup target add`) for a
     Rust crate with no system libraries; for one with them (Tauri, GTK, WebKit) the Docker run in
-    `references/linux-check.md`, and `macOS proof: CI's macOS job`.
+    `references/linux-check.md`, and `macOS proof: CI's macOS job`. Go tests in WSL with a git older than 2.28 list `Known WSL-only failures` (`linux-check.md` section 2).
 19. **Pixel values, prototypes and saves.** A UI task whose spec gives pixel values (a grid size, a row height, a width)
     has a **Render check:** (the template's task block): one screenshot with sample data that fills them, looked at
     before the task is done; a visual asset's size target is measured there with `pal-harness bounds`, and a web
