@@ -48,7 +48,7 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    now line). For each step: do it, compare with its expected result, and save a screenshot. Each
    changed screen is screenshotted in its seeded state (the spec's **QA seeds**), and its
    `summary.md` row names the seed it showed. A screen that comes up empty when its seed exists is a
-   failed step. A step the spec does not mark `QA: owner test only` that no seed drives is recorded
+   failed step. A step the spec does not mark `QA: owner test only` (or, under `no-owner-test`, `QA: known gap`) that no seed drives is recorded
    `no seed: <the state it needed>`: not a pass, not a failure, and never `owner test only`. It stays in
    the owner's staging test (under `no-owner-test`, the retro counts it `partly`); log
    `seed gap: F-NNN expect N` (or `F-NNN step N`), file the gap once as an issue in the repo that owns the
@@ -62,6 +62,10 @@ sets `harness.qa_command`; with it unset, nothing here runs and `qa:` stays `non
    **Owner test only.** A step the spec marks `QA: owner test only (<reason>)` (the QA copy's fakes
    cannot produce its result) is recorded `owner test only` with the reason: not a pass, not a
    failure. It stays in the owner's staging test.
+   **Known gap.** Under `no-owner-test`, a What to expect now line the spec marks
+   `QA: known gap (<needs Docker | needs a sandbox>: <why>; proof: <test or CI job>)` is not walked: its row
+   is recorded `known gap` with the reason and the proof, not a pass and not a failure, and counted apart on
+   the result line (`5 passed, 1 known gap, 0 failed`). The retro rates it by its proof, so it is no surprise.
    **First message steps.** A step whose expected result is what a started session receives first
    (its first message, the notes it is handed) passes on the session's seed file when the QA copy
    cannot open the session (its folders are untrusted, or Claude Code is not signed in there). Read

@@ -99,7 +99,7 @@ that is not is a major finding.
 
 1. Each test-script step (under `no-owner-test`, each What to expect now line): its task, its evidence (a test name, a
    named screenshot or a measured value) and, for a step QA walks, the QA seed that drives it or the spec's
-   `QA: owner test only` reason. (F-NNN step 1: Task 2, `TestX`, seed `project QC`; step 2: Task 3, `screens/task-3-home.png` …)
+   `QA: owner test only` reason (under `no-owner-test`, a `QA: known gap` line's proof and the task that makes it). (F-NNN step 1: Task 2, `TestX`, seed `project QC`; step 2: Task 3, `screens/task-3-home.png` …)
 2. Each **Existing behaviour** item: its test, named screenshot or measured value.
 3. The repo's gates, by name (its `CLAUDE.md` check line and each CI job): the task whose **Prove it** runs
    each. (`npm run check`: Tasks 1–4; CI `quality`: Task 4 …)
@@ -148,7 +148,9 @@ One block per task.
   uses one. A repo whose mocks still mirror the package tree writes the package's path into `--output`
   (`--keeptree=false --output internal/mocks/<package>`).
   Code for one OS adds the other OSes' checks, such as `GOOS=linux go vet ./...`,
-  `GOOS=darwin go vet ./...` or `cargo clippy --target x86_64-unknown-linux-gnu`. A task that
+  `GOOS=darwin go vet ./...` or `cargo clippy --target x86_64-unknown-linux-gnu`. A task that runs Go
+  tests in WSL, where WSL's git is older than 2.28, lists
+  `Known WSL-only failures (git <version>): <tests>; CI's Linux job proves them` (`linux-check.md` section 2). A task that
   changes QA sample data or a screen adds the project's QA checks command, from its `CLAUDE.md`
   line `QA checks: <command>`, expected green. A dialog whose focus target depends on the real browser (a Cancel or
   Escape return, a native `<dialog>`, `autofocus`, `inert`) adds `Browser check (QA): focus on <target> after <action>`

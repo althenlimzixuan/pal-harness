@@ -73,12 +73,19 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
         committed locally and pushed together (step 0 already holds state and log pushes). Pushes
         before a PR opens start no CI (the `pull_request` trigger) and go on as usual;
      3. **Runner preflight.** Before a phase's first push that starts CI, the session runs
-        `pal-harness runner check` once and logs its last line (`runner check: N runners, Git Bash
-        first`). It reads each runner service's folder on this PC and checks that its `.env` puts
-        Git Bash first on `PATH`, with no byte-order mark; without it, every `shell: bash` step runs
-        `C:\Windows\System32\bash.exe`, the WSL launcher. Exit 1 prints the fix for each runner:
-        an owner handover in an admin PowerShell, never a session task, and the push waits for the
-        owner's "done" and a passing re-check. Exit 2 is logged `runner check: not available (<why>)`.
+        `pal-harness runner check` once and logs its last line
+        (`runner check: N runners, Git Bash first, running, online, passwords fine`). It reads each
+        runner service's folder on this PC and checks that its `.env` puts Git Bash first on `PATH`,
+        with no byte-order mark (without it, every `shell: bash` step runs
+        `C:\Windows\System32\bash.exe`, the WSL launcher); that the service is running; that GitHub
+        shows the runner online; and that its account's password does not expire within 14 days (never-expire is
+        fine; an expiry within 14 days, or past, is a fault: phase 040 lost both runners to an expired password
+        with no warning).
+        Exit 1 prints the fix for each fault: an owner handover in an admin PowerShell, never a
+        session task, and the push waits for the owner's "done" and a passing re-check. GitHub it
+        cannot read is a note, not a fault. Exit 2 is logged `runner check: not available (<why>)`.
+        **A run that waits.** While watching CI, a run queued over 10 minutes in a repo with
+        `WINDOWS_RUNNER` set gets one `runner check`; a fault is the same handover.
 - **The CI gate:** every repo with a code CI starts its `.github/workflows/ci.yml` from
   `.pal-harness/templates/ci.yml`. Its `gate` job calls the harness's reusable `ci-gate.yml`, which
   first runs `pal-harness utf8` (a tracked text file that is not UTF-8 makes the gate, and so the
@@ -218,7 +225,7 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
     without a byte-order mark, is read when its service starts): without them its bash steps run
     the WSL launcher and fail before the build (Pal Center PR #254). After the owner's "done", the
     session runs `pal-harness runner check`, which must print `runner check: N runners, Git Bash
-    first`, and `gh api repos/<owner/repo>/actions/runners` lists both online. Two jobs share the PC's
+    first, running, online, passwords fine` (it reads both runners' GitHub status itself). Two jobs share the PC's
     memory: a run that fails on low memory while both runners are busy is re-run once; a second such
     failure means the owner stops the `pal-pc-2` service, and the queue goes back to one runner.
 - **Bot PRs get CI:** a workflow that opens a PR with `GITHUB_TOKEN` gets no CI, since GitHub starts
@@ -267,6 +274,9 @@ No stage may be skipped; the one exception is a job whose fingerprint already pa
      (`doc/devices.yaml` `ports:`, or `--keep`) stops it with exit 1 before anything starts: free it or
      set its port variable (item 2). Never improvise the drop by hand. It prints `stack: project <name>`
      (run `down` against that project) and warns about a service whose image keeps data in an anonymous volume.
+     For the stack folder and each service's build context folder that has `.env.example` and no `.env`,
+     it prints `stack: <folder> has .env.example but no .env: copy it to .env and fill it in` (the exit is
+     unchanged): copy the owner checkout's `.env` when Pal Center has not, never invent its values.
   5. **A local database keeps its data in a named volume** the compose file declares
      (`pgdata:/var/lib/postgresql/data`, and a top-level `volumes: {pgdata: {}}`), never the image's
      anonymous volume, so the seeded test accounts survive `docker compose down` then `pal-harness stack up`.

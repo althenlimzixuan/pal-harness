@@ -27,8 +27,13 @@ task's log line says `macOS proof: CI's macOS job`, handled like section 5.
    git-core PPA needs `sudo`, so it is an owner-run command (the plan's **Owner-run commands**), run
    once:
    `sudo add-apt-repository -y ppa:git-core/ppa && sudo apt-get update && sudo apt-get install -y git`.
-   Until it is done, list the tests that fail only for the old git in the phase log as known WSL
-   failures; CI's Linux job is their proof.
+   Until it is done, the plan names them up front so no session chases them: its writer reads
+   `wsl.exe -d Ubuntu -- git --version`, and below 2.28 (or below CI's git, when a test needs a newer
+   feature) the task that runs the WSL check lists in its **Prove it**
+   `Known WSL-only failures (git <version>): <tests>; CI's Linux job proves them`. The tests come from a
+   grep of the tests for what the old git lacks (`git grep -nE "init -b|--initial-branch" -- '*_test.go'`)
+   and from the last phase log's list. A failure on the list is logged `known WSL failure: <test>` and not
+   chased; one off the list is chased as usual (Pal Center phase 039: two copier tests).
 3. **Go in WSL** is a Linux build of the same version as `go.mod`'s `go` line, on the PATH of a login
    shell (`bash -lc`). Run with `GOTOOLCHAIN=local` so it never downloads another.
 4. **The run.** Run from the worktree, with TMPDIR on a Linux-side tmpfs (`mktemp -d -p /dev/shm`). Never leave temp files

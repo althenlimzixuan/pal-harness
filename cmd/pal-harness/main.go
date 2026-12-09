@@ -60,6 +60,7 @@ const usage = `usage:
   pal-harness job wait [--for 9m] [--tail 20] <file>
   pal-harness gotest groups [--times <file>] [--budget 400s] [--heavy 2m] [--unknown 20s] [--alone <pkg>]... [--dir .] [pattern]
   pal-harness gotest run [--times <file>] [--for 570s] [--dir .] -- <go test flags and packages>
+  pal-harness gotest slow [--dir .] [--top 25] [--min 1s] [--for 570s] <package>
   pal-harness stack up [--file <compose>]... [--keep <port>]... [--devices <path>] [dir]
   pal-harness secret check --file <path> [--url] [--scheme <s>[,<s>]]... [--port]
   pal-harness runner check [--dir <runner folder>]...

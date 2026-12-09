@@ -52,20 +52,32 @@ gets a log line with its reason.
    Gate 3, or a test commit after the code, goes back as a fix round.
 3. **Review from several angles,** in parallel: the task reviewer's checks (`subagents.md`
    section 3), plus security when the task touches auth, keys or secrets, plus UI when it changes a
-   screen. Each finding is checked against the code by a separate agent before it counts; one it
-   cannot confirm is dropped with a line in the ledger.
+   screen. **Verify only what stops the work:** major and critical findings are checked against the
+   code by one verifier per reviewer that raised any (its whole batch in one agent), never one agent
+   per finding; the session checks each minor itself against the lines it cites, at triage. A finding
+   that is not confirmed is dropped with a line in the ledger (phase 040: 20 minors spawned 20
+   verifiers, 4.24M tokens for one review round).
+   **A docs-only task** (it changes only Markdown, docs, specs or plain text that no build, test, CI job or
+   `pal-harness check` reads; a state file or a harness rule a test reads is not docs-only) is one implementer and one task reviewer: no extra angles, no verifier.
 4. **Fix loop.** Confirmed findings go to a fixer (the brief's item 6 applies), then the same review
    again: at most 3 rounds. Findings left after round 3 are a "needs you" (SKILL.md, **Owner stops**).
 5. **Size.** Each workflow keeps under the session's workflow size guideline (the default is under
-   10 agents); a larger plan runs in more rounds, never in one oversized script.
+   10 agents); a larger plan runs in more rounds, never in one oversized script. After each workflow
+   the log says `workflow: <name>, <N> agents`, so the cost shows.
+   **Models.** Reviewers run with their agent type (`agentType: 'pal-review-<name>'`), so the file's
+   `model:` pin holds (a workflow's default agent takes the session's model); the task reviewer and the
+   verifiers run with `model: 'sonnet'`; implementers and fixers keep the session's model. A type that
+   cannot be dispatched falls back as `subagents.md` section 5 says.
 6. The session still merges each task's branch state, runs the full suite between rounds
    (`subagents.md` section 2), and updates `tasks.done` in `phase-state.yaml`.
 
 ## 4. The whole-branch review
 
 1. The Claude reviewers of `review.md` section 2 (the table) run as one workflow: one agent per
-   reviewer, each told to follow `.pal-harness/agents/<file>.md` and to write its report where that
-   section says, its brief carrying `subagents.md` brief item 11 (stale diagnostics). Each finding is checked against the code by a separate agent before it counts.
+   reviewer, dispatched by its agent type (`agentType: 'pal-review-<name>'`, section 3 **Models**), told
+   to write its report where that section says, its brief carrying `subagents.md` brief item 11 (stale
+   diagnostics). Its major and critical findings go to one verifier per reviewer (`model: 'sonnet'`);
+   the session checks each minor itself, as section 3 step 3 says.
 2. Codex still runs through `pal-review` (`review.md` section 2 item 1), alongside the workflow, with
    its exit codes as they are.
 3. Fix rounds follow `review.md` section 4 (at most 3, then "needs you"); a round's fixes may run as
