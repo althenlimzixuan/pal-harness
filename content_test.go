@@ -1737,7 +1737,7 @@ func TestHarness1170Rules(t *testing.T) {
 
 	// A. Link fixes proved on real links.
 	has("practices/testing.md", "**Link tests.**", "the root itself a junction", "a junction inside pointing out",
-		"a symlink inside pointing out", "a target that is itself a link", "a plain path", "in CI a skipped symlink case fails")
+		"a symlink inside pointing out", "a target that is itself a link", "a plain path", "a skipped symlink case fails the run")
 	has("skills/phase/references/review.md", "**link fix**", "`scoped re-review: <reviewers>: <verdict>`")
 	has("skills/phase/references/build.md", "**link fix**")
 	has("agents/review-security.md", "**Link tests.**")
@@ -2034,7 +2034,7 @@ func TestHarness1210Rules(t *testing.T) {
 
 	// C. Runners put Git Bash first, checked by pal-harness runner check.
 	has("practices/devops_cicd.md", "`pal-harness runner check`", `C:\actions-runner-2\.env`, "Restart-Service",
-		"`runner check: N runners, Git Bash first`")
+		"`runner check: N runners, Git Bash first, running, online, passwords fine`") // the 1.26.0 last line
 	has("templates/ci.yml", "Git Bash check", "bash is not Git Bash")
 	has("skills/phase/references/build.md", "`pal-harness runner check`")
 
@@ -2343,4 +2343,78 @@ func TestHarness1250Rules(t *testing.T) {
 	has("skills/phase/references/workflows.md", "`git -C <repo> rev-parse HEAD`", "/^[0-9a-f]{40}$/",
 		"is not a commit sha", "never a branch name", "`<base>` the sha passed in `args`", "first statement after `export const meta`")
 	has("practices/workflow.md", "or still refuses it after one rename")
+}
+
+func TestHarness1260Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	read := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+	lacks := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if strings.Contains(s, flat(sub)) {
+				t.Errorf("%s still has %q", p, sub)
+			}
+		}
+	}
+
+	// A. Slow Go tests run in parallel (#220).
+	has("practices/testing.md", "**Slow tests run in parallel.**", "`t.Parallel()`", "`pal-harness gotest slow",
+		"`t.Setenv`", "`os.Chdir`", "over 1 s")
+	has("agents/review-tests.md", "without `t.Parallel()`", "`t.Setenv`")
+
+	// B. Runner health (#221).
+	has("practices/devops_cicd.md", "`runner check: N runners, Git Bash first, running, online, passwords fine`",
+		"queued over 10 minutes", "does not expire within 14 days")
+
+	// C. Leaner workflows (#222).
+	has("skills/phase/references/workflows.md", "one verifier per reviewer", "major and critical",
+		"`agentType: 'pal-review-<name>'`", "`model: 'sonnet'`", "**A docs-only task**",
+		"`workflow: <name>, <N> agents`", "checks each minor itself")
+	lacks("skills/phase/references/workflows.md", "Each finding is checked against the code by a separate agent before it counts")
+
+	// D. QA known gaps under no-owner-test (#223).
+	for _, p := range []string{"skills/phase/references/spec.md", "templates/spec.md", "skills/phase/references/qa.md"} {
+		has(p, "`QA: known gap (<needs Docker | needs a sandbox>: <why>; proof: <test or CI job>)`")
+	}
+	has("skills/phase/references/qa.md", "`known gap`")
+	has("agents/retro.md", "known gap", "its named proof")
+
+	// E. Old git in WSL (#224).
+	for _, p := range []string{"skills/phase/references/linux-check.md", "templates/plan.md"} {
+		has(p, "`Known WSL-only failures (git <version>): <tests>; CI's Linux job proves them`")
+	}
+	has("skills/phase/references/plan.md", "Known WSL-only failures")
+
+	// F. Symlink cases on the Windows runner (#225, #229).
+	has("practices/testing.md", "junction twin", "no findings stop", "the self-hosted Windows runner",
+		"on Linux or macOS a skipped symlink case fails the run")
+	has("agents/review-security.md", "junction twin")
+
+	// G. Git's own wording (#226).
+	has("practices/testing.md", "known wordings", "exit status")
+	has("agents/review-tests.md", "known wordings")
+
+	// H. Temp folders in scripts (#227).
+	has("practices/workflow.md", "**Temp folders in scripts.**", "`tmp=$(mktemp -d) || exit 1`", "`git -C \"$tmp\" init`",
+		"`t.TempDir()`")
+
+	// I. .env.example without .env (#228).
+	has("practices/devops_cicd.md", "`stack: <folder> has .env.example but no .env: copy it to .env and fill it in`")
 }

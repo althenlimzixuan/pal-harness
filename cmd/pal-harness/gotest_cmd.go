@@ -43,16 +43,18 @@ var (
 // gotestGrace is how long gotest waits for output and exit after the process tree is ended.
 var gotestGrace = 5 * time.Second
 
-// runGotest runs `gotest groups` and `gotest run`.
+// runGotest runs `gotest groups`, `gotest run` and `gotest slow`.
 func runGotest(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		return usageErr(stderr, "gotest takes groups or run")
+		return usageErr(stderr, "gotest takes groups, run or slow")
 	}
 	switch args[0] {
 	case "groups":
 		return runGotestGroups(args[1:], stdout, stderr)
 	case "run":
 		return runGotestRun(args[1:], stdout, stderr)
+	case "slow":
+		return runGotestSlow(args[1:], stdout, stderr)
 	}
 	return usageErr(stderr, "gotest: unknown subcommand "+args[0])
 }

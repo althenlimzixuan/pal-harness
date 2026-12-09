@@ -78,7 +78,10 @@ back to the app); `react_native.md`, **First-run permissions**.)
 block with its own script, so you can skip it on purpose.)
 
 (With the `no-owner-test` override, replace the test script with **What to expect now:** a list of
-what behaves differently and where to see it, one line each, with nothing to run.)
+what behaves differently and where to see it, one line each, with nothing to run. A line whose result
+needs Docker or a sandbox the QA copy lacks ends
+`QA: known gap (<needs Docker | needs a sandbox>: <why>; proof: <test or CI job>)`, naming the test or CI
+job that proves it; QA records it as `known gap`, and the retro rates the line by that proof.)
 
 ## UX outline
 
