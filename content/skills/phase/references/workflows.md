@@ -70,11 +70,11 @@ gets a log line with its reason.
    - Reviewers run with their agent type (`agentType: 'pal-review-<name>'`), so the file's `model:`
      pin holds. The task reviewer and the verifiers run with `model: 'sonnet'`.
    - Implementers and fixers run with `model: 'sonnet'` by default. A task whose plan line reads
-     "Model: opus (<why>)" runs its implementer on the session's model. Opus is for: a new design or
+     "Model: opus (<why>)" runs its implementer with `model: 'opus'`. Opus is for: a new design or
      shared pattern several tasks build on, concurrency or locking, a security or trust boundary, a
      data migration, a contract change across repos, or a task whose Sonnet implementer failed its
-     review twice (the third attempt goes up, logged `model up: Task N (<why>)`). A fixer runs on the
-     session's model in fix round 3, or when its findings include a critical one.
+     review twice (the third attempt goes up, logged `model up: Task N (<why>)`). A fixer runs with
+     `model: 'opus'` in fix round 3, or when its findings include a critical one.
    - Waiters run with `model: 'haiku'`. A waiter is an agent whose only job is to run commands, wait
      on them and report what they printed, with no code change and no judgment of findings: a CI watch,
      `pal-review run` or `wait`, `pal-harness job wait`, a QA environment start or stop, a test or

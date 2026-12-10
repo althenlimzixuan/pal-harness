@@ -2456,5 +2456,9 @@ func TestHarness1270Rules(t *testing.T) {
 	has("skills/phase/references/subagents.md", "`model: \"sonnet\"`", "`model: \"haiku\"`", "workflows.md` section 3 **Models.**")
 	has("skills/phase/references/plan.md", "**Model:**", "Model: opus (<why>)")
 	has("templates/plan.md", "- **Model:** sonnet", "Model: opus (<why>)")
-	has("agents/review-plan.md", "**Model line:**", "no `Model` line")
+	has("agents/review-plan.md", "**Model line:**", "no `Model` line", "chosen at run time")
+	has("templates/plan.md", "never in the plan")
+	has("skills/phase/references/workflows.md", "runs its implementer with `model: 'opus'`",
+		"it stops and reports back instead", "in fix round 3", "include a critical one")
+	lacks("skills/phase/references/workflows.md", "runs its implementer on the session's model")
 }

@@ -127,7 +127,7 @@ One block per task.
 ### Task 1 — (name)
 
 - **Repo and files:** (repo; files to create or change)
-- **Model:** sonnet (or `Model: opus (<why>)`: a new design or shared pattern several tasks build on, concurrency or locking, a security or trust boundary, a data migration, or a contract change across repos)
+- **Model:** sonnet (or `Model: opus (<why>)`: a new design or shared pattern several tasks build on, concurrency or locking, a security or trust boundary, a data migration, or a contract change across repos; a Sonnet implementer that failed its review twice goes up at run time, never in the plan)
 - **Test first:** (test file) with fixture `tests/(test_type)/(use_case).json`. RED evidence: the failing
   test names, from the run's own output (the command and the lines that name each test), never a count.
   A test that uses a name the code lacks lists the throwaway stubs its RED run needs (`testing.md`, **A new
