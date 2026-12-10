@@ -65,8 +65,8 @@ gets a log line with its reason.
    10 agents); a larger plan runs in more rounds, never in one oversized script. After each workflow
    the log says `workflow: <name>, <N> agents (opus A, sonnet B, haiku C)`, so the cost shows.
    **Models.** Helper agents default to Sonnet, waiters to Haiku, and Opus is used only where a task
-   needs it. A workflow's default agent takes the session's model, so every `agent()` call in a phase
-   workflow names its model or agentType; none relies on the default.
+   needs it. An agent with no model named inherits the model the session runs on, so every `agent()`
+   call in a phase workflow names its model or agentType; none relies on the default.
    - Reviewers run with their agent type (`agentType: 'pal-review-<name>'`), so the file's `model:`
      pin holds. The task reviewer and the verifiers run with `model: 'sonnet'`.
    - Implementers and fixers run with `model: 'sonnet'` by default. A task whose plan line reads

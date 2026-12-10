@@ -74,7 +74,7 @@ You have no shell: read and search the files, and write only your report.
     - **Save order:** a save in several parts (an import, a set-up, a multi-file write) names its order and what is written last. A part that can fail on something outside the app (the network, a sign-in) and any done marker come last; a test makes the last part fail and checks the earlier parts are kept and a re-run finishes.
     - **Other projects:** a feature that reads or applies data per project says what happens for every other project (inactive, unknown on this PC, no Roadmap board, `any`): a skip with its reason, or a refusal, with a test.
     - **Shared files:** a task that writes a file other code also writes (`.env`, `project.yaml`, `.claude/settings.json`) lists every writer of that file (find them with Grep) and writes through the one checked writer: the same checks as the screen's save, only its own keys, the rest of the file kept, with a test.
-27. **Model line:** each task has a **Model:** line, `sonnet` or `opus (<why>)`. A task with no `Model` line, or `opus` with no reason from the list in the plan template (shared design, concurrency or locking, a security or trust boundary, a data migration, a contract change across repos; "failed its review twice" is chosen at run time and is not a plan reason), is a minor finding.
+27. **Model line:** each task has a **Model:** line, `sonnet` or `opus (<why>)`. A task with no `Model` line, or `opus` with no reason from the list in the plan template (a new design or shared pattern several tasks build on, concurrency or locking, a security or trust boundary, a data migration, or a contract change across repos; "failed its review twice" is chosen at run time and is not a plan reason), is a minor finding.
 
 ## Rounds
 
