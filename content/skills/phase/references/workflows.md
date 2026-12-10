@@ -63,11 +63,24 @@ gets a log line with its reason.
    again: at most 3 rounds. Findings left after round 3 are a "needs you" (SKILL.md, **Owner stops**).
 5. **Size.** Each workflow keeps under the session's workflow size guideline (the default is under
    10 agents); a larger plan runs in more rounds, never in one oversized script. After each workflow
-   the log says `workflow: <name>, <N> agents`, so the cost shows.
-   **Models.** Reviewers run with their agent type (`agentType: 'pal-review-<name>'`), so the file's
-   `model:` pin holds (a workflow's default agent takes the session's model); the task reviewer and the
-   verifiers run with `model: 'sonnet'`; implementers and fixers keep the session's model. A type that
-   cannot be dispatched falls back as `subagents.md` section 5 says.
+   the log says `workflow: <name>, <N> agents (opus A, sonnet B, haiku C)`, so the cost shows.
+   **Models.** Helper agents default to Sonnet, waiters to Haiku, and Opus is used only where a task
+   needs it. A workflow's default agent takes the session's model, so every `agent()` call in a phase
+   workflow names its model or agentType; none relies on the default.
+   - Reviewers run with their agent type (`agentType: 'pal-review-<name>'`), so the file's `model:`
+     pin holds. The task reviewer and the verifiers run with `model: 'sonnet'`.
+   - Implementers and fixers run with `model: 'sonnet'` by default. A task whose plan line reads
+     "Model: opus (<why>)" runs its implementer on the session's model. Opus is for: a new design or
+     shared pattern several tasks build on, concurrency or locking, a security or trust boundary, a
+     data migration, a contract change across repos, or a task whose Sonnet implementer failed its
+     review twice (the third attempt goes up, logged `model up: Task N (<why>)`). A fixer runs on the
+     session's model in fix round 3, or when its findings include a critical one.
+   - Waiters run with `model: 'haiku'`. A waiter is an agent whose only job is to run commands, wait
+     on them and report what they printed, with no code change and no judgment of findings: a CI watch,
+     `pal-review run` or `wait`, `pal-harness job wait`, a QA environment start or stop, a test or
+     report run that fixes nothing. If a waiter finds it must judge or change code, it stops and reports
+     back instead.
+   - A type that cannot be dispatched falls back as `subagents.md` section 5 says.
 6. The session still merges each task's branch state, runs the full suite between rounds
    (`subagents.md` section 2), and updates `tasks.done` in `phase-state.yaml`.
 
@@ -81,7 +94,7 @@ gets a log line with its reason.
 2. Codex still runs through `pal-review` (`review.md` section 2 item 1), alongside the workflow, with
    its exit codes as they are.
 3. Fix rounds follow `review.md` section 4 (at most 3, then "needs you"); a round's fixes may run as
-   a workflow when they touch separate files.
+   a workflow when they touch separate files; its fixers follow the **Models.** rule (section 3, step 5).
 4. The sign-off PR's review table lists each reviewer as before; the log notes `review: workflow`.
 
 ## 5. When a workflow cannot run

@@ -17,7 +17,7 @@ A count now over 11, with no approved split covering it → one owner question (
    3. the code that makes the test pass, in a line or two;
    4. the commands that prove it, and the result to expect: a Go package that took over 2 minutes last time (`pal-harness gotest groups` prints each package's last time; with no times yet, CI's `ok` lines) runs as
       `timeout 580 <command>`, and one over 6 minutes is split up front (`-run '<its tests>'`; `testing.md`);
-   5. the commit message.
+   5. the commit message, and its **Model:** line, `Model: sonnet` or `Model: opus (<why>)` with a reason `workflows.md` section 3 **Models.** lists.
    A task without a test file and a fixture is not finished.
 3. When the API changes, follow the split rule in `product_docs.md`: the provider repo's task regenerates its
    `openapi.yaml` and serves Swagger UI; an SSOT task on `docs/NNN-slug` updates the `doc/openapi.yaml` copy and
