@@ -1,7 +1,7 @@
 # Subagents in a larger build
 
 A larger phase builds with `superpowers:subagent-driven-development`: one fresh agent per task, a review after each
-task (`references/build.md`, section 3). This file is what the session, as the controller, tells and checks the agents.
+task (`references/build.md`, section 3). This file is what the session, as the controller, tells and checks the agents. An agent dispatched with the Agent tool outside a workflow uses the tiers of `workflows.md` section 3 **Models.**: `model: "sonnet"` for implementers and fixers unless the plan says `Model: opus (<why>)`, `model: "haiku"` for waiters.
 
 ## 1. The brief
 
