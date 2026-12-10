@@ -2386,7 +2386,7 @@ func TestHarness1260Rules(t *testing.T) {
 	// C. Leaner workflows (#222).
 	has("skills/phase/references/workflows.md", "one verifier per reviewer", "major and critical",
 		"`agentType: 'pal-review-<name>'`", "`model: 'sonnet'`", "**A docs-only task**",
-		"`workflow: <name>, <N> agents`", "checks each minor itself")
+		"`workflow: <name>, <N> agents (opus A, sonnet B, haiku C)`", "checks each minor itself")
 	lacks("skills/phase/references/workflows.md", "Each finding is checked against the code by a separate agent before it counts")
 
 	// D. QA known gaps under no-owner-test (#223).
@@ -2417,4 +2417,44 @@ func TestHarness1260Rules(t *testing.T) {
 
 	// I. .env.example without .env (#228).
 	has("practices/devops_cicd.md", "`stack: <folder> has .env.example but no .env: copy it to .env and fill it in`")
+}
+
+func TestHarness1270Rules(t *testing.T) {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	read := func(p string) string {
+		t.Helper()
+		b, err := harness.Content.ReadFile("content/" + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return flat(string(b))
+	}
+	has := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if !strings.Contains(s, flat(sub)) {
+				t.Errorf("%s lacks %q", p, sub)
+			}
+		}
+	}
+	lacks := func(p string, subs ...string) {
+		t.Helper()
+		s := read(p)
+		for _, sub := range subs {
+			if strings.Contains(s, flat(sub)) {
+				t.Errorf("%s still has %q", p, sub)
+			}
+		}
+	}
+
+	// Model tiers: one home in workflows.md section 3, step 5 (Models.).
+	has("skills/phase/references/workflows.md", "Implementers and fixers run with `model: 'sonnet'`",
+		"Model: opus (", "`model: 'haiku'`", "(opus A, sonnet B, haiku C)",
+		"model up: Task N (<why>)", "names its model or agentType")
+	lacks("skills/phase/references/workflows.md", "implementers and fixers keep the session's model")
+	has("skills/phase/references/subagents.md", "`model: \"sonnet\"`", "`model: \"haiku\"`", "workflows.md` section 3 **Models.**")
+	has("skills/phase/references/plan.md", "**Model:**", "Model: opus (<why>)")
+	has("templates/plan.md", "- **Model:** sonnet", "Model: opus (<why>)")
+	has("agents/review-plan.md", "**Model line:**", "no `Model` line")
 }
