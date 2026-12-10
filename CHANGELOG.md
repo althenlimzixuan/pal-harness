@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.27.0 — 2026-12-10
+
+Model tiers. The source is the owner's request in a Pal Center session, after a quota analysis showed that workflow agents inherited Opus and that Opus calls rose from 69% to 91% of the total. Rule text only: no new command and no phase-state change. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.28.0.
+
+- **Helper agents default to Sonnet, waiters to Haiku, Opus only where a task needs it.** One home: `workflows.md` section 3, step 5, **Models.**; `subagents.md` section 6 points to it for agents dispatched outside workflows. Reviewers keep their agent type and its `model:` pin; the task reviewer and verifiers stay on `model: 'sonnet'`. Implementers and fixers run on `model: 'sonnet'`; a task whose plan line reads `Model: opus (<why>)` runs its implementer on the session's model (a new design or shared pattern, concurrency or locking, a security or trust boundary, a data migration, a contract change across repos, or a task whose Sonnet implementer failed its review twice, logged `model up: Task N (<why>)`). A fixer goes up in fix round 3 or when a finding is critical. Waiters (agents that only run commands, wait and report: a CI watch, `pal-review`, `job wait`, a QA start or stop, a test run that fixes nothing) run on `model: 'haiku'` and stop and report back if they must judge or change code. Every `agent()` call in a phase workflow names its model or agentType. Ultracode stays on.
+- **The log line shows the mix:** `workflow: <name>, <N> agents (opus A, sonnet B, haiku C)`.
+- **Plans carry a model.** Each task has a `Model: sonnet` line, or `Model: opus (<why>)` (`plan.md`, `templates/plan.md`); `review-plan` check 27 rates a task with no Model line, or Opus with no listed reason, minor.
+
 ## 1.26.0 — 2026-12-09
 
 Ten harness notes: ai-workshop#220 to #229 (raised in Pal Center, phases 039 and 040). The design is `doc/specs/2026-12-09-harness-1.26.0-design.md`. One new command (`gotest slow`), two command changes (`runner check`, `stack up`) and rule text; no phase-state change. No project's pin is bumped. The `upgrade` command and automatic re-pin move to 1.27.0.
